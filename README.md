@@ -1,0 +1,39 @@
+# 烽火码库
+
+[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
+
+《三角洲行动》国服烽火地带的非官方游戏分享码索引。2026 年 12 月 16 日整理，共 1,094 条去重方案，覆盖 68 款游戏物品。资料来自玩家社区，未经游戏客户端逐条导入验证，价格和适用性请以游戏内预览为准。
+
+## 使用
+
+- 按 `/` 聚焦搜索。支持完整分享码、尾码、标签和枪名，如 `AK-12`、`AK12` 或 `腾龙`。
+- 按武器类别和哈夫币预算筛选，可切换卡片、列表视图，也可以按资料日期或价格排序。
+- 「复制改枪码」会复制带枪名和模式的完整字符串。进入游戏内的「改枪台」，在「改装」的「方案」中选择「方案导入」。[导入图文参考](https://gl.ali213.net/html/2025-1/1600315.html)
+- 点击卡片可查看完整码、原始出处、历史报价和同款方案。在线版可以分享指向单条方案的链接。
+- 收藏、最近 50 条复制记录和显示偏好仅保存在当前浏览器。可导出当前筛选的全部结果为带 UTF-8 签名的 CSV 文件。
+
+## 数据与出处
+
+| 来源 | 取值说明 |
+| --- | --- |
+| [云码库](https://www.yunmaku.com/loadouts) | 采用方案详情页的发布时间及页面标价 |
+| [三角洲行动数据库](https://sjz.u79.cn/weapon/) | 采用条目注明的更新日与哈夫币金额 |
+| [三角洲改枪码大全](https://g.aitags.cn/delta-force-code) | 采用方案表的上线日期与价格栏 |
+
+只收录原文带有「-烽火地带-」和 21 位数字、字母尾码的完整游戏分享串。短码不自行补全，名称异常、模式冲突的记录不纳入。按尾码去重，保留同一码的多份出处。卡片使用日期较新的参考价，预算筛选按原始整数计算，各档包含上限。综合排序先展示数套不同预算的方案，再交替列出不同游戏物品的方案。标签由来源标题归纳。
+
+`data/catalog.js` 中的 `collected` 表示资料整理日期，`guns` 存放物品信息，`entries` 中每条记录保留完整 `code`、物品键 `gun` 和按日期倒序的 `refs`。每个来源包含 `url`、`date`、以哈夫币为单位的整数 `price` 及可选的 `tag`。补充资料时，请用完整原码并保留可追溯的网页。
+
+## 部署与维护
+
+本项目使用原生 HTML、CSS 和 JavaScript。运行时无需构建、后端、密钥或第三方网络请求。双击 `index.html` 可以离线浏览。也可在仓库根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，然后访问 [本地预览](http://127.0.0.1:8080/)。
+
+GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交；若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
+
+- 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成独立 HTML、CSV 和静态站点目录。
+- 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
+
+## 素材
+
+游戏名称与物品图标归相应权利人所有。图标用于标识游戏基础物品，不展示每套导入结果。原图地址可在各方案详情中查阅。封面为原创生成插画，详见[素材说明](tools/artwork.md)。[Rajdhani](assets/fonts/rajdhani-OFL.txt) 与 [Noto Sans SC](assets/fonts/notosanssc-OFL.txt) 字体按 SIL Open Font License 使用。
