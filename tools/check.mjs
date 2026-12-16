@@ -59,7 +59,9 @@ for (const { gun, code, refs } of entries) {
     assert.ok(validSources.some(pattern => pattern.test(url)), url);
     assert.ok(Object.hasOwn(names, site.hostname));
     assert.ok(!urls.has(url), id);
-    urls.add(url); origins.add(url);
+    urls.add(url);
+    // Numbered row anchors share a page. Keep the query, which can be the page ID.
+    origins.add(site.origin + site.pathname + site.search);
     assert.ok(Number.isSafeInteger(price) && price > 0, id);
     allPrices.push(price);
     checkDate(date);
@@ -80,5 +82,19 @@ for (const [, id] of app.matchAll(/'(6[A-Z0-9]{20})'/g)) {
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(html), '静态资源必须来自本地目录');
 for (const path of ['.nojekyll', 'assets/operations.webp', 'assets/mark.svg', 'assets/fonts/rajdhani-OFL.txt', 'assets/fonts/notosanssc-OFL.txt']) {
   assert.ok(existsSync(join(root, path)), path);
+}
+// The packager imports this module before regenerating the downloadable file.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const csv = read('data/loadouts.csv');
+  assert.ok(csv.startsWith('\ufeff'), 'CSV 缺少 UTF-8 签名');
+  const [, ...lines] = csv.trimEnd().split(/\r?\n/);
+  assert.equal(lines.length, entries.length, 'CSV 行数与方案数不同，请运行 node tools/package.mjs');
+  for (const [i, { gun, code, refs }] of entries.entries()) {
+    const { date, price, url, tag = '' } = refs[0];
+    const fields = [guns[gun].name, guns[gun].category, tag, code, price, date, names[new URL(url).hostname],
+      url, refs.slice(1).map(ref => ref.url).join(' '), collected];
+    assert.equal(lines[i], fields.map(s => '"' + String(s).replaceAll('"', '""') + '"').join(','),
+      'CSV 与原始资料不一致，请运行 node tools/package.mjs');
+  }
 }
 console.log(`通过校验。${ids.size} 条完整游戏分享码，${used.size} 款物品，${origins.size} 个出处页面，${allPrices.length} 份来源记录。`);
