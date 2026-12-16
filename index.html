@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101215">
+  <meta name="description" content="三角洲行动国服烽火地带改枪码库。按游戏枪名、枪种和哈夫币预算查询公开方案，一键复制完整改枪码，收藏常用方案并查看原始出处。">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>烽火码库 · 三角洲行动烽火地带改枪码</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+  <link rel="preload" href="./assets/operations.webp" as="image">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./data/catalog.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#catalog">跳到改枪方案</a>
+  <svg class="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.85 5.78 6.36.92-4.6 4.49 1.08 6.33L12 17.33l-5.69 2.99 1.08-6.33-4.6-4.49 6.36-.92Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3.7 8A9 9 0 1 1 3 14M3 3v5.5h5.4M12 7v5l3.4 2"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12.1 12 13.6M12 17h.01"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.75.4-1.25.74-1.54-2.56-.3-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.77 0c2.2-1.5 3.16-1.19 3.16-1.19.63 1.59.24 2.77.12 3.06a4.47 4.47 0 0 1 1.18 3.1c0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.06.79 2.14l-.01 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12.5" height="13" rx="2"/><path d="M15.8 5.2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8.6a2 2 0 0 0 2 2h.3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.6" height="6.6" rx=".8"/><rect x="13.9" y="3.5" width="6.6" height="6.6" rx=".8"/><rect x="3.5" y="13.9" width="6.6" height="6.6" rx=".8"/><rect x="13.9" y="13.9" width="6.6" height="6.6" rx=".8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><path d="m12 1.8 9 5.1v10.2l-9 5.1-9-5.1V6.9Z"/><path d="M9 8v8m6-8v8m-6-4h6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.8a4.8 4.8 0 0 0 6.9.1l3.1-3.1a4.85 4.85 0 1 0-6.9-6.8l-1.8 1.8m1.4 12.4L10.9 20A4.85 4.85 0 0 1 4 13.2l3.1-3.1a4.8 4.8 0 0 1 6.9.1"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1-.7 6M4 3v5h5"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./" aria-label="烽火码库首页" id="home">
+        <img src="./assets/mark.svg" height="34" width="38" alt=""><span>烽火码库</span>
+      </a>
+      <nav class="tabs" aria-label="方案分组">
+        <button data-tab="all" aria-pressed="true">全部方案</button>
+        <button data-tab="saved" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>我的收藏<span class="badge" id="savedCount" hidden></span></button>
+        <button data-tab="recent" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>复制记录</button>
+      </nav>
+      <div class="utilities">
+        <button id="guide"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>导入指南</button>
+        <span class="rule"></span>
+        <a href="https://github.com/caii612473-bot/-delta-loadouts" target="_blank" rel="noopener noreferrer" title="访问 GitHub 仓库" aria-label="访问 GitHub 仓库"><svg class="ic github" aria-hidden="true"><use href="#i-github"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="mainTitle">
+      <div class="wrap hero-inner">
+        <p class="eyebrow"><span class="stripes" aria-hidden="true"></span>三角洲行动 <span class="slash">/</span> 国服 <span class="kicker" lang="en">DELTA FORCE</span></p>
+        <h1 id="mainTitle">烽火地带<span>改枪码</span></h1>
+        <p class="numbers"><span><b id="total">—</b> 套方案</span><i></i><span><b id="gunCount">—</b> 款武器</span><i></i><span id="collected">整理日期</span></p>
+        <form id="searchForm" role="search" class="search">
+          <button aria-label="搜索" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+          <input type="search" name="q" id="query" autocomplete="off" spellcheck="false" maxlength="120" placeholder="搜索枪名、标签或改枪码" aria-label="搜索枪名、标签或改枪码">
+          <button type="button" id="clearSearch" aria-label="清除搜索" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          <kbd id="shortcut">/</kbd>
+        </form>
+      </div>
+    </section>
+    <section class="wrap catalog" id="catalog" aria-labelledby="heading">
+      <div class="filterbar">
+        <div class="categories" role="group" aria-label="武器类别" id="categories"></div>
+        <div class="filter-controls">
+          <label class="dropdown" id="budgetLabel">
+            <svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <span id="budgetText">全部预算</span>
+            <svg class="ic caret" aria-hidden="true"><use href="#i-down"/></svg>
+            <select id="budget" aria-label="哈夫币预算">
+              <option value="all">全部预算</option>
+              <option value="0">10 万以内</option>
+              <option value="1">10–20 万</option>
+              <option value="2">20–30 万</option>
+              <option value="3">30–50 万</option>
+              <option value="4">50–80 万</option>
+              <option value="5">80 万以上</option>
+            </select>
+          </label>
+          <label class="dropdown sort">
+            <svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg>
+            <span id="sortText">综合排序</span>
+            <svg class="ic caret" aria-hidden="true"><use href="#i-down"/></svg>
+            <select id="sort" aria-label="排列顺序">
+              <option value="default">综合排序</option>
+              <option value="new">资料最新</option>
+              <option value="low">价格从低到高</option>
+              <option value="high">价格从高到低</option>
+              <option value="name">名称 A–Z</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="results-head">
+        <div class="heading">
+          <h2 id="heading">全部方案</h2>
+          <span id="resultCount" role="status" aria-live="polite" aria-atomic="true"></span>
+          <button id="reset" class="muted-btn" hidden><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>重置筛选</button>
+        </div>
+        <div class="actions">
+          <button id="clearHistory" class="muted-btn" hidden>清空记录</button>
+          <button class="muted-btn export" id="export" title="导出当前筛选结果为 CSV" aria-label="导出当前筛选结果为 CSV"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>导出</span></button>
+          <span class="rule"></span>
+          <div class="switcher" role="group" aria-label="显示方式">
+            <button aria-label="卡片视图" title="卡片视图" aria-pressed="true" data-view="grid"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></button>
+            <button aria-label="列表视图" title="列表视图" aria-pressed="false" data-view="list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <noscript><p class="empty">需要启用 JavaScript 才能搜索和复制改枪码。也可以直接<a href="./data/catalog.js">查看原始资料</a>。</p></noscript>
+      <div id="cards" class="cards" data-view="grid"></div>
+      <div id="empty" class="empty" hidden></div>
+      <nav id="pages" class="pages" aria-label="方案分页"></nav>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot-inner">
+      <p>玩家整理的非官方资料库，仅适用于《三角洲行动》游戏。<br class="mobile">价格为历史参考，方案是否可用以游戏内导入结果为准。</p>
+      <button id="sources">数据来源与说明 <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+    </div>
+  </footer>
+  <button id="toTop" title="返回顶部" aria-label="返回顶部" hidden><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <section class="dialog-inner">
+      <button class="close icon-btn" aria-label="关闭" id="close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div id="modalBody"></div>
+      <p id="modalStatus" role="status" hidden></p>
+    </section>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

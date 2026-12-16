@@ -1,0 +1,9 @@
+# 站点插图
+
+主图使用内置图像生成工具 image_gen 创作，静态站点引用 `assets/operations.webp`。以下为生成时使用的完整提示词。
+
+```text
+Use case: stylized-concept. Asset type: original background art, extremely wide 3:1 panoramic landscape for a premium extraction video game fan index, no typography. Create a cinematic AAA key art close-up of a single anonymous fictional adult retrieval operator in shadow, at 72 percent across the image. He is seen in three-quarter side profile from the chest up, looking to the LEFT, wearing a dark charcoal modern tactical helmet, dark wraparound protective goggles with a subtle amber reflection, black face covering, fabric scarf, over-ear communications headset and rugged technical backpack. No visible weapons, no hands. Richly textured realistic materials, industrial weathering, striking rim light. Behind his head a huge painterly abstract burnt-orange slanted rectangle, like a slash painted on concrete, on a desaturated misty industrial landscape with distant gantry cranes and towers disappearing into smoke, faint flying dust. Leftmost 48 percent must be almost solid near-black cool charcoal fading smoothly into darker atmospheric haze and minimal barely visible industrial silhouettes for negative space for future HTML text. No bright imagery on the left. Keep middle third vertically around his goggles as main focal area to allow a very wide horizontal crop. Right edge fades to dark. Graphic cinematic poster composition with a handful of subtle orange paint specks, deep blacks, restrained steel greys, one strong block of vivid vermilion orange behind the hero. Dramatic and beautifully detailed, grounded military sci-fi, dynamic yet quiet, high contrast. Fill the canvas edge-to-edge. Do not include any text, numbers, logos, flags, insignia, game characters, lettering, HUD, symbols, UI, or border.
+```
+
+图鉴缩略图采用《三角洲行动》公开物品图标的低分辨率 WebP 版本，仅用于标识游戏条目。各条目对应的原始图标链接可在详情中打开，图标权利归原权利人所有。缩略图表示游戏内的基础物品，具体方案外观以游戏导入预览为准。
