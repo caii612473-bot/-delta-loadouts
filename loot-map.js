@@ -39,30 +39,43 @@
     measure() {
       this.w = this.viewport.clientWidth;
       this.h = this.viewport.clientHeight;
-      const x = this.map.points.map(p => p.x), y = this.map.points.map(p => p.y);
+      const bounds = [...this.map.points, ...this.spawns];
+      const x = bounds.map(p => p.x), y = bounds.map(p => p.y);
       const left = Math.min(...x), right = Math.max(...x), top = Math.min(...y), bottom = Math.max(...y);
       this.center = { x: (left + right) / 2, y: (top + bottom) / 2 };
-      this.minScale = Math.max(0.028, Math.min((this.w - (this.w < 550 ? 100 : 122)) / (right - left),
-        (this.h - 100) / (bottom - top)));
-      this.center.x += (this.w < 550 ? 17 : 13) / this.minScale;
+      const compact = this.spawns.length && this.w < 550;
+      const padding = compact ? 68 : this.w < 550 ? 100 : 122;
+      this.minScale = Math.max(0.028, Math.min((this.w - padding) / (right - left),
+        (this.h - (compact ? 78 : 100)) / (bottom - top)));
+      this.center.x += (compact ? 8 : this.w < 550 ? 17 : 13) / this.minScale;
       this.maxScale = 2;
     }
-    set(map, mode, rows, tips, selected) {
+    set(map, mode, rows, tips, selected, spawns = [], preserve = false) {
+      const stay = preserve && map === this.map && (selected || this.interacted) && this.view.scale > this.minScale * 1.02;
       this.map = map;
       this.layer = core.layerFor(map, mode);
       this.tips = tips;
       this.rows = rows.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+      this.spawns = spawns;
       this.selected = selected;
+      if (!stay) this.interacted = false;
       get('mapTitle').textContent = map.name + (mode ? ' · ' + mode : '');
       get('mapSource').href = window.DELTA_LOOT.source + '?map=' + map.key;
       this.measure();
+      if (stay) { this.schedule(); return; }
       this.fit();
       if (selected) this.jump(selected);
-      else if (!tips && this.rows.length && this.rows.length < map.points.length) this.fitRows(this.rows);
+      else if (!spawns.length && !tips && this.rows.length && this.rows.length < map.points.length) this.fitRows(this.rows);
     }
     fit() {
+      this.interacted = false;
       this.view = { ...this.center, scale: this.minScale };
       this.schedule();
+    }
+    reset() {
+      // Close the detail panel so the full map is usable, including bottom-row spawns.
+      if (this.selected) this.select(null);
+      this.fit();
     }
     fitRows(rows, limit = 0.45) {
       const xs = rows.map(p => p.x), ys = rows.map(p => p.y);
@@ -75,7 +88,8 @@
     jump(row) {
       this.selected = row;
       if (Number.isFinite(row?.x)) {
-        const scale = this.tips ? Math.max(this.minScale * 1.55, 0.17) : Math.max(this.view.scale, 0.54);
+        const scale = row.spawn ? Math.max(this.view.scale, this.minScale * 2.3, 0.18) :
+          this.tips ? Math.max(this.minScale * 1.55, 0.17) : Math.max(this.view.scale, 0.54);
         this.view = { x: row.x, y: row.y + Math.min(this.h * 0.15, 76) / scale, scale };
       }
       this.schedule();
@@ -84,11 +98,12 @@
       return [(x - this.view.x) * this.view.scale + this.w / 2, (y - this.view.y) * this.view.scale + this.h / 2];
     }
     zoom(factor, x = this.w / 2, y = this.h / 2) {
+      this.interacted = true;
       const v = this.view, scale = clamp(v.scale * factor, this.minScale, this.maxScale);
       v.x += (x - this.w / 2) * (1 / v.scale - 1 / scale);
       v.y += (y - this.h / 2) * (1 / v.scale - 1 / scale);
       v.scale = scale;
-      if (scale === this.minScale) this.fit();
+      if (scale === this.minScale) this.reset();
       else this.schedule();
     }
     schedule() {
@@ -174,7 +189,9 @@
 
     // Screen-space grouping keeps dense buildings selectable even on a narrow phone.
     clusters() {
-      const clusters = [], radius = (this.w < 500 ? 47 : 57) - Math.min(16, this.view.scale * 17);
+      // Make room for the independent green numbers at overview zoom.
+      const extra = this.spawns.length && this.view.scale < 0.2 ? (this.w < 500 ? 10 : 7) : 0;
+      const clusters = [], radius = (this.w < 500 ? 47 : 57) + extra - Math.min(16, this.view.scale * 17);
       for (const row of this.rows) {
         const [x, y] = this.project(row);
         if (x < -10 || x > this.w + 10 || y < -10 || y > this.h + 10) continue;
@@ -215,9 +232,30 @@
         return;
       }
       const old = this.view.scale;
+      this.interacted = true;
       this.fitRows(rows, Math.min(this.maxScale, old * 2.6));
     }
+    drawSpawns(badgeAt) {
+      const fragment = document.createDocumentFragment();
+      const size = this.w < 500 ? 14 : 15;
+      for (const row of this.spawns) {
+        const [px, py] = this.project(row);
+        if (px < 0 || px > this.w || py < 0 || py > this.h) continue;
+        const chosen = row === this.selected;
+        const [x, y] = badgeAt(px, py, size, 'spawn-leader');
+        const pin = element('button', 'spawn-pin', row.number);
+        pin.title = row.kind + ' · ' + row.position + ' · 网格 ' + core.gridRef(row);
+        pin.setAttribute('aria-label', pin.title);
+        pin.setAttribute('aria-pressed', String(chosen));
+        pin.dataset.first = row.id;
+        pin.onclick = () => this.select(row);
+        place(pin, x, y);
+        fragment.append(pin);
+      }
+      get('spawnMarkers').replaceChildren(fragment);
+    }
     drawMarkers() {
+      const active = document.activeElement?.dataset?.first;
       const fragment = document.createDocumentFragment(), labels = document.createDocumentFragment();
       const clusters = this.clusters().sort((a, b) => b.rows.length - a.rows.length);
       const blocked = [
@@ -227,6 +265,35 @@
       ];
       const fits = (x, y, half, height) => !blocked.some(o => Math.abs(x - o.x) < o.half + half + 3 &&
         Math.abs(y - o.y) < o.height + height + 3);
+      // Independent layers share screen space. Place the spawn numbers first, then
+      // the movable container counts. All leader lines sit underneath both layers.
+      const badgeAt = (px, py, size, style) => {
+        const free = (x, y) => x > size && x < this.w - size && y > size && y < this.h - size &&
+          fits(x, y, size, size);
+        let x = px, y = py;
+        if (!free(x, y)) {
+          outer: for (let r = 5; r <= 150; r += 5) {
+            const steps = Math.ceil(2 * Math.PI * r / 5);
+            for (let i = 0; i < steps; i++) {
+              const a = 2 * Math.PI * i / steps;
+              const left = px + r * Math.sin(a), top = py - r * Math.cos(a);
+              if (!free(left, top)) continue;
+              x = left; y = top; break outer;
+            }
+          }
+        }
+        const length = Math.hypot(x - px, y - py);
+        if (length > size) {
+          const line = element('i', style);
+          place(line, px, py);
+          line.style.width = length + 'px';
+          line.style.transform = 'rotate(' + Math.atan2(y - py, x - px) + 'rad)';
+          labels.append(line);
+        }
+        blocked.push({ x, y, half: size, height: size });
+        return [x, y];
+      };
+      this.drawSpawns(badgeAt);
       const chooseY = (x, y, half, height, shifts) => shifts.map(offset => y + offset).find(top =>
         top >= height + 2 && top <= this.h - height - 2 && fits(x, top, half, height));
       // Try both axes. Several named areas share a narrow column on AZ3 and the prison.
@@ -278,7 +345,9 @@
             pin.title = '展开 ' + rows.length + ' 个相邻点位';
             pin.classList.toggle('dense', rows.length >= 15);
           }
-          blocked.push({ x, y, half: 16, height: 16 });
+          const size = rows.length < 15 ? 16 : (this.w < 500 ? 17 : 19);
+          if (this.spawns.length) [x, y] = badgeAt(x, y, size, 'loot-leader');
+          else blocked.push({ x, y, half: size, height: size });
         }
         pin.setAttribute('aria-label', pin.title);
         pin.dataset.first = first.id;
@@ -297,16 +366,15 @@
         place(name, x, top); labels.append(name);
         blocked.push({ x, y: top, half, height: 10 });
       }
-      const active = document.activeElement?.dataset?.first;
       get('landmarks').replaceChildren(labels);
       get('markers').replaceChildren(fragment);
       if (active) {
-        const replacement = get('markers').querySelector('[data-first="' + active + '"]');
+        const replacement = this.viewport.querySelector('[data-first="' + active + '"]');
         (replacement || this.viewport).focus({ preventScroll: true });
       }
     }
     bind() {
-      get('fit').onclick = () => this.fit();
+      get('fit').onclick = () => this.reset();
       get('zoomIn').onclick = () => this.zoom(1.65);
       get('zoomOut').onclick = () => this.zoom(1 / 1.65);
       get('toggleTiles').hidden = !this.online;
@@ -324,12 +392,13 @@
           case 'ArrowRight': this.view.x += delta; break;
           case 'ArrowUp': this.view.y -= delta; break;
           case 'ArrowDown': this.view.y += delta; break;
-          case 'Home': this.fit(); break;
+          case 'Home': this.reset(); break;
           case '+': case '=': this.zoom(1.65); break;
           case '-': this.zoom(1 / 1.65); break;
           default: return;
         }
         e.preventDefault();
+        if (e.key.startsWith('Arrow')) this.interacted = true;
         this.schedule();
       });
       box.addEventListener('wheel', e => {
@@ -359,6 +428,7 @@
         const next = geometry(), dx = next.x - start.x, dy = next.y - start.y;
         if (!drag && Math.hypot(dx, dy) < 5) return;
         drag = true;
+        this.interacted = true;
         box.setPointerCapture(e.pointerId);
         box.classList.add('dragging');
         this.view.x -= dx / this.view.scale;

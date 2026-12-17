@@ -41,7 +41,7 @@ function readMap(key) {
   return fields;
 }
 
-// Express every map in its own north-up image plane [0, 10000] × [0, 10000].
+// Express every map in its own displayed image plane [0, 10000] × [0, 10000].
 // The museum has a few display offsets in the official map's main overview.
 const museum = [
   new Set([-461305, -460454, -459334, -460257, -459631, -459328.9688, -458885, -459003, -458692]),
@@ -92,14 +92,26 @@ const maps = layouts.map(([key, name, layer, modes, branch]) => {
   const coords = point => project(key, frame, point);
   const landmarks = raw['selectRegion' + suffix].filter(region => !region.points?.length)
     .map(region => [region.name, ...coords(region)]);
-  const areas = [], records = new Map();
-  let invalid = 0;
+  const areas = [], records = new Map(), starts = new Map();
+  let invalid = 0, invalidStarts = 0, repeatedStarts = 0;
   modes.forEach((mode, i) => {
     const n = branch ? branch[i] : i + 1;
     const list = raw['mapArticle' + (n === 1 ? '' : n) + suffix];
     for (const point of list) {
       const kind = point.name;
-      if (point.catalog === 'fish' || /出生点|撤离|接取站|^\[|清洗间|辐射区/.test(kind)) continue;
+      // Several AZ3 utility markers also have type "revive". Match the actual spawn symbol.
+      if (kind === '出生点') {
+        assert.ok(point.type === 'revive' && point.icon === 'csd', '请检查出生点类型 ' + name);
+        const xy = coords(point);
+        if (!xy) { invalidStarts++; continue; }
+        const id = xy.join(',');
+        if (!starts.has(id)) starts.set(id, [...xy, 0]);
+        const entry = starts.get(id);
+        if (entry[2] & (1 << i)) repeatedStarts++;
+        entry[2] |= (1 << i);
+        continue;
+      }
+      if (point.catalog === 'fish' || /撤离|接取站|^\[|清洗间|辐射区/.test(kind)) continue;
       const xy = coords(point);
       if (!xy) { invalid++; continue; }
       const [x, y] = xy;
@@ -128,8 +140,11 @@ const maps = layouts.map(([key, name, layer, modes, branch]) => {
     const mean = i => Math.round(same.reduce((s, p) => s + p[i], 0) / same.length);
     landmarks.push([extra, mean(1), mean(2)]);
   }
-  console.log(name, points.length, '个标记，跳过无效坐标', invalid);
-  return { key, name, layer, modes, landmarks, areas, points };
+  const spawns = Array.from(starts.values());
+  assert.ok(modes.every((_, i) => spawns.some(row => row[2] & (1 << i))), '缺少出生坐标 ' + name);
+  console.log(name, points.length, '个物资标记，跳过无效坐标', invalid, '出生位置', spawns.length,
+    '各模式越界记录', invalidStarts, '模式内重复记录', repeatedStarts);
+  return { key, name, layer, modes, landmarks, areas, spawns, points };
 });
 const header = '// 国服官方互动地图公开点位整理。字段说明与再生成方法见 tools/prepare-loot.cjs 和 README。\n';
 const data = JSON.stringify({ collected, source: 'https://df.qq.com/cp/a20240729directory/', kinds, rules, maps })

@@ -39,7 +39,7 @@ async function test() {
     const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     const fit = async hint => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
-        [...document.querySelectorAll('.tabs,.view-bar,#maps button,#itemGrid button,.title-bar,.list-head,.heading-actions,.filter-line,.result-row,#workspace')].every(el => el.scrollWidth <= el.clientWidth + 1)), hint);
+        [...document.querySelectorAll('.tabs,.view-bar,#maps button,#itemGrid button,.title-bar,.list-head,.heading-actions,.filter-line,.result-row,#workspace,#layerBar')].every(el => el.scrollWidth <= el.clientWidth + 1)), hint);
     };
     const checkTiles = async map => {
       if (!tileCheck) return;
@@ -56,10 +56,14 @@ async function test() {
     assert.equal(await active(), 'daba');
     assert.equal(await $('#maps button').count(), 6);
     const count = await page.evaluate(() => window.LootCore.maps.map(m => ({
-      key: m.key, size: m.points.length, tips: m.tips.length,
+      key: m.key, size: m.points.length, tips: m.tips.length, starts: m.spawns.length,
       modes: Object.fromEntries(m.modes.map(mode => [mode, m.points.filter(p => p.modes.includes(mode)).length]))
     })));
     assert.deepEqual(count.map(m => m.key), ids);
+    assert.deepEqual(count.map(m => m.starts), [14, 22, 8, 11, 13, 14]);
+    assert.equal(await $('#lootLayer').getAttribute('aria-pressed'), 'true');
+    assert.equal(await $('#spawnLayer').getAttribute('aria-pressed'), 'false');
+    assert.equal(await $('.spawn-pin').count(), 0);
     if (!tileCheck) await page.waitForFunction(() => document.querySelector('#layerStatus').textContent === '坐标网格');
     for (const map of count) {
       await click('[data-map=' + map.key + ']');
@@ -74,6 +78,95 @@ async function test() {
     await click('#toggleTiles');
     await settle();
     assert.equal(await $('#tiles img').count(), 0);
+    await click('#spawnLayer');
+    const checkOverlay = async (map, supplies) => {
+      await settle();
+      const n = await number('#spawnCount');
+      assert.equal(n, map.starts, map.key);
+      assert.deepEqual(await $('.spawn-pin').allTextContents(),
+        Array.from({ length: n }, (_, i) => String(i + 1).padStart(2, '0')), '全图编号 ' + map.key);
+      assert.equal(await $('#markers button').evaluateAll(pins => pins.reduce((sum, pin) =>
+        sum + (Number(pin.textContent) || 1), 0)), supplies, map.key + ' 出生点不计入物资');
+      assert.deepEqual(await page.evaluate(() => {
+        document.getElementById('mapPanel').scrollIntoView({ block: 'center', behavior: 'instant' });
+        return Array.from(document.querySelectorAll('.spawn-pin,.loot-pin')).filter(pin => {
+          const r = pin.getBoundingClientRect();
+          return !pin.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }).map(pin => pin.title);
+      }), [], map.key + ' 标记中心可点击');
+    };
+    for (const width of [1440, 1041, 801, 681, 390, 375, 320, 300]) {
+      await page.setViewportSize({ width, height: width <= 320 ? 620 : 945 });
+      for (const map of count) {
+        await click('[data-map=' + map.key + ']');
+        await checkOverlay(map, map.size);
+      }
+      await fit('图层溢出 ' + width);
+    }
+    await click('#lootLayer');
+    for (const map of count) {
+      await click('[data-map=' + map.key + ']');
+      await checkOverlay(map, 0);
+      assert.equal(await $('.spawn-row').count(), map.starts);
+      assert.ok(!await $('#kind').isVisible() && await $('#mode').isVisible());
+    }
+    await click('#spawnLayer');
+    await settle();
+    assert.equal(await $('#viewport button').count(), 0);
+    await click('#openSpawns');
+    await page.setViewportSize({ width: 1440, height: 945 });
+    await fill('大坝 复活点 01');
+    await settle();
+    assert.equal(await active(), 'daba');
+    assert.equal(await $('.spawn-pin').count(), 1);
+    await click('.spawn-pin');
+    const spawnId = await $('#pinCard [data-save]').getAttribute('data-save');
+    assert.match(spawnId, /^daba-s/);
+    assert.match(await $('#pinCard').textContent(), /出生点 01.*网格 [A-T]\d+/);
+    await click('#pinCard [data-save]');
+    await click('#lootLayer');
+    await $('#kind').selectOption('保险箱');
+    await settle();
+    assert.equal(await $('#pinCard [data-save]').getAttribute('data-save'), spawnId);
+    await click('#share');
+    const spawnLink = await page.evaluate(() => navigator.clipboard.readText());
+    const params = new URLSearchParams(new URL(spawnLink).hash.slice(1));
+    assert.equal(params.get('pin'), spawnId);
+    assert.equal(params.get('layers'), 'both');
+    assert.equal(params.get('kind'), '保险箱');
+    await page.reload();
+    await $('#pinCard:not([hidden])').waitFor();
+    assert.equal(await $('#pinCard [data-save]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await $('.spawn-row [data-jump][aria-pressed=true]').getAttribute('data-jump'), spawnId);
+    assert.equal(await $('#kind').inputValue(), '保险箱');
+    await click('#toggleTiles');
+    await click('#fit');
+    assert.ok(await $('#pinCard').isHidden());
+    await click('#swapList');
+    assert.ok(await $('.point-row:not(.spawn-row)').count());
+    await click('#bookmarks');
+    await settle();
+    assert.equal(await $('#lootLayer').getAttribute('aria-pressed'), 'false');
+    assert.equal(await $('.spawn-row').count(), 1);
+    assert.equal(await $('.spawn-row').getAttribute('data-row'), spawnId);
+    await click('.spawn-row [data-save]');
+    assert.equal(await number('#bookmarkCount'), 0);
+    await click('#bookmarks');
+    await checkOverlay(count[0], count[0].size);
+    await fill('显卡');
+    await settle();
+    assert.equal(await $('#tipsView').getAttribute('aria-pressed'), 'true');
+    assert.equal(await $('.spawn-pin').count(), await number('#spawnCount'));
+    assert.ok(await $('.area-pin').count());
+    await click('#clearSearch');
+    await click('#pointsView');
+    await click('[data-map=cgxg]');
+    await $('#mode').selectOption('机密·坠机+山火');
+    await $('#kind').selectOption('保险箱');
+    await checkOverlay(count[1], await number('#pointCount'));
+    await click('#resetFilters');
+    await click('#spawnLayer');
+    console.log('六图叠加、仅出生点、隐藏图层、编号搜索、独立筛选、按点分享和收藏通过');
     for (const map of count) {
       await click('[data-map=' + map.key + ']');
       for (const [mode, value] of Object.entries(map.modes)) {
@@ -232,6 +325,16 @@ async function test() {
     await phone.tap('#zoomIn');
     await phone.tap('#fit');
     assert.equal(await phone.locator('#mapTitle').textContent(), 'AZ3 核电站');
+    await phone.tap('#spawnLayer');
+    await phone.tap('#lootLayer');
+    await phone.locator('.spawn-pin').last().tap();
+    assert.match(await phone.locator('#pinCard').textContent(), /出生点 14/);
+    await phone.tap('#share');
+    assert.match(await phone.locator('#copyText').inputValue(), /layers=spawns.*pin=az3-s/);
+    await phone.tap('#copyDialog .close');
+    await phone.tap('#fit');
+    await phone.locator('.spawn-row [data-jump]').first().tap();
+    assert.match(await phone.locator('#pinCard').textContent(), /出生点 01/);
     await mobile.close();
 
     const file = join(root, 'dist', '烽火物资-离线版.html');
@@ -256,6 +359,12 @@ async function test() {
       await op.click('.loot-link');
       await op.click('#itemGrid [data-name="浓缩铀样本"]');
       assert.equal(await op.locator('#mapTitle').textContent(), 'AZ3 核电站');
+      await op.goto(pathToFileURL(file).href + '#map=cgxg&layers=spawns');
+      await op.locator('.spawn-pin').first().waitFor();
+      assert.equal(await op.locator('.spawn-pin').count(), 22);
+      assert.equal(await op.locator('.loot-pin').count(), 0);
+      await op.locator('.spawn-pin').last().click();
+      assert.match(await op.locator('#pinCard').textContent(), /出生点 22/);
       assert.deepEqual(remoteRequests, []);
       await offline.close();
       console.log('离线网格、物品图标、价格查询和四个离线页面间跳转通过');

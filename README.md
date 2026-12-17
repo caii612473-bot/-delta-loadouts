@@ -12,30 +12,35 @@
 - 点击卡片可查看完整码、原始出处、历史报价和同款方案。在线版可以分享指向单条方案的链接。
 - 收藏、最近 50 条复制记录和显示偏好仅保存在当前浏览器。可导出当前筛选的全部结果为带 UTF-8 签名的 CSV 文件。
 
-## 六图物资刷新地点
+## 六图物资与出生点
 
 [跨图搜索](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [显卡](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15030050001) · [海洋之泪](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15080050142) · [核电站冷却核心](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15080050221)
 
-2026 年 12 月 17 日整理了 3,351 个地图标记和 150 条攻略线索。输入物资、容器、区域或组合词，如 `大坝 保险箱`、`航天 黑室 显卡`、`三角蚌`。六个地图按钮会显示每张图的结果数，点击切换视图。物价页的「查刷新地点」会带入当前物品。
+2026 年 12 月 17 日整理了 3,351 个物资标记、82 个候选出生位置和 150 条攻略线索。输入物资、容器、出生点、区域或组合词，如 `大坝 保险箱`、`航天 黑室 显卡`、`三角蚌`。六个地图按钮会显示每张图的结果数，点击切换视图。物价页的「查刷新地点」会带入当前物品。
 
-| 地图 | 地图标记 | 物资线索 | 收录的难度与事件 |
-| --- | ---: | ---: | --- |
-| [零号大坝](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=daba) | 396 | 21 | 常规、机密、终夜、永夜 |
-| [长弓溪谷](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=cgxg) | 448 | 33 | 常规和机密，含坠机、机密山火及组合事件 |
-| [航天基地](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=htjd) | 342 | 30 | 机密和绝密，含断桥事件 |
-| [巴克什](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=bks) | 484 | 18 | 常规、机密、绝密 |
-| [潮汐监狱](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=cxjy) | 504 | 30 | 绝密 |
-| [AZ3 核电站](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=az3) | 1,177 | 18 | 常规、机密、超临界 |
+在「物资点位」页勾选「出生点」即可[叠加查看零号大坝的物资与出生点](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=daba&layers=both)。取消勾选「物资点」可[只看出生点](https://caii612473-bot.github.io/-delta-loadouts/loot.html#layers=spawns)。两层同时开启时，点清单标题旁的按钮可以切换清单，地图保持在当前位置。
 
-- **容器点位**来自[国服官方地图工具](https://df.qq.com/cp/a20240729directory/)，涵盖搜刮容器、锁房、特殊交互点等。数字代表相邻标记的数量。点击展开，也可以从清单直接定位。按类型、区域、模式、楼层与条件筛选，切图时保留类型。资料未给出的条件保留空缺。「附近」按最近的已知地标推算。底图取总览，各楼层叠在同一平面。
+| 地图 | 物资点 | 候选出生点 | 物资线索 | 收录的难度与事件 |
+| --- | ---: | ---: | ---: | --- |
+| [零号大坝](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=daba&layers=both) | 396 | 14 | 21 | 常规、机密、终夜、永夜 |
+| [长弓溪谷](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=cgxg&layers=both) | 448 | 22 | 33 | 常规和机密，含坠机、机密山火及组合事件 |
+| [航天基地](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=htjd&layers=both) | 342 | 8 | 30 | 机密和绝密，含断桥事件 |
+| [巴克什](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=bks&layers=both) | 484 | 11 | 18 | 常规、机密、绝密 |
+| [潮汐监狱](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=cxjy&layers=both) | 504 | 13 | 30 | 绝密 |
+| [AZ3 核电站](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=az3&layers=both) | 1,177 | 14 | 18 | 常规、机密、超临界 |
+
+- **出生点**来自[国服官方地图工具](https://df.qq.com/cp/a20240729directory/)。绿色方框是本站按图编排的编号。点击可查看网格和最近地标的估算方位，有引线时以小圆点为准。可搜 `大坝 复活点 01` 或 `长弓 出生点 7号`。物资类型、区域和楼层筛选不会隐藏出生点。候选位置不能推断当局的队伍数量和实际分布。
+- **容器点位**来自同一地图工具，涵盖搜刮容器、锁房、特殊交互点等。圆标数字代表相邻物资标记的数量。点击展开，也可以从清单直接定位。按类型、区域、模式、楼层与条件筛选，切图时保留类型。资料未给出的条件保留空缺。「附近」按最近的已知地标推算。底图取总览，各楼层叠在同一平面。
 - **物资线索**按区域展示玩家攻略中的具体搜法，每条附出处。散落物只提示大致区域。房卡名称指向开门用途，散卡线索无法确定具体卡种。搜索物品时，「同类容器」按物品分类提供排查建议。地图标记不保证本局出现或能搜出目标物品。不同赛季的地图、条件和掉落会变化，请以当局为准。
-- 拖动地图平移，滚轮、双指或加减按钮缩放。键盘聚焦地图后可用方向键、加减号和 `Home`。点位与线索均可收藏到本机。「分享」会复制当前查询和所选地点的链接，个人收藏列表不会随链接传递。
+- 拖动地图平移，滚轮、双指或加减按钮缩放。键盘聚焦地图后可用方向键、加减号和 `Home`。出生点、物资点和线索均可收藏到本机。「分享」会复制当前查询、图层和所选地点的链接，个人收藏列表不会随链接传递。
 
 ### 地图资料维护
 
 [点位数据](data/loot/points.js)按地图保存编号、地名、模式和标记。每行依次为类型索引、横坐标、纵坐标、地区索引、楼层、条件索引、模式位掩码。坐标系左上为零，横纵轴各 10,000 单位，网格每格 500 单位。楼层 `-1` 表示来源未标，`0` 表示地下一层。相同类型、坐标、区域、楼层和条件只计一次，模式按位合并。不同模式可能互斥。巴克什常规和机密沿用来源中的同一组数据。
 
-如需重建快照，在装有 Acorn 8 的 Node.js 环境下运行 `node tools/prepare-loot.cjs 资料目录 YYYY-MM-DD`。目录需包含[官方工具](https://df.qq.com/cp/a20240729directory/)所用的 `map_article.js`、`map_cgxg.js`、`map_htjd.js`、`map_bks.js`、`map_cxjy.js` 和 `map_az3.js` 公开数据文件。脚本只解析静态字面量，排除无效坐标、出生撤离点、任务接取站和鱼类范围。地图改版时应先核对模式对应关系、投影和地标，再检查变更。[物资线索](data/loot/guides.js)按地图和攻略出处独立维护，页面不会定时抓取。
+每张图的 `spawns` 单独保存出生点的横坐标、纵坐标和模式位掩码。来源中的「出生点」还需符合 `type=revive` 和 `icon=csd`，以免混入其他设施。按图合并同一平面坐标，剔除越界位置。本次航天基地有一处越界，潮汐监狱有两条记录坐标重合。收藏与分享使用按地图和坐标计算的标识。离线导出的 `烽火物资-点位与线索.csv` 可按「资料类型」筛选出生点。
+
+如需重建快照，在装有 Acorn 8 的 Node.js 环境下运行 `node tools/prepare-loot.cjs 资料目录 YYYY-MM-DD`。目录需包含[官方工具](https://df.qq.com/cp/a20240729directory/)所用的 `map_article.js`、`map_cgxg.js`、`map_htjd.js`、`map_bks.js`、`map_cxjy.js` 和 `map_az3.js` 公开数据文件。脚本只解析静态字面量，排除无效坐标、撤离点、任务接取站和鱼类范围。地图改版时应先核对模式对应关系、投影和地标，再检查变更。[物资线索](data/loot/guides.js)按地图和攻略出处独立维护，页面不会定时抓取。
 
 ## 脚步听声辨位
 

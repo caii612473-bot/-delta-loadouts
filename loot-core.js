@@ -108,16 +108,32 @@
       const anchor = landmarks.find(p => p.area === t.area);
       return { ...t, id, key, keywords, x: anchor?.x, y: anchor?.y };
     });
-    return { key, name, modes, layer, aliases, landmarks, points, tips };
+    // Keep the publisher's order across filters. The number is a local callout, not an in-game ID.
+    const spawns = (data.spawns || []).map(([x, y, bits], index) => {
+      const id = key + '-s' + hash([x, y].join('|'));
+      const number = String(index + 1).padStart(2, '0');
+      const distance = p => Math.hypot(x - p.x, y - p.y);
+      const nearest = landmarks.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+      const octant = Math.round(Math.atan2(y - nearest.y, x - nearest.x) * 4 / Math.PI);
+      const direction = ['右侧', '右下方', '下方', '左下方', '左侧', '左上方', '上方', '右上方'][(octant + 8) % 8];
+      const area = nearest.area;
+      const position = area + (distance(nearest) < 120 ? '附近' : direction);
+      const modesHere = modes.filter((_, i) => bits & (1 << i));
+      const text = fields(zoneText(area), position, gridRef({ x, y }), ...modesHere);
+      return { id, key, x, y, spawn: true, number, kind: '出生点 ' + number, area, position, modes: modesHere, text };
+    });
+    return { key, name, modes, layer, aliases, landmarks, points, tips, spawns };
   });
-  const byId = new Map(maps.flatMap(m => [...m.points, ...m.tips]).map(r => [r.id, r]));
+  const byId = new Map(maps.flatMap(m => [...m.points, ...m.tips, ...m.spawns]).map(r => [r.id, r]));
   const mapWords = maps.flatMap(m => m.aliases.map(alias => [alias, m.key])).sort((a, b) => b[0].length - a[0].length);
   function query(value, id) {
     let item = itemList.find(i => i.id && i.id === id);
     const q = (item?.name || value || '').trim().slice(0, 80);
     let mapKey = '';
     const queryText = q.normalize('NFKC').toLowerCase().replace(/普通/g, '常规');
-    let words = queryText.split(/[\s+，,、/]+/).map(normal).filter(Boolean);
+    const spawnQuery = /出生点?|复活点?|重生点|spawn(?:s|point)?/i.test(queryText);
+    let words = queryText.replace(/出生点?|复活点?|重生点|spawn(?:s|point)?/gi, ' ')
+      .split(/[\s+，,、/]+/).map(normal).filter(Boolean);
     const whole = normal(q);
     if (!item) item = itemList.find(i => normal(i.name) === whole);
     if (!item) {
@@ -132,6 +148,7 @@
         break;
       }
     }
+    if (spawnQuery) return { q, mapKey, spawnQuery, words, suggestions: [] };
     let extra = [];
     if (!item && words.length) {
       const joined = words.join('');
@@ -153,18 +170,21 @@
   }
 
   function search(parsed, saved) {
-    const { item, words, mapKey } = parsed;
+    const { item, words, mapKey, spawnQuery } = parsed;
     const keep = r => !saved || saved.has(r.id);
-    const test = text => words.every(term => text.includes(term));
+    const test = text => spawnQuery || words.every(term => text.includes(term));
     return maps.map(map => {
       const { key } = map;
-      if (mapKey && key !== mapKey) return { map, points: [], tips: [] };
+      // Material names and container filters should not remove unrelated spawn positions.
+      const spawns = map.spawns.filter(s => keep(s) && (!spawnQuery || words.every(term =>
+        /^\d{1,2}号?$/.test(term) ? Number(s.number) === parseInt(term, 10) : s.text.includes(term))));
+      if (mapKey && key !== mapKey) return { map, points: [], tips: [], spawns: spawnQuery ? [] : spawns };
       const allowed = !item || ((!item.room || item.room === key) && (!limited[item.name] || limited[item.name].includes(key)));
       const points = !allowed ? [] : map.points.filter(p => keep(p) && test(p.text) && (!item ||
         item.containers.includes(p.kind) || (item.room && p.kind === '房卡房间' && p.area === item.name)));
       const tips = !allowed ? [] : map.tips.filter(t => keep(t) && test(t.keywords) &&
         (!item || t.names.includes(item.room ? '钥匙卡' : item.name)));
-      return { map, points, tips };
+      return { map, points, tips, spawns };
     });
   }
   function filter(rows, { kind, area, floor, mode, gate }) {

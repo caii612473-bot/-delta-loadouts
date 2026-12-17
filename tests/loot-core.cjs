@@ -8,7 +8,24 @@ const hits = q => query(q).filter(r => r.points.length || r.tips.length);
 const rows = (q, key) => hits(q).find(r => r.map.key === key);
 const all = query('');
 assert.equal(all.length, 6);
-assert.equal(all.reduce((count, result) => count + result.points.length + result.tips.length, 0), C.byId.size);
+assert.equal(all.reduce((count, result) => count + result.points.length + result.tips.length + result.spawns.length, 0), C.byId.size);
+assert.deepEqual(all.map(r => r.spawns.length), [14, 22, 8, 11, 13, 14]);
+assert.deepEqual(query('出生点'), query('复活点'));
+assert.equal(query('长弓出生点').flatMap(r => r.spawns).length, 22);
+assert.deepEqual(query('大坝 复活点 01').flatMap(r => r.spawns), [C.maps[0].spawns[0]]);
+assert.deepEqual(query('长弓 出生点 7号').flatMap(r => r.spawns), [C.maps[1].spawns[6]]);
+assert.equal(query('AZ3 出生点 海水处理区').flatMap(r => r.spawns).length, 2);
+assert.equal(query('航天 复活点 99').flatMap(r => r.spawns).length, 0);
+assert.ok(query('海洋之泪').every((r, i) => r.spawns.length === C.maps[i].spawns.length));
+assert.ok(all.every(r => !r.points.some(p => p.spawn || p.kind === '出生点')));
+const savedSpawn = C.maps[4].spawns[2];
+assert.deepEqual(C.search(C.query(''), new Set([savedSpawn.id])).flatMap(r => r.spawns), [savedSpawn]);
+for (const m of C.maps) {
+  assert.equal(m.spawns.length, new Set(m.spawns.map(s => C.gridRef(s) + '/' + s.x + ',' + s.y)).size);
+  for (const mode of m.modes) assert.deepEqual(C.filter(m.spawns, { mode }), m.spawns, m.name + mode);
+  for (const s of m.spawns) assert.equal(C.byId.get(s.id), s);
+}
+console.log('六图出生点数量、去重、搜索、模式、收藏与物资图层独立性通过');
 for (const [i, map] of C.maps.entries()) {
   const match = hits(map.name);
   assert.equal(match.length, 1, map.name);

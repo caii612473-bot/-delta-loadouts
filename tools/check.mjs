@@ -198,7 +198,7 @@ checkDate(lootData.collected);
 assert.equal(loot.maps.map(m => m.key).join('/'), 'daba/cgxg/htjd/bks/cxjy/az3');
 assert.equal(new Set(loot.kindList).size, lootData.kinds.length);
 assert.ok(lootData.kinds.every(kind => loot.kindList.includes(kind)));
-let lootCount = 0;
+let lootCount = 0, spawnCount = 0;
 for (const map of loot.maps) {
   assert.ok(map.points.length && map.tips.length && map.landmarks.length && map.modes.length, map.name);
   const unique = new Set();
@@ -212,9 +212,18 @@ for (const map of loot.maps) {
     unique.add([p.kind, p.area, p.x, p.y, p.rule, p.floor].join('|'));
   }
   assert.equal(unique.size, map.points.length, map.name);
+  assert.ok(map.spawns.length, map.name + ' 缺少出生点');
+  assert.equal(new Set(map.spawns.map(p => p.x + ',' + p.y)).size, map.spawns.length, '出生位置重复');
+  for (const [i, s] of map.spawns.entries()) {
+    assert.equal(s.number, String(i + 1).padStart(2, '0'));
+    assert.ok(s.spawn && s.modes.length && s.area && s.position && s.key === map.key, s.id);
+    assert.ok(map.landmarks.some(l => l.area === s.area), s.id);
+    for (const coordinate of [s.x, s.y]) assert.ok(Number.isInteger(coordinate) && coordinate >= 0 && coordinate <= 10000, s.id);
+  }
   for (const mode of map.modes) {
     const points = loot.filter(map.points, { mode });
     assert.ok(points.length && points.every(p => p.modes.includes(mode)), mode);
+    assert.ok(loot.filter(map.spawns, { mode }).length, map.name + mode + ' 缺少出生标记');
   }
   for (const t of map.tips) {
     assert.ok(t.names.every(name => loot.byName.has(name)));
@@ -223,11 +232,12 @@ for (const map of loot.maps) {
     assert.ok(t.x == null || map.landmarks.some(l => l.area === t.area && l.x === t.x && l.y === t.y));
   }
   lootCount += map.points.length;
+  spawnCount += map.spawns.length;
 }
-assert.equal(loot.byId.size, lootCount + lootGuides.tips.length, '点位编号冲突');
+assert.equal(loot.byId.size, lootCount + spawnCount + lootGuides.tips.length, '点位编号冲突');
 for (const item of loot.itemList) {
   assert.ok(item.containers.every(x => loot.kindList.includes(x)), item.name);
   assert.ok(loot.search(loot.query(item.name, item.id)).some(m => m.tips.length || m.points.length), item.name);
 }
 for (const item of market.items) assert.equal(loot.query('', item.id).item.name, item.name);
-console.log(`物资资料通过校验。${loot.maps.length} 张地图，${lootCount} 个点位，${lootGuides.tips.length} 条攻略线索，${loot.itemList.length} 个物资条目。`);
+console.log(`物资资料通过校验。${loot.maps.length} 张地图，${lootCount} 个物资点，${spawnCount} 个出生位置，${lootGuides.tips.length} 条攻略线索，${loot.itemList.length} 个物资条目。`);

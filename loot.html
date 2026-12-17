@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101215">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="三角洲行动国服烽火地带物资刷新地点查询。跨图搜索物资线索、容器、钥匙房和特殊事件，覆盖零号大坝、长弓溪谷、航天基地、巴克什、潮汐监狱和 AZ3 核电站。">
+  <meta name="description" content="三角洲行动国服烽火地带出生点与物资地图。可叠加或单独查看出生点、物资容器和物资线索，覆盖零号大坝、长弓溪谷、航天基地、巴克什、潮汐监狱和 AZ3 核电站。">
   <title>物资点位 · 烽火码库</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
@@ -75,7 +75,7 @@
     <div class="search-line">
       <div class="loot-search">
         <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="lootSearch" type="search" autocomplete="off" spellcheck="false" maxlength="80" aria-label="跨地图搜索物资、容器或区域" placeholder="搜物资、容器或区域，支持组合搜索">
+        <input id="lootSearch" type="search" autocomplete="off" spellcheck="false" maxlength="80" aria-label="跨地图搜索物资、容器、出生点或区域" placeholder="搜物资、容器、出生点或区域">
         <kbd>/</kbd>
         <button id="clearSearch" class="icon-btn" aria-label="清空搜索" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
@@ -106,16 +106,26 @@
     </div>
     <div id="workspace">
       <section id="mapPanel" class="loot-panel" aria-label="互动地图">
+        <div id="layerBar" role="group" aria-label="地图图层">
+          <button id="lootLayer" aria-pressed="true" aria-controls="markers" title="显示或隐藏物资">
+            <i class="layer-check" aria-hidden="true"></i><span id="lootLayerName">物资点</span>
+          </button>
+          <button id="spawnLayer" aria-pressed="false" aria-controls="spawnMarkers" title="显示或隐藏本图的出生点">
+            <i class="layer-check" aria-hidden="true"></i>出生点<b id="spawnCount"></b>
+          </button>
+          <span id="layerNote">图层可叠加</span>
+        </div>
         <div id="scene">
           <div id="viewport" tabindex="0" role="group" aria-label="点位图，方向键平移，加减号缩放，Home 键复位">
             <div id="tiles" aria-hidden="true"></div>
             <div id="terrain" aria-hidden="true"></div>
             <div id="landmarks" aria-hidden="true"></div>
             <div id="markers"></div>
+            <div id="spawnMarkers" role="group" aria-label="候选出生位置"></div>
           </div>
           <div class="map-stamp"><strong id="mapTitle"></strong><span id="layerStatus"></span></div>
           <div class="map-actions">
-            <button id="toggleTiles" title="切换地图和网格" aria-label="显示在线地图底图" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
+            <button id="toggleTiles" title="切换在线底图和坐标网格" aria-label="显示在线地图底图" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
             <button id="zoomIn" aria-label="放大" title="放大"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg></button>
             <button id="zoomOut" aria-label="缩小" title="缩小"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
             <button id="fit" aria-label="复位全图" title="复位全图"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button>
@@ -129,6 +139,7 @@
       <section class="loot-panel results" id="results" aria-labelledby="listTitle">
         <div class="list-head">
           <h2 id="listTitle">点位清单</h2>
+          <button id="swapList" hidden></button>
           <button id="clearGroup" hidden>返回全部</button>
           <span id="listCount"></span>
         </div>
@@ -163,6 +174,9 @@
       <h2 id="modalTitle">数据与使用说明</h2>
       <div id="details">
         <p id="asOf"></p>
+        <h3>出生点怎么看</h3>
+        <p>勾选「出生点」可在物资上叠加绿色编号，取消「物资点」勾选可单独查看。也可以搜「复活点」或「大坝 出生点 01」。绿色编号由本站按图编排，放大后不变。有引线时，小圆点指向实际标记坐标。</p>
+        <p>图上标的是开局可能出现的位置。地标方位按地图画面估算，忽略楼层和墙体。只凭候选位置无法判断当局队伍数或实际分布。航天基地剔除了一处越界坐标，潮汐监狱一对坐标完全重合，按同一平面位置显示。</p>
         <h3>容器在哪里</h3>
         <p>点位整理自<a href="https://df.qq.com/cp/a20240729directory/" target="_blank" rel="noopener noreferrer">国服官方地图工具</a>。同类型、坐标、区域、楼层及条件一致的标记合并显示。数字代表标记数量。不同事件的点位可能互斥。</p>
         <p>「附近」按照最近地标推算。地下层和高层投影到同一张总图，只有来源给出楼层时才标楼层。未标注条件的点位也可能需要开门或做任务。难度选项仅展示资料中收录的场景。</p>
@@ -172,7 +186,7 @@
         <div id="familySources"></div>
         <h3>如何看图</h3>
         <p>点数字展开标记，拖动平移，用滚轮、双指或加减按钮缩放。点击清单中的条目可定位。键盘可用方向键、加减号和 Home 键。收藏保存在当前浏览器，分享链接不含个人收藏列表。</p>
-        <p>在线底图由腾讯官方地图提供。点击图层按钮可切换为坐标网格。离线版及底图无法加载时仍可查标记和文字线索。</p>
+        <p>在线底图由腾讯官方地图提供。点击右上角的底图按钮可切换为坐标网格。离线版及底图无法加载时仍可查标记和文字线索。</p>
       </div>
     </div>
   </dialog>

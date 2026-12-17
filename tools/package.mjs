@@ -103,6 +103,8 @@ writeFileSync(join(output, '烽火物资-离线版.html'), lootPage);
 const lootCsv = [
   ['地图', '资料类型', '名称', '区域', '楼层', '条件', '模式或事件', '网格', '线索', '来源', '整理日期'],
   ...loot.maps.flatMap(map => [
+    ...map.spawns.map(p => [map.name, '出生点', p.kind, p.position, '', '', p.modes.join('、'), loot.gridRef(p),
+      '按图中最近地标估算方位，候选位置不代表本局一定有队伍', lootData.source + '?map=' + map.key, lootData.collected]),
     ...map.points.map(p => [map.name, '地图标记', p.kind, p.area, loot.floorName(p.floor), p.rule || '条件未标注',
       p.modes.join('、'), loot.gridRef(p), '标记不保证当局出现或掉落指定物资', lootData.source + '?map=' + map.key, lootData.collected]),
     ...map.tips.map(t => [map.name, '攻略线索', t.names.join('、'), t.area, '', t.gate, t.mode, '', t.text, t.source, lootData.collected])

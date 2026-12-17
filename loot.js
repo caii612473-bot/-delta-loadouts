@@ -35,11 +35,13 @@
     return new Set();
   }
   let saved = loadSaved(), onlySaved = false, page = 0, group = null, selected = null;
-  let state, all, current, filtered, showingTips, toastTimer, preferredMap = '';
+  let state, all, current, materials, spawns, showingTips, toastTimer, preferredMap = '';
+  let lootOn = true, spawnOn = false, spawnList = false, previousLayers;
   let itemGroup = '热门';
   const viewer = new window.LootMap(row => selectRow(row, true), showGroup);
   const total = maps.reduce((n, map) => n + map.points.length, 0);
-  $('snapshot').textContent = `${maps.length} 张地图 · ${count(total)} 个点位 · ${guides.tips.length} 条物资线索`;
+  const spawnTotal = maps.reduce((n, map) => n + map.spawns.length, 0);
+  $('snapshot').textContent = `${maps.length} 张地图 · ${count(total)} 个物资点 · ${spawnTotal} 个出生点 · ${guides.tips.length} 条线索`;
   $('asOf').textContent = `资料整理于 ${data.collected}，覆盖 ${data.kinds.length} 类标记。搜索会比较六张地图，切图时保留点位类型，区域、难度、楼层和条件可在新图重新选择。`;
   $('familySources').innerHTML = guides.familySources.map(([label, url]) => linkOut(url, label)).join('');
   $('maps').innerHTML = maps.map(m => `<button data-map="${m.key}">
@@ -79,7 +81,11 @@
     if (state.item?.id && !state.words.length && !state.mapKey) params.set('item', state.item.id);
     else if (state.q) params.set('q', state.q);
     params.set('view', showingTips ? 'tips' : 'points');
-    if (!showingTips) for (const [key, value] of Object.entries(readFilters())) if (value) params.set(key, value);
+    if (spawnOn || !lootOn || state.spawnQuery) params.set('layers', lootOn ? (spawnOn ? 'both' : 'loot') : (spawnOn ? 'spawns' : 'none'));
+    if (spawnOn && lootOn && spawnList) params.set('list', 'spawns');
+    for (const [key, value] of Object.entries(readFilters())) {
+      if (value && (!showingTips || (spawnOn && key === 'mode'))) params.set(key, value);
+    }
     if (selected) params.set('pin', selected.id);
     return '#' + params;
   }
@@ -95,8 +101,12 @@
     const row = byId.get(p.get('pin'));
     preferredMap = row?.key || p.get('map') || '';
     const parsed = db.query(p.get('q'), p.get('item'));
+    const layers = p.get('layers') || (row?.spawn || parsed.spawnQuery ? 'spawns' : 'loot');
+    spawnOn = layers === 'both' || layers === 'spawns' || !!row?.spawn;
+    lootOn = (layers !== 'none' && layers !== 'spawns') || (!!row && !row.spawn);
+    spawnList = spawnOn && (row ? !!row.spawn : p.get('list') === 'spawns' || !lootOn);
     runSearch(parsed, {
-      map: row?.key || p.get('map'), view: row ? (row.kind ? 'points' : 'tips') : p.get('view'),
+      map: row?.key || p.get('map'), view: row && !row.spawn ? (row.kind ? 'points' : 'tips') : p.get('view'),
       selected: row, filters: Object.fromEntries(filterIds.map(id => [id, p.get(id)]))
     });
   }
@@ -161,19 +171,31 @@
     // Automatic previews should never silently override an explicitly selected map with relevant matches.
     const preferred = all.find(r => r.map.key === preferredMap);
     const needTip = state.item && all.some(r => r.tips.length);
-    const keepMap = preferred && (preferred.tips.length || (!needTip && preferred.points.length));
+    const hasMatches = r => state.spawnQuery ? r.spawns.length :
+      r.points.length || r.tips.length || (onlySaved && spawnOn && r.spawns.length);
+    const keepMap = preferred && hasMatches(preferred) && (!needTip || preferred.tips.length);
     const result = all.find(r => r.map.key === prefs.map) || all.find(r => r.map.key === state.mapKey) ||
       (keepMap && preferred) ||
       (state.item && all.find(r => r.tips.some(t => !t.text.startsWith('旧版图鉴')))) ||
-      (state.item && all.find(r => r.tips.length)) || all.find(r => r.points.length || r.tips.length) || all[0];
+      (state.item && all.find(r => r.tips.length)) || all.find(hasMatches) || all[0];
     chooseMap(result, prefs);
   }
   function mapCounts(kind) {
     for (const [i, btn] of [...$('maps').children].entries()) {
       const entry = all[i], n = kind ? db.filter(entry.points, { kind }).length : entry.points.length;
-      const empty = !n && !entry.tips.length;
-      btn.querySelector('small').textContent = empty ? '暂无匹配' :
-        `${n} ${state.item ? '相关点' : '点位'} · ${entry.tips.length} 线索`;
+      const starts = entry.spawns.length;
+      const empty = !(lootOn && (n || entry.tips.length)) && !(spawnOn && starts);
+      const itemCount = `${n} ${state.item ? '相关点' : '点位'}`;
+      const text = showingTips ? entry.tips.length + ' 线索' : itemCount;
+      const detail = btn.querySelector('small');
+      if (lootOn && spawnOn && !empty) {
+        detail.innerHTML = text + ' <span class="map-starts">' + starts + '<span> 出生点</span></span>';
+        detail.title = text + ' · ' + starts + ' 个出生点';
+      } else {
+        detail.removeAttribute('title');
+        detail.textContent = !lootOn && !spawnOn ? '仅底图' : empty ? '暂无匹配' :
+          !spawnOn ? itemCount + ' · ' + entry.tips.length + ' 线索' : starts + ' 个出生点';
+      }
       btn.classList.toggle('no-data', empty);
       toggle(btn, entry === current);
     }
@@ -186,7 +208,8 @@
     const item = state.item, info = $('searchInfo');
     info.hidden = !item && !onlySaved && !state.q;
     let explanation = '';
-    if (item?.room) explanation = '这是' + mapByKey(item.room).name + '的开门卡。线索仅指通用散卡，锁房标记是用卡处。';
+    if (state.spawnQuery) explanation = '按编号或最近地标查找出生点，也可勾选物资点叠加查看。';
+    else if (item?.room) explanation = '这是' + mapByKey(item.room).name + '的开门卡。线索仅指通用散卡，锁房标记是用卡处。';
     else if (item?.name === '钥匙卡') explanation = '散卡种类随机。查开门位置时，直接输入房间名。';
     else if (item && !item.containers.length) explanation = '按攻略查大致区域。暂未收录可对应的容器坐标。';
     else if (item) explanation = '同类容器仅供排查，不能据此确定会掉落' + item.name + '。';
@@ -202,38 +225,51 @@
   }
   function mapByKey(key) { return maps.find(m => m.key === key); }
 
-  function render(row) {
+  function render(row, preserve = false) {
     const filters = readFilters();
     mapCounts(showingTips ? '' : filters.kind);
     const points = db.filter(current.points, filters);
-    filtered = showingTips ? current.tips : points;
+    const mode = !showingTips || spawnOn ? filters.mode : '';
+    const candidates = db.filter(current.spawns, { mode });
+    materials = lootOn ? (showingTips ? current.tips : points) : [];
+    spawns = spawnOn ? candidates : [];
     page = 0;
-    selected = filtered.includes(row) ? row : null;
     group = null;
-    if (selected) page = Math.floor(filtered.indexOf(selected) / pageSize);
+    selected = (row?.spawn ? spawns : materials).includes(row) ? row : null;
+    spawnList = spawnOn && (!lootOn || (selected ? !!selected.spawn :
+      (!materials.length || spawnList) && spawns.length > 0));
+    if (selected) page = Math.floor(visibleRows().indexOf(selected) / pageSize);
     $('pointCount').textContent = count(points.length);
-    $('filters').hidden = showingTips;
-    $('tipHelp').hidden = !showingTips;
+    $('spawnCount').textContent = candidates.length;
+    $('lootLayerName').textContent = showingTips ? '物资线索' : '物资点';
+    toggle($('lootLayer'), lootOn);
+    toggle($('spawnLayer'), spawnOn);
+    $('layerNote').textContent = spawnOn ? '绿框为候选出生点' : '图层可叠加';
+    $('filters').hidden = (showingTips || !lootOn) && !spawnOn;
+    $('filters').classList.toggle('mode-only', !lootOn || showingTips);
+    $('tipHelp').hidden = !showingTips || !lootOn || spawnOn;
     $('resetFilters').disabled = !Object.values(filters).some(Boolean);
     for (const id of filterIds) $(id).classList.toggle('active', !!filters[id]);
-    toggle($('pointsView'), !showingTips);
-    toggle($('tipsView'), showingTips);
-    const hasPins = filtered.some(p => Number.isFinite(p.x));
-    $('mapEmpty').hidden = hasPins;
-    $('mapEmpty').textContent = filtered.length ? '这些线索只记载了文字位置' :
+    toggle($('pointsView'), lootOn && !showingTips);
+    toggle($('tipsView'), lootOn && showingTips);
+    $('mapEmpty').hidden = !!spawns.length || materials.some(p => Number.isFinite(p.x)) || (!lootOn && !spawnOn);
+    $('mapEmpty').textContent = !lootOn ? '此图暂无匹配的出生点' : materials.length ? '这些线索只记载了文字位置' :
       (showingTips ? '此图暂无匹配的物资线索' : '此图暂无匹配的标记');
-    $('summary').textContent = `${current.map.name} · ${points.length} 个匹配点位，${current.tips.length} 条线索`;
+    $('summary').textContent = [current.map.name, lootOn ? materials.length + (showingTips ? ' 条线索' : ' 个物资点') : '',
+      spawnOn ? spawns.length + ' 个出生点' : '', (!lootOn && !spawnOn) ? '仅底图' : ''].filter(Boolean).join(' · ');
     const keyNames = Object.keys(db.categories).filter(c => points.some(p => p.category === c));
-    $('legend').innerHTML = showingTips ?
+    $('legend').innerHTML = !lootOn ? (spawnOn ?
+      '<span class="spawn-key">绿标为出生点编号</span><span>有引线时，以圆点位置为准</span>' :
+      '<span>图层已隐藏，可用上方开关开启</span>') : showingTips ?
       `<span class="zone-key">${icon('pin')}区域示意</span><span>数字为线索数，未标地名的线索请看清单</span>` :
-      '<span>数字为点位数</span>' + keyNames.map(k =>
+      (spawnOn ? '<span>圆标为物资数量</span>' : '<span>数字为点位数</span>') + keyNames.map(k =>
         `<button data-category="${k}" data-filter="${k}"><i class="point-dot"></i>${k}</button>`).join('');
-    viewer.set(current.map, showingTips ? '' : filters.mode, filtered, showingTips, selected);
+    viewer.set(current.map, mode, materials, showingTips, selected, spawns, preserve);
     showCard(); drawList(); syncUrl();
     if (selected) revealRow();
   }
   const saveBtn = row => `<button class="icon-btn loot-save" data-save="${row.id}">${icon('star')}</button>`;
-  const visibleRows = () => group ? group.rows : filtered;
+  const visibleRows = () => group ? group.rows : spawnList ? spawns : materials;
   const hint = row => row.modes.length === current.map.modes.length && row.modes.length > 1 ?
     '所收录的全部模式' : row.modes.join('、');
   const source = row => linkOut(row.source, '出处');
@@ -241,14 +277,16 @@
     const el = $('pinCard'), row = selected;
     el.hidden = !row;
     if (!row) { el.replaceChildren(); return; }
-    const text = showingTips ? row.text : [
+    const tip = !row.spawn && showingTips;
+    const text = row.spawn ? '地图方位估算 · ' + hint(row) : tip ? row.text : [
       row.floor !== -1 ? db.floorName(row.floor) : '', row.rule || '条件未标注', hint(row)
     ].filter(Boolean).join(' · ');
-    const title = showingTips ? row.names.join(' / ') : row.kind;
-    const location = showingTips ? (row.x == null ? '文字线索' : '区域示意') : '网格 ' + db.gridRef(row);
+    const title = tip ? row.names.join(' / ') : row.kind;
+    const location = tip ? (row.x == null ? '文字线索' : '区域示意') : '网格 ' + db.gridRef(row);
+    el.classList.toggle('is-spawn', !!row.spawn);
     el.innerHTML = `<div class="pin-info">
-        <div><strong>${escape(title)}</strong><span>${escape(row.area)} · ${location}</span></div>
-        <p>${escape(text)} ${showingTips ? escape([row.gate, row.mode].filter(Boolean).join(' · ')) : ''}</p>
+        <div><strong>${escape(title)}</strong><span>${escape(row.position || row.area)} · ${location}</span></div>
+        <p>${escape(text)} ${tip ? escape([row.gate, row.mode].filter(Boolean).join(' · ')) : ''}</p>
       </div>${saveBtn(row)}<button id="closePin" class="icon-btn" aria-label="取消选中">${icon('close')}</button>`;
     $('closePin').onclick = () => selectRow(null);
   }
@@ -278,13 +316,24 @@
         <span class="ref">${db.gridRef(p)}</span>
       </button>${saveBtn(p)}</article>`;
   }
+  function spawnRow(p) {
+    return `<article class="result-row point-row spawn-row" data-row="${p.id}">
+      <button data-jump="${p.id}" aria-pressed="${p === selected}" title="${escape(hint(p))}">
+        <span class="spawn-id" aria-hidden="true">${p.number}</span>
+        <span class="point-info"><span><strong>${escape(p.position)}</strong></span><span>${p.kind}</span></span>
+        <span class="ref">${db.gridRef(p)}</span>
+      </button>${saveBtn(p)}</article>`;
+  }
   function drawList(keepScroll = false) {
     const rows = visibleRows();
     const pages = Math.ceil(rows.length / pageSize);
     page = Math.max(0, Math.min(page, pages - 1));
     const first = page * pageSize;
-    $('listTitle').textContent = group?.name || (showingTips ? '搜寻线索' : '点位清单');
-    $('listCount').textContent = count(rows.length) + (showingTips ? ' 条' : ' 处');
+    const tipList = showingTips && !spawnList;
+    $('listTitle').textContent = group?.name || (spawnList ? '出生点清单' : tipList ? '搜寻线索' : '点位清单');
+    $('swapList').hidden = !lootOn || !spawnOn || !!group;
+    $('swapList').textContent = spawnList ? (showingTips ? '看物资线索' : '看物资点') : '看出生点';
+    $('listCount').textContent = count(rows.length) + (tipList ? ' 条' : ' 处');
     $('clearGroup').hidden = !group;
     $('pages').hidden = pages < 2;
     $('pageIndex').textContent = (page + 1) + ' / ' + Math.max(1, pages);
@@ -293,7 +342,19 @@
     const area = $('list');
     const old = area.scrollTop;
     if (rows.length) {
-      area.innerHTML = rows.slice(first, first + pageSize).map(showingTips ? tipRow : pointRow).join('');
+      area.innerHTML = rows.slice(first, first + pageSize).map(spawnList ? spawnRow : tipList ? tipRow : pointRow).join('');
+    } else if (!lootOn && !spawnOn) {
+      area.innerHTML = `<div class="no-results">${icon('layers')}<strong>图层已隐藏</strong>
+        <p>打开物资点或出生点即可查看清单。</p><button class="loot-btn" id="openSpawns">查看出生点</button></div>`;
+      $('openSpawns').onclick = () => changeLayers(false, true);
+    } else if (spawnList) {
+      const message = onlySaved ? '本图还没有收藏的出生点' : '本图没有匹配的出生点';
+      area.innerHTML = `<div class="no-results">${icon('search')}<strong>${message}</strong>
+        <button class="loot-btn" id="allSpawns">查看本图全部出生点</button></div>`;
+      $('allSpawns').onclick = () => {
+        onlySaved = false;
+        runSearch(db.query(''), { map: current.map.key });
+      };
     } else {
       const other = showingTips ? current.points.length : current.tips.length;
       const empty = onlySaved && !saved.size;
@@ -315,6 +376,7 @@
     updateSaved();
   }
   function showGroup(rows, name) {
+    spawnList = false;
     group = { rows, name };
     page = 0; selected = null;
     viewer.jump(null);
@@ -330,9 +392,11 @@
   }
   function selectRow(row, fromMap = false) {
     selected = row;
+    const switchList = row && !!row.spawn !== !!spawnList;
+    if (row) spawnList = !!row.spawn;
     if (row && !visibleRows().includes(row)) group = null;
     const next = row ? Math.floor(visibleRows().indexOf(row) / pageSize) : page;
-    const redraw = next !== page || $('clearGroup').hidden !== !group;
+    const redraw = switchList || next !== page || $('clearGroup').hidden !== !group;
     page = next;
     viewer.jump(row); showCard();
     if (redraw) drawList();
@@ -345,13 +409,23 @@
     syncUrl();
   }
   function changeView(tips) {
-    if (showingTips === tips) return;
-    showingTips = tips;
+    if (showingTips === tips && lootOn && !spawnList) return;
+    showingTips = tips; lootOn = true; spawnList = false;
     render();
+  }
+  function changeLayers(loot, starts) {
+    lootOn = loot;
+    spawnOn = starts;
+    render(selected, true);
   }
 
   function fromSearch(value, focus = false) {
     const parsed = db.query(value);
+    if (parsed.spawnQuery) {
+      spawnOn = true; lootOn = false; spawnList = true;
+    } else if (parsed.q) {
+      lootOn = true; spawnList = false;
+    }
     const keep = !parsed.q ? current.map.key : '';
     runSearch(parsed, { map: keep });
     if (focus) $('lootSearch').focus({ preventScroll: true });
@@ -374,17 +448,38 @@
   };
   $('pointsView').onclick = () => changeView(false);
   $('tipsView').onclick = () => changeView(true);
-  for (const id of filterIds) $(id).onchange = () => render();
-  $('resetFilters').onclick = () => { initFilters(); render(); };
+  $('lootLayer').onclick = () => changeLayers(!lootOn, spawnOn);
+  $('spawnLayer').onclick = () => changeLayers(lootOn, !spawnOn);
+  $('swapList').onclick = () => {
+    spawnList = !spawnList;
+    page = 0; group = null; selected = null;
+    viewer.jump(null); showCard(); drawList(); syncUrl();
+  };
+  function filterMap() {
+    // Keep the starting position in sight while narrowing down nearby containers.
+    if (selected?.spawn) render(selected, true);
+    else render();
+  }
+  for (const id of filterIds) $(id).onchange = filterMap;
+  $('resetFilters').onclick = () => { initFilters(); filterMap(); };
   $('legend').onclick = e => {
     const groupName = e.target.closest('[data-filter]')?.dataset.filter;
-    if (groupName) { $('kind').value = $('kind').value === groupName ? '' : groupName; render(); }
+    if (groupName) { $('kind').value = $('kind').value === groupName ? '' : groupName; filterMap(); }
   };
   $('clearGroup').onclick = () => { group = null; page = 0; selectRow(null); };
   $('prev').onclick = () => { page--; drawList(); };
   $('next').onclick = () => { page++; drawList(); };
   $('bookmarks').onclick = () => {
     onlySaved = !onlySaved;
+    if (onlySaved) {
+      previousLayers = { lootOn, spawnOn, spawnList };
+      const rows = [...saved].map(id => byId.get(id));
+      spawnOn = rows.some(r => r.spawn);
+      lootOn = !rows.length || rows.some(r => !r.spawn);
+      spawnList = !lootOn;
+    } else if (previousLayers) {
+      ({ lootOn, spawnOn, spawnList } = previousLayers);
+    }
     runSearch(db.query(''), onlySaved ? {} : { map: current.map.key });
   };
   $('itemGroups').onclick = e => { if (e.target.matches('button')) fillDirectory(e.target.textContent); };
