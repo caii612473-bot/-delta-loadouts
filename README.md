@@ -1,6 +1,6 @@
 # 烽火码库
 
-[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
+[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
 
 《三角洲行动》国服烽火地带的非官方游戏分享码索引。2026 年 12 月 16 日整理，共 1,094 条去重方案，覆盖 68 款游戏物品。资料来自玩家社区，未经游戏客户端逐条导入验证，价格和适用性请以游戏内预览为准。
 
@@ -41,6 +41,18 @@
 每张图的 `spawns` 单独保存出生点的横坐标、纵坐标和模式位掩码。来源中的「出生点」还需符合 `type=revive` 和 `icon=csd`，以免混入其他设施。按图合并同一平面坐标，剔除越界位置。本次航天基地有一处越界，潮汐监狱有两条记录坐标重合。收藏与分享使用按地图和坐标计算的标识。离线导出的 `烽火物资-点位与线索.csv` 可按「资料类型」筛选出生点。
 
 如需重建快照，在装有 Acorn 8 的 Node.js 环境下运行 `node tools/prepare-loot.cjs 资料目录 YYYY-MM-DD`。目录需包含[官方工具](https://df.qq.com/cp/a20240729directory/)所用的 `map_article.js`、`map_cgxg.js`、`map_htjd.js`、`map_bks.js`、`map_cxjy.js` 和 `map_az3.js` 公开数据文件。脚本只解析静态字面量，排除无效坐标、撤离点、任务接取站和鱼类范围。地图改版时应先核对模式对应关系、投影和地标，再检查变更。[物资线索](data/loot/guides.js)按地图和攻略出处独立维护，页面不会定时抓取。
+
+## 自适应灵敏度测试
+
+打开[灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html)，选一个镜别，点「试练 3 靶」熟悉操作。正式测试每轮 10、20 或 30 靶。移动鼠标，让白色准星对准橙色圆靶，单击左键。每次从中央开始，5 秒超时。按 `Esc` 或 `P` 暂停。可加练 5 秒跟枪，保持准星跟随移动的圆靶，无需点击。
+
+1. **在游戏里测量。** 保持常用 DPI 和游戏设置，选腰射、红点或要测的倍镜，实测水平转身 360°、180°、90° 或 45° 所需的鼠标距离。建议重复测量，记录接近的结果。
+2. **在网页里校准。** 选择相同镜别，填写鼠标 DPI、游戏当前灵敏度、已测角度和厘米数。可根据实际情况修改水平视野。六个镜别各自保存灵敏度、视野和转身测量值。预设视野为练习参数。可在「校准向导」用尺子做两次 5 cm 水平移动，按空格标记起止。两次差异超过 10% 时保留原设置。
+3. **根据首次停点调整。** 左右靶位对称，顺序随机。一轮内转速固定。网页估算首次停点，区分拉不到和甩过头，另外记录命中、定位用时及后续修正。连续偏短会调快，过冲会调慢，方向反转后缩小步幅。有效样本不足七成、左右趋势不一致时先保持原值复测。盲测会暂时隐藏具体倍率。
+4. **确认手感。** 同一倍率连续两轮表现稳定后可确认，或按手感微调约 2% 再试。每次至多 8 轮，允许提前结束。报告会区分已确认、待复测和样本不足，标出已测范围。最近 20 份报告保存在本机浏览器，可以复制、导出 CSV 或清空。页面不上传鼠标轨迹。
+5. **回游戏复核。** 目标转身距离等于初始转身距离除以已测倍率。假设游戏参数与转速成正比，可用初始游戏值乘以倍率作为试调起点。实际游戏的镜别缩放、输入加速与视野可能有差异，建议在训练场用相同镜别重新实测。网页不会修改游戏文件或系统设置。
+
+PC 模式使用 [Pointer Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API) 尝试获取未加速的相对位移，无法使用时会尝试标准指针锁定。[浏览器返回的位移单位](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/movementX)可能有所不同。未填游戏转身距离时只给相对倍率。手机或无法锁定鼠标时可选「拖动体验」，按住滑动，松手判定。此模式不换算 PC 游戏参数。大坝靶场用程序绘制原创场景，在线和离线均无需加载游戏资源。
 
 ## 脚步听声辨位
 
@@ -113,7 +125,7 @@ git diff --stat -- data/market
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
-- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火物资-离线版.html` 和 `烽火听力-离线版.html`。四个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火物资-离线版.html`、`烽火听力-离线版.html` 和 `烽火灵敏度-离线版.html`。五个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
 
 ## 素材

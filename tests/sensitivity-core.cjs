@@ -1,0 +1,109 @@
+'use strict';
+const assert = require('node:assert/strict');
+global.window = {};
+require('../sensitivity-core.js');
+const C = window.SensitivityCore;
+const approx = (a,b) => assert.ok(Math.abs(a-b)<1e-9, a+' vs '+b);
+const config = { input:'mouse', dpi:800, turn:180, cm:17, fov:90 };
+approx(C.distance360(config),34);
+for (const turn of [45,90,180,360]) {
+  const c = { ...config, turn, cm:34*turn/360 };
+  const gain = C.angularGain(c,1,1440);
+  approx(gain*34*800/2.54,2*Math.PI);
+  approx(C.angularGain(c,1.1,1440)/gain,1.1);
+  approx(C.angularGain(c,1,800),gain);
+  approx(C.angularGain({...c,unitsPerCm:200},1,800)*200*34,2*Math.PI);
+}
+assert.equal(C.distance360({...config,cm:0}),null);
+approx(C.angularGain({...config,input:'drag'},1,450)*450,C.radians(90)*1.05);
+assert.equal(C.optics.length,6);
+let seed=16141;
+const random=()=> (seed=seed*16807%2147483647)/2147483647;
+for (const fov of [8, ...C.optics.map(l=>l[2]),130]) {
+  for(const size of [[320,680],[390,844],[844,390],[1440,900],[2560,1080]]) {
+    const view=C.view(...size,fov);
+    for (const pattern of ['wide','mixed','fine']) {
+      for(const n of [10,20,30]) {
+        const targets=C.targets(n,view,pattern,random);
+        assert.equal(targets.length,n);
+        assert.equal(targets.filter(t=>t.x<0).length,n/2);
+        for(const t of targets) {
+          assert.ok(targets.some(q=>q.x===-t.x && q.y===-t.y));
+          const x=Math.abs(Math.tan(t.x))*view.focal, y=Math.abs(Math.tan(t.y)/Math.cos(t.x))*view.focal;
+          const r=Math.tan(t.radius)*view.focal;
+          assert.ok(x+r<view.width*0.5 && y+r<view.height*0.5, JSON.stringify({x,y,r,size,fov}));
+          assert.ok(Math.abs(t.x)>t.radius*2);
+        }
+      }
+    }
+  }
+}
+console.log('六镜别、视野和屏宽、镜像靶位、实测距离、DPI 与网页转速通过');
+const target={x:0.4,y:0.1,radius:0.032};
+const move=(t,f,time)=>({x:t.x*f,y:t.y*f,t:time});
+const evalOne=(moves,expired=false)=>C.evaluate(target,moves,450,expired);
+const short=evalOne([move(target,0.75,215),move(target,1,320)]);
+const over=evalOne([move(target,1.22,220),move(target,1,245)]);
+assert.equal(short.bias,-1);
+assert.equal(over.bias,1);
+assert.ok(short.hit && over.hit && !short.firstHit && !over.firstHit);
+assert.ok(short.corrections && over.corrections);
+assert.equal(evalOne([move(target,1,300)]).bias,0);
+assert.equal(evalOne([]).valid,false);
+assert.equal(evalOne([{x:-0.5,y:0.5,t:30}]).valid,false);
+assert.equal(evalOne([move(target,1,220)],true).valid,false);
+assert.equal(evalOne([move(target,0.02,33),move(target,1,220)]).firstHit,true);
+const v=C.view(1366,768,90);
+function sample(gain, fn, n=20, ms=385) {
+  const shots=C.targets(n,v,'mixed',random).map((t,i)=>{
+    const f=fn(t,i);
+    if(f==null) return C.evaluate(t,[],ms);
+    return C.evaluate(t,[move(t,f,ms-160),move(t,1,ms-35)],ms);
+  });
+  return C.summarize(shots,gain);
+}
+const r1=sample(1,()=>0.79), r2=sample(1.1,()=>1.20);
+assert.equal(C.decide([r1]).next,1.1);
+assert.equal(C.decide([r2]).next,0.99);
+assert.equal(C.decide([r1,r2]).next,1.05);
+const r3=sample(1.05,()=>1);
+assert.equal(C.decide([r1,r2,r3]).reason,'verify');
+assert.equal(C.decide([r1,r2,r3,r3]).stable,true);
+assert.equal(C.best([r1,r2,r3]).gain,1.05);
+assert.equal(C.decide([r3,sample(1.05,()=>1,20,940)]).stable,false);
+assert.equal(C.decide([r3,sample(1.02,()=>1)]).stable,false);
+assert.equal(C.decide([sample(1,t=>t.x>0?1:0.73)]).next,1);
+assert.equal(C.decide([sample(1,t=>t.x>0?1.3:0.6)]).next,1);
+assert.equal(C.decide([sample(1,(_,i)=>i>5?null:0.65)]).reason,'sample');
+assert.equal(C.best([sample(1,()=>null)]),null);
+assert.equal(C.decide(Array(C.limit).fill(r1)).reason,'limit');
+assert.equal(C.decide(Array(C.limit).fill(r1)).last,true);
+assert.equal(C.fineTune(1,1),1.02);
+assert.equal(C.fineTune(1,-1),0.98);
+assert.equal(C.fineTune(C.minGain,-1),C.minGain);
+assert.equal(C.fineTune(C.maxGain,1),C.maxGain);
+assert.equal(C.decide([sample(C.minGain,()=>1.32)]).reason,'bound');
+assert.equal(C.decide([sample(C.maxGain,()=>0.69)]).reason,'bound');
+console.log('首次停点、补拉与过冲、方向冲突、无效样本、稳定和轮次上限通过');
+
+// Each virtual user repeats the same physical movement with small symmetric noise.
+// Only the tested page gain changes. No target or preferred gain is available to decide().
+let runs=0;
+for (const intended of [0.72,0.8,0.87,0.95,1,1.04,1.13,1.23,1.35]) {
+  for (const count of [10,20,30]) for(let trial=0;trial<40;trial++) {
+    const history=[];
+    let d={next:1};
+    for(let i=0;i<C.limit;i++) {
+      const gain=d.next;
+      history.push(sample(gain,()=>gain/intended+(random()-0.5)*0.035,count));
+      d=C.decide(history);
+      assert.ok(d.next>=C.minGain && d.next<=C.maxGain);
+      if(d.stable || d.last) break;
+    }
+    const best=C.best(history);
+    assert.ok(best && Math.abs(best.gain/intended-1)<0.085, JSON.stringify([intended,count,history.map(r=>r.gain)]));
+    assert.ok(d.stable || (d.last && best.accurate), '未取得可复测值 '+intended);
+    runs++;
+  }
+}
+console.log(runs+' 组有噪声的模拟用户逐轮测试通过');

@@ -241,3 +241,24 @@ for (const item of loot.itemList) {
 }
 for (const item of market.items) assert.equal(loot.query('', item.id).item.name, item.name);
 console.log(`物资资料通过校验。${loot.maps.length} 张地图，${lootCount} 个物资点，${spawnCount} 个出生位置，${lootGuides.tips.length} 条攻略线索，${loot.itemList.length} 个物资条目。`);
+
+const sensitivityHtml = read('sensitivity.html');
+export const sensitivityScripts = [...sensitivityHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
+assert.deepEqual(sensitivityScripts, ['sensitivity-core.js','sensitivity-range.js','sensitivity-run.js','sensitivity.js']);
+const aim = { window: {} };
+for (const file of sensitivityScripts) {
+  const script = new Script(read(file), { filename:file });
+  if (file !== 'sensitivity.js') script.runInNewContext(aim, { timeout:1500 });
+}
+assert.equal(typeof aim.window.SensitivityRange, 'function');
+assert.equal(typeof aim.window.SensitivityRun, 'function');
+assert.equal(aim.window.SensitivityCore.optics.length, 6);
+assert.ok([html, marketHtml, hearingHtml, lootHtml, sensitivityHtml].every(page => page.includes('href="./sensitivity.html"')));
+assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(sensitivityHtml));
+for (const [, path] of (sensitivityHtml + read('sensitivity.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
+  assert.ok(existsSync(join(root, path.split('#')[0])), '灵敏度页缺少 ' + path);
+}
+for (const [, id] of sensitivityHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
+  assert.ok(sensitivityHtml.includes('<symbol id="' + id + '"'), '未定义灵敏度页图标 ' + id);
+}
+console.log('灵敏度测试脚本、镜别设置、页面入口与静态资源通过校验。');

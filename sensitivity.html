@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101215">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="烽火地带 PC 鼠标灵敏度测试。用自己的转身距离校准网页，反复定位圆靶，按首次停点逐轮自动调整。支持分倍镜测试、跟枪练习和本地报告。">
+  <title>灵敏度实验室 · 烽火码库</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./sensitivity.css">
+  <script defer src="./sensitivity-core.js"></script>
+  <script defer src="./sensitivity-range.js"></script>
+  <script defer src="./sensitivity-run.js"></script>
+  <script defer src="./sensitivity.js"></script>
+</head>
+<body class="sensitivity">
+  <a class="skip" href="#start">跳到灵敏度测试</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" width="0" height="0" aria-hidden="true">
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.85 5.78 6.36.92-4.6 4.49 1.08 6.33L12 17.33l-5.69 2.99 1.08-6.33-4.6-4.49 6.36-.92Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3.7 8A9 9 0 1 1 3 14M3 3v5.5h5.4M12 7v5l3.4 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12.1 12 13.6M12 17h.01"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.75.4-1.25.74-1.54-2.56-.3-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.77 0c2.2-1.5 3.16-1.19 3.16-1.19.63 1.59.24 2.77.12 3.06a4.47 4.47 0 0 1 1.18 3.1c0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.06.79 2.14l-.01 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1-.7 6M4 3v5h5"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l5-6 4 4 6-8"/></symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v7M5 10h14"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 6h8m5 0h5M3 17h4m5 0h9"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M2 8h20v9H2zM6 8v4m4-4v2m4-2v4m4-4v2"/></symbol>
+    <symbol id="i-touch" viewBox="0 0 24 24"><path d="M8 12V4a2 2 0 0 1 4 0v6h1a2 2 0 0 1 2 1h2a2 2 0 0 1 2 2h1v3q0 3-3 6H9l-6-8q2-3 5 1z"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html" aria-label="烽火码库首页"><img src="./assets/mark.svg" height="34" width="38" alt=""><span>烽火码库</span></a>
+      <nav class="tabs" aria-label="站内导航">
+        <a href="./index.html">全部方案</a>
+        <a class="market-link" href="./market.html"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>物价走势</a>
+        <a class="loot-link" href="./loot.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>物资点位</a>
+        <a class="hearing-link" href="./hearing.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>听力测试</a>
+        <a class="sensitivity-link" href="./sensitivity.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>灵敏度</a>
+        <a href="./index.html#saved"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span><span class="nav-extra">我的</span>收藏</span></a>
+        <a href="./index.html#recent"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span><span class="nav-extra">复制</span>记录</span></a>
+      </nav>
+      <div class="utilities">
+        <button id="help"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>测试说明</button>
+        <span class="rule"></span>
+        <a href="https://github.com/caii612473-bot/-delta-loadouts" target="_blank" rel="noopener noreferrer" aria-label="查看 GitHub 仓库"><svg class="ic github" aria-hidden="true"><use href="#i-github"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="lab-heading">
+      <div class="lab-name"><i class="stripes" aria-hidden="true"></i><h1>灵敏度实验室</h1><span class="lab-tag">自适应测试</span></div>
+      <p>瞄准圆靶，按平时的手感出手。每轮结束后，网页会根据首次停点自动调节灵敏度。</p>
+      <button id="history" class="control"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>测试记录<b id="historyCount">0</b></button>
+    </div>
+    <noscript>请启用 JavaScript 进行灵敏度测试。</noscript>
+    <section id="setup" aria-label="测试准备">
+      <div class="sheet range">
+        <div id="rangeHeader">
+          <h2><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg>大坝靶场</h2>
+          <span id="rangeMode">综合定位</span>
+          <span class="indicator" id="rangeStatus">待开始</span>
+        </div>
+        <div id="stage" tabindex="-1" aria-label="灵敏度靶场">
+          <canvas id="board" aria-label="练习场，移动视角让白色准星对准橙色圆靶"></canvas>
+          <div class="hud" id="preview">
+            <span id="scopePreview"></span><span id="shotPreview"></span>
+          </div>
+          <div id="playing" hidden>
+            <div class="hud">
+              <div id="stageTitle"></div><div id="shotNo"></div>
+              <button id="pause" aria-label="暂停本轮"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button>
+            </div>
+            <div id="segments" aria-hidden="true"></div>
+            <div id="countdown" hidden></div>
+            <p id="cue"></p>
+            <div id="hudFoot"><span id="liveScore"></span><span id="playKeys"></span></div>
+          </div>
+        </div>
+        <div class="range-foot">
+          <div class="range-copy">
+            <strong id="controlTitle">移动鼠标，左键确认</strong>
+            <span id="controlHint">进入靶场后锁定指针，按 Esc 可暂停。</span>
+          </div>
+          <div class="start-actions">
+            <button class="control" id="warm" type="submit" form="config" value="warm">试练 3 靶</button>
+            <button class="control primary" id="start" type="submit" form="config" value="start"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>开始测试</button>
+          </div>
+        </div>
+      </div>
+      <form class="sheet" id="config">
+        <div class="config-title">
+          <h2><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg>测试设置</h2>
+          <button id="calibrate" type="button" class="text-btn"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg>校准向导</button>
+        </div>
+        <div class="two">
+          <label>输入方式<select id="input"><option value="mouse">PC 鼠标</option><option value="drag">拖动体验</option></select></label>
+          <label>每轮靶数<select id="shots"><option value="10">10 靶 · 快速</option><option value="20" selected>20 靶 · 标准</option><option value="30">30 靶 · 加长</option></select></label>
+        </div>
+        <fieldset>
+          <legend>测试镜别</legend>
+          <div id="scopes" role="group" aria-label="测试镜别"></div>
+        </fieldset>
+        <div class="two" id="mouseFields">
+          <label>鼠标 DPI<input id="dpi" type="number" inputmode="numeric" value="800" min="50" max="64000" required></label>
+          <label>游戏当前灵敏度<input id="base" type="number" inputmode="decimal" value="1.00" min="0.001" max="10000" step="any" required></label>
+        </div>
+        <div id="turnFields">
+          <div class="label-line"><label for="cm">游戏内转身距离 <span>选填</span></label><span id="calibrationStatus"></span></div>
+          <div class="measurement">
+            <select id="turn" aria-label="测量转身角度"><option value="360">360°</option><option value="180">180°</option><option value="90">90°</option><option value="45">45°</option></select>
+            <input id="cm" type="number" inputmode="decimal" min="0.5" max="2000" step="any" placeholder="实测距离" aria-describedby="calibrationHint"><span>cm</span>
+          </div>
+          <p id="calibrationHint"></p>
+        </div>
+        <p id="dragHint" hidden>在靶场内按住并拖动，松开判定。此模式只比较网页手感，不能换算 PC 鼠标参数。</p>
+        <div class="two">
+          <label>练习类型<select id="pattern"><option value="mixed">综合定位</option><option value="wide">大幅转向</option><option value="fine">精细微调</option></select></label>
+          <label>水平视野 <span>°</span><input id="fov" type="number" inputmode="decimal" min="8" max="130" step="any" value="90" required></label>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="blind" checked>盲测<span>隐藏倍率</span></label>
+          <label><input type="checkbox" id="tracking">跟枪<span>加练 5 秒</span></label>
+        </div>
+      </form>
+    </section>
+    <div id="flash" role="status" hidden></div>
+    <section class="sheet" id="explainer" aria-label="停点与调整示意">
+      <div>
+        <h2>怎么判断快慢</h2>
+        <p>记录首次停点，也观察后续修正。左右方向趋势一致时才调整。</p>
+      </div>
+      <div class="example">
+        <svg viewBox="0 0 140 38" aria-hidden="true"><circle cx="94" cy="19" r="14"/><path d="M5 19h60m0 0-6-5m6 5-6 5"/><circle cx="69" cy="19" r="4"/></svg>
+        <div><strong>没拉到</strong><span>适当上调</span></div>
+      </div>
+      <div class="example on">
+        <svg viewBox="0 0 140 38" aria-hidden="true"><circle cx="94" cy="19" r="14"/><path d="M5 19h85m0 0-6-5m6 5-6 5"/><circle cx="94" cy="19" r="4"/></svg>
+        <div><strong>落在靶心</strong><span>保持复测</span></div>
+      </div>
+      <div class="example">
+        <svg viewBox="0 0 140 38" aria-hidden="true"><circle cx="94" cy="19" r="14"/><path d="M5 19h115m0 0-6-5m6 5-6 5"/><circle cx="124" cy="19" r="4"/></svg>
+        <div><strong>甩过头</strong><span>适当下调</span></div>
+      </div>
+    </section>
+    <section id="review" hidden aria-labelledby="reviewTitle">
+      <div class="sheet performance">
+        <div class="review-head"><h2 id="reviewTitle" tabindex="-1"></h2><span class="lab-tag" id="reviewScope"></span></div>
+        <div id="metrics"></div>
+        <figure id="distribution">
+          <figcaption>首次停点分布 <span id="validCount"></span></figcaption>
+          <svg id="scatter" viewBox="0 0 620 154" role="img" aria-label="沿目标方向的首次停点偏差分布"></svg>
+          <div class="dist-labels"><span>没拉到 <b id="under"></b></span><span>接近目标 <b id="near"></b></span><span>甩过头 <b id="over"></b></span></div>
+        </figure>
+        <p id="detailStats"></p>
+      </div>
+      <div class="sheet decision">
+        <p id="eyebrow"></p>
+        <h2 id="verdict"></h2>
+        <p id="why"></p>
+        <div id="nextValue"></div>
+        <div id="reviewActions"></div>
+      </div>
+    </section>
+    <section id="roundsPanel" class="sheet" hidden aria-labelledby="roundsTitle">
+      <div class="review-head"><h2 id="roundsTitle">逐轮对比</h2><span id="limitInfo"></span></div>
+      <div id="roundRows"></div>
+    </section>
+    <p class="disclaimer" id="disclaimer">每次最多 8 轮。结果仅保存在当前浏览器。网站只调整练习场内的视角速度，游戏设置需手动修改。</p>
+  </main>
+  <footer>
+    <div class="wrap foot-inner">
+      <p>烽火码库 · 玩家制作的非官方训练工具。场景和镜别视野为练习设计。</p>
+      <a href="./hearing.html"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg>听力测试</a>
+    </div>
+  </footer>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="dialog-inner">
+      <button class="close icon-btn" aria-label="关闭测试说明"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="overline">灵敏度实验室</p>
+      <h2 id="guideTitle">怎么测得更准</h2>
+      <h3>开始之前</h3>
+      <p>使用常玩的 DPI 和坐姿，选定一个镜别。想让网页接近游戏手感，可按「校准向导」实测距离，填入对应镜别的水平视野。预设视野只用于练习。</p>
+      <h3>按平时的速度瞄准</h3>
+      <p>每个橙色圆靶出现后，移动鼠标让白色准星对准圆靶，单击左键。每靶从中央开始，5 秒后超时。按 Esc 或 P 暂停。跟枪环节只需跟随移动的圆靶，不用点击。拖动体验下按住滑动，松开判定。</p>
+      <h3>逐轮调整</h3>
+      <p>停顿或回拉前的第一次移动用于估算首次停点。超时、没移动和大幅偏离方向的样本不参与调节。有效样本至少占七成，且左右两侧出现一致的偏差才调整。逐轮缩小步幅，一轮内倍率固定。</p>
+      <p>同一倍率连续两轮命中率、首次停点和用时都较稳定，再由你确认手感。仍觉得偏慢或偏快，可以微调约 2% 再试。最多 8 轮，可以提前结束。盲测在最终报告揭晓倍率。跟枪只辅助比较表现，不决定调整方向。</p>
+      <h3>带回游戏验证</h3>
+      <p>换算按转身距离反比估计，假设游戏设置与转速成正比。输入单位、加速和视野差异可能影响手感。用相同镜别实测新转身距离，再在游戏训练场确认。结果仅供参考。</p>
+    </div>
+  </dialog>
+  <dialog id="calDialog" aria-labelledby="calTitle">
+    <div class="dialog-inner">
+      <button class="close icon-btn" aria-label="关闭校准向导"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="overline">PC 鼠标</p><h2 id="calTitle">用实际转身距离校准</h2>
+      <h3>1　测量游戏里的转身距离</h3>
+      <p>保持当前 DPI 和游戏灵敏度，选好要测的镜别。对准一个固定地标，在鼠标垫上标出起点，水平转一圈回到地标，量出鼠标移动了多少厘米。垫子不够大时，可以用游戏罗盘测 180°、90° 或 45°。</p>
+      <h3>2　把数值填入测试设置</h3>
+      <p>选相同镜别，填写 DPI、游戏当前灵敏度、转身角度和距离。如果知道这个镜别的水平视野，也请填入。更换 DPI 或游戏设置后要重新测量。距离留空时仅比较网页中的相对快慢。</p>
+      <h3>3　检查鼠标输入 <span>选做</span></h3>
+      <p>准备一把直尺，将鼠标水平移动 5 cm，重复两次。网页会用实测输入量代替根据 DPI 估计的值。测试中保持相同设备、浏览器和鼠标设置。</p>
+      <div id="meter">
+        <p id="meterState" role="status"></p>
+        <div id="meterActions">
+          <button id="measure" class="control">开始测量 5 cm</button>
+          <button id="forgetMeter" class="text-btn" hidden>恢复 DPI 估算</button>
+        </div>
+      </div>
+      <button class="control primary" id="backConfig">返回设置</button>
+    </div>
+  </dialog>
+  <dialog id="pauseDialog" aria-labelledby="pauseTitle">
+    <div class="dialog-inner">
+      <p class="overline" id="pauseScope"></p><h2 id="pauseTitle"></h2>
+      <p id="pauseReason"></p>
+      <div class="stack">
+        <button class="control primary" id="resume">继续本轮</button>
+        <button class="control" id="retry">重测本轮</button>
+        <button class="text-btn" id="leave">退出本轮</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="historyDialog" aria-labelledby="historyTitle">
+    <div class="dialog-inner">
+      <button class="close icon-btn" aria-label="关闭测试记录"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="historyTitle">测试记录</h2>
+      <p id="storedNote"></p>
+      <div id="savedRows"></div>
+      <button class="text-btn" id="clearHistory">清空测试记录</button>
+      <div id="confirmClear" hidden>
+        <p>清空此浏览器的所有灵敏度测试报告？各镜别设置将保留。</p>
+        <button class="control" id="keepHistory">取消</button><button class="control" id="eraseHistory">确认清空</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="copyDialog" aria-labelledby="copyTitle">
+    <div class="dialog-inner">
+      <button class="close icon-btn" aria-label="关闭报告"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="copyTitle">复制测试报告</h2>
+      <textarea id="copyText" aria-label="测试报告" readonly></textarea>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

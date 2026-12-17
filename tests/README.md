@@ -27,6 +27,17 @@ node tests/market.cjs
 
 要复测公开站点，请运行 `node tests/market.cjs https://caii612473-bot.github.io/-delta-loadouts/`。测试中的个人记价和导入仅写入隔离的浏览器上下文。
 
+## 自适应灵敏度
+
+```sh
+node tests/sensitivity-core.cjs
+node tools/package.mjs
+node tests/sensitivity.cjs
+node tests/sensitivity.cjs https://caii612473-bot.github.io/-delta-loadouts/
+```
+
+核心测试检查视野、靶位、角度换算、首次停点、有效样本、方向一致性、自动步幅和稳定性，用有噪声的模拟移动验证能否逐轮接近目标倍率。浏览器测试用完整 Chromium 进行指针锁定、暂停、自动变速、盲测、跟枪、手机拖动、导出、历史与离线检查。可重复的鼠标轨迹和 5 cm 尺量使用合成输入，不能替代实体设备与游戏内的手感验证。
+
 ## 六图物资与出生点
 
 ```sh

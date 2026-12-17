@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { root, read, guns, entries, names, collected, market, priceScripts, hearingScripts,
-  loot, lootScripts, lootData } from './check.mjs';
+  loot, lootScripts, lootData, sensitivityScripts } from './check.mjs';
 
 const output = join(root, 'dist');
 mkdirSync(output, { recursive: true });
@@ -9,7 +9,8 @@ const site = mkdtempSync(join(output, 'site-'));
 const files = ['index.html', 'app.js', 'style.css', 'data/catalog.js', '.nojekyll', 'assets',
   'market.html', 'market.css', ...priceScripts, 'hearing.html', 'hearing.css',
   ...hearingScripts.filter(file => !file.startsWith('assets/')), 'loot.html', 'loot.css',
-  ...lootScripts.filter(file => !priceScripts.includes(file))];
+  ...lootScripts.filter(file => !priceScripts.includes(file)),
+  'sensitivity.html', 'sensitivity.css', ...sensitivityScripts];
 for (const path of files) {
   const target = join(site, path);
   mkdirSync(dirname(target), { recursive: true });
@@ -40,6 +41,7 @@ const scripts = [read('data/catalog.js'), 'const embeddedArt=' + JSON.stringify(
 const licenses = ['notosanssc', 'rajdhani'].map(font => read('assets/fonts/' + font + '-OFL.txt')).join('\n\n');
 const sharedCss = css.replace(/background:url\("data:image\/webp[^"]+"\)[^;]*;/g, '');
 const page = read('index.html')
+  .replaceAll('./sensitivity.html', './烽火灵敏度-离线版.html')
   .replaceAll('./loot.html', './烽火物资-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
   .replaceAll('./hearing.html', './烽火听力-离线版.html')
@@ -57,6 +59,7 @@ const priceJs = priceScripts.map(file => file === 'market.js'
   ? read(file).replace('const art = id => `./assets/market/${id}.webp`;', () => 'const embeddedItems = ' + JSON.stringify(marketImages) + ';\n  const art = id => embeddedItems[id];')
   : read(file)).join('\n');
 const pricePage = read('market.html')
+  .replaceAll('./sensitivity.html', './烽火灵敏度-离线版.html')
   .replaceAll('./loot.html', './烽火物资-离线版.html')
   .replaceAll('./index.html', './烽火码库-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
@@ -70,6 +73,7 @@ const pricePage = read('market.html')
 if (pricePage.includes('./assets/') || pricePage.includes('./data/')) throw new Error('物价离线 HTML 中还有外部资源');
 writeFileSync(join(output, '烽火物价-离线版.html'), pricePage);
 const hearingPage = read('hearing.html')
+  .replaceAll('./sensitivity.html', './烽火灵敏度-离线版.html')
   .replaceAll('./loot.html', './烽火物资-离线版.html')
   .replaceAll('./index.html', './烽火码库-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
@@ -88,6 +92,7 @@ const lootJs = lootScripts.map(file => file === 'loot.js'
       'const embeddedItems = ' + JSON.stringify(marketImages) + ';\n  const art = id => embeddedItems[id];')
   : read(file)).join('\n');
 const lootPage = read('loot.html')
+  .replaceAll('./sensitivity.html', './烽火灵敏度-离线版.html')
   .replaceAll('./index.html', './烽火码库-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
   .replaceAll('./hearing.html', './烽火听力-离线版.html')
@@ -100,6 +105,20 @@ const lootPage = read('loot.html')
     '</script>\n<script>' + lootJs + '</script>\n</body>');
 if (lootPage.includes('./assets/') || lootPage.includes('./data/')) throw new Error('物资离线 HTML 中还有外部资源');
 writeFileSync(join(output, '烽火物资-离线版.html'), lootPage);
+const sensitivityPage = read('sensitivity.html')
+  .replaceAll('./index.html', './烽火码库-离线版.html')
+  .replaceAll('./market.html', './烽火物价-离线版.html')
+  .replaceAll('./loot.html', './烽火物资-离线版.html')
+  .replaceAll('./hearing.html', './烽火听力-离线版.html')
+  .replaceAll('./sensitivity.html', './烽火灵敏度-离线版.html')
+  .replaceAll('./assets/mark.svg', dataURI('assets/mark.svg'))
+  .replace('<link rel="stylesheet" href="./style.css">', () => '<style>' + sharedCss + '</style>')
+  .replace('<link rel="stylesheet" href="./sensitivity.css">', () => '<style>' + read('sensitivity.css') + '</style>')
+  .replace(/<script defer src="[^"]+"><\/script>/g, '')
+  .replace('</body>', () => '<script type="text/plain" id="font-licenses">' + licenses +
+    '</script>\n<script>' + sensitivityScripts.map(read).join('\n') + '</script>\n</body>');
+if (sensitivityPage.includes('./assets/') || sensitivityPage.includes('./data/')) throw new Error('灵敏度离线 HTML 中还有外部资源');
+writeFileSync(join(output, '烽火灵敏度-离线版.html'), sensitivityPage);
 const lootCsv = [
   ['地图', '资料类型', '名称', '区域', '楼层', '条件', '模式或事件', '网格', '线索', '来源', '整理日期'],
   ...loot.maps.flatMap(map => [
