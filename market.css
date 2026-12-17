@@ -78,6 +78,10 @@
 #pick{display:none}
 #share .ic{height:18px;width:18px}
 .price-line{margin:19px 0 20px;gap:16px}
+#whereToFind{margin-left:auto;gap:5px;color:#ff965d;font-size:13px;min-height:32px;white-space:nowrap}
+#whereToFind .ic{width:16px;height:16px}
+#whereToFind:hover{color:#ffc3a3}
+@media(max-width:620px){#whereToFind{font-size:12px;min-height:26px}}
 .quote-price{gap:10px;color:#a9b0ba;font-size:13px}
 .quote-price .ic{color:var(--gold);width:23px;height:23px}
 .quote-price b{color:#fafbfc;font:700 43px/.95 var(--number);letter-spacing:-.015em}

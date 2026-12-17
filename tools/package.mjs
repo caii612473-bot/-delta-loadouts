@@ -1,13 +1,15 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { root, read, guns, entries, names, collected, market, priceScripts, hearingScripts } from './check.mjs';
+import { root, read, guns, entries, names, collected, market, priceScripts, hearingScripts,
+  loot, lootScripts, lootData } from './check.mjs';
 
 const output = join(root, 'dist');
 mkdirSync(output, { recursive: true });
 const site = mkdtempSync(join(output, 'site-'));
 const files = ['index.html', 'app.js', 'style.css', 'data/catalog.js', '.nojekyll', 'assets',
   'market.html', 'market.css', ...priceScripts, 'hearing.html', 'hearing.css',
-  ...hearingScripts.filter(file => !file.startsWith('assets/'))];
+  ...hearingScripts.filter(file => !file.startsWith('assets/')), 'loot.html', 'loot.css',
+  ...lootScripts.filter(file => !priceScripts.includes(file))];
 for (const path of files) {
   const target = join(site, path);
   mkdirSync(dirname(target), { recursive: true });
@@ -38,6 +40,7 @@ const scripts = [read('data/catalog.js'), 'const embeddedArt=' + JSON.stringify(
 const licenses = ['notosanssc', 'rajdhani'].map(font => read('assets/fonts/' + font + '-OFL.txt')).join('\n\n');
 const sharedCss = css.replace(/background:url\("data:image\/webp[^"]+"\)[^;]*;/g, '');
 const page = read('index.html')
+  .replaceAll('./loot.html', './烽火物资-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
   .replaceAll('./hearing.html', './烽火听力-离线版.html')
   .replace('  <link rel="preload" href="./assets/operations.webp" as="image">', '')
@@ -54,6 +57,7 @@ const priceJs = priceScripts.map(file => file === 'market.js'
   ? read(file).replace('const art = id => `./assets/market/${id}.webp`;', () => 'const embeddedItems = ' + JSON.stringify(marketImages) + ';\n  const art = id => embeddedItems[id];')
   : read(file)).join('\n');
 const pricePage = read('market.html')
+  .replaceAll('./loot.html', './烽火物资-离线版.html')
   .replaceAll('./index.html', './烽火码库-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
   .replaceAll('./hearing.html', './烽火听力-离线版.html')
@@ -66,6 +70,7 @@ const pricePage = read('market.html')
 if (pricePage.includes('./assets/') || pricePage.includes('./data/')) throw new Error('物价离线 HTML 中还有外部资源');
 writeFileSync(join(output, '烽火物价-离线版.html'), pricePage);
 const hearingPage = read('hearing.html')
+  .replaceAll('./loot.html', './烽火物资-离线版.html')
   .replaceAll('./index.html', './烽火码库-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
   .replaceAll('./hearing.html', './烽火听力-离线版.html')
@@ -78,5 +83,31 @@ const hearingPage = read('hearing.html')
     '</script>\n<script>' + hearingScripts.map(read).join('\n') + '</script>\n</body>');
 if (hearingPage.includes('./assets/') || hearingPage.includes('./data/')) throw new Error('听力离线 HTML 中还有外部资源');
 writeFileSync(join(output, '烽火听力-离线版.html'), hearingPage);
+const lootJs = lootScripts.map(file => file === 'loot.js'
+  ? read(file).replace('const art = id => `./assets/market/${id}.webp`;', () =>
+      'const embeddedItems = ' + JSON.stringify(marketImages) + ';\n  const art = id => embeddedItems[id];')
+  : read(file)).join('\n');
+const lootPage = read('loot.html')
+  .replaceAll('./index.html', './烽火码库-离线版.html')
+  .replaceAll('./market.html', './烽火物价-离线版.html')
+  .replaceAll('./hearing.html', './烽火听力-离线版.html')
+  .replaceAll('./loot.html', './烽火物资-离线版.html')
+  .replaceAll('./assets/mark.svg', dataURI('assets/mark.svg'))
+  .replace('<link rel="stylesheet" href="./style.css">', () => '<style>' + sharedCss + '</style>')
+  .replace('<link rel="stylesheet" href="./loot.css">', () => '<style>' + read('loot.css') + '</style>')
+  .replace(/<script defer src="[^"]+"><\/script>/g, '')
+  .replace('</body>', () => '<script type="text/plain" id="font-licenses">' + licenses +
+    '</script>\n<script>' + lootJs + '</script>\n</body>');
+if (lootPage.includes('./assets/') || lootPage.includes('./data/')) throw new Error('物资离线 HTML 中还有外部资源');
+writeFileSync(join(output, '烽火物资-离线版.html'), lootPage);
+const lootCsv = [
+  ['地图', '资料类型', '名称', '区域', '楼层', '条件', '模式或事件', '网格', '线索', '来源', '整理日期'],
+  ...loot.maps.flatMap(map => [
+    ...map.points.map(p => [map.name, '地图标记', p.kind, p.area, loot.floorName(p.floor), p.rule || '条件未标注',
+      p.modes.join('、'), loot.gridRef(p), '标记不保证当局出现或掉落指定物资', lootData.source + '?map=' + map.key, lootData.collected]),
+    ...map.tips.map(t => [map.name, '攻略线索', t.names.join('、'), t.area, '', t.gate, t.mode, '', t.text, t.source, lootData.collected])
+  ])
+].map(row => row.map(cell).join(',')).join('\r\n');
+writeFileSync(join(output, '烽火物资-点位与线索.csv'), '\ufeff' + lootCsv + '\r\n');
 console.log('静态站点目录 ' + site);
 console.log('另已生成独立 HTML 和 CSV，位于 ' + output);

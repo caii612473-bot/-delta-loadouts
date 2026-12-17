@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101215">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="三角洲行动国服烽火地带物资刷新地点查询。跨图搜索物资线索、容器、钥匙房和特殊事件，覆盖零号大坝、长弓溪谷、航天基地、巴克什、潮汐监狱和 AZ3 核电站。">
+  <title>物资点位 · 烽火码库</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./loot.css">
+  <script defer src="./data/market/items.js"></script>
+  <script defer src="./data/loot/points.js"></script>
+  <script defer src="./data/loot/guides.js"></script>
+  <script defer src="./loot-core.js"></script>
+  <script defer src="./loot-map.js"></script>
+  <script defer src="./loot.js"></script>
+</head>
+<body class="loot">
+  <a class="skip" href="#lootSearch">跳到物资搜索</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" width="0" height="0" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.85 5.78 6.36.92-4.6 4.49 1.08 6.33L12 17.33l-5.69 2.99 1.08-6.33-4.6-4.49 6.36-.92Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3.7 8A9 9 0 1 1 3 14M3 3v5.5h5.4M12 7v5l3.4 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12.1 12 13.6M12 17h.01"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.75.4-1.25.74-1.54-2.56-.3-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.77 0c2.2-1.5 3.16-1.19 3.16-1.19.63 1.59.24 2.77.12 3.06a4.47 4.47 0 0 1 1.18 3.1c0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.06.79 2.14l-.01 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.8a4.8 4.8 0 0 0 6.9.1l3.1-3.1a4.85 4.85 0 1 0-6.9-6.8l-1.8 1.8m1.4 12.4L10.9 20A4.85 4.85 0 0 1 4 13.2l3.1-3.1a4.8 4.8 0 0 1 6.9.1"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1-.7 6M4 3v5h5"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l5-6 4 4 6-8"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 6.5 12 2l9 4.5v11L12 22l-9-4.5Zm0 0 9 5 9-5M12 22V11.5m-4.5-7 9 4.5"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v18H5ZM9 8h6m-6 4h6m-6 4h3"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html" aria-label="烽火码库首页"><img src="./assets/mark.svg" height="34" width="38" alt=""><span>烽火码库</span></a>
+      <nav class="tabs" aria-label="站内导航">
+        <a href="./index.html">全部方案</a>
+        <a class="market-link" href="./market.html"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>物价走势</a>
+        <a class="loot-link" href="./loot.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>物资点位</a>
+        <a class="hearing-link" href="./hearing.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>听力测试</a>
+        <a href="./index.html#saved"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span><span class="nav-extra">我的</span>收藏</span></a>
+        <a href="./index.html#recent"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span><span class="nav-extra">复制</span>记录</span></a>
+      </nav>
+      <div class="utilities">
+        <button id="help"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>数据说明</button>
+        <span class="rule"></span>
+        <a href="https://github.com/caii612473-bot/-delta-loadouts" target="_blank" rel="noopener noreferrer" aria-label="查看 GitHub 仓库"><svg class="ic github" aria-hidden="true"><use href="#i-github"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="loot-heading">
+      <div class="title-bar">
+        <span class="stripes" aria-hidden="true"></span><h1>物资点位</h1><span class="loot-tag">国服 · 烽火地带</span>
+      </div>
+      <div class="heading-actions">
+        <button id="bookmarks" class="loot-btn" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>已收藏 <span id="bookmarkCount">0</span></button>
+        <button id="share" class="loot-btn" aria-label="分享当前查询" title="分享当前查询"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>分享</span></button>
+      </div>
+      <p id="snapshot">正在读取地图资料…</p>
+    </div>
+    <noscript>请启用 JavaScript 查看点位和物资线索。</noscript>
+    <div class="search-line">
+      <div class="loot-search">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="lootSearch" type="search" autocomplete="off" spellcheck="false" maxlength="80" aria-label="跨地图搜索物资、容器或区域" placeholder="搜物资、容器或区域，支持组合搜索">
+        <kbd>/</kbd>
+        <button id="clearSearch" class="icon-btn" aria-label="清空搜索" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="quick" role="group" aria-label="常用搜索">
+        <button>非洲之心</button><button>海洋之泪</button><button>显卡</button><button>保险箱</button><button>房卡</button>
+      </div>
+    </div>
+    <div id="matches" aria-label="匹配的物资" role="group" hidden></div>
+    <section aria-label="六图查询结果">
+      <div id="maps" role="group" aria-label="查看地图"></div>
+      <div id="summary" role="status" class="loot-sr"></div>
+      <div id="searchInfo" hidden></div>
+    </section>
+    <div class="view-bar">
+      <div id="views" role="group" aria-label="点位或线索">
+        <button id="pointsView" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span id="pointLabel">容器点位</span><b id="pointCount"></b></button>
+        <button id="tipsView" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>物资线索<b id="tipCount"></b></button>
+      </div>
+      <div class="filter-line" id="filters">
+        <select id="kind" aria-label="容器或点位类型"></select>
+        <select id="area" aria-label="地图区域"></select>
+        <select id="mode" aria-label="难度与事件"></select>
+        <select id="floor" aria-label="楼层"></select>
+        <select id="gate" aria-label="开启或刷新条件"></select>
+        <button id="resetFilters" aria-label="重置点位筛选" title="重置点位筛选"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg></button>
+      </div>
+      <p id="tipHelp" hidden>地名标出大致区域。具体楼层、物件和开门条件见线索。</p>
+    </div>
+    <div id="workspace">
+      <section id="mapPanel" class="loot-panel" aria-label="互动地图">
+        <div id="scene">
+          <div id="viewport" tabindex="0" role="group" aria-label="点位图，方向键平移，加减号缩放，Home 键复位">
+            <div id="tiles" aria-hidden="true"></div>
+            <div id="terrain" aria-hidden="true"></div>
+            <div id="landmarks" aria-hidden="true"></div>
+            <div id="markers"></div>
+          </div>
+          <div class="map-stamp"><strong id="mapTitle"></strong><span id="layerStatus"></span></div>
+          <div class="map-actions">
+            <button id="toggleTiles" title="切换地图和网格" aria-label="显示在线地图底图" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
+            <button id="zoomIn" aria-label="放大" title="放大"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg></button>
+            <button id="zoomOut" aria-label="缩小" title="缩小"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <button id="fit" aria-label="复位全图" title="复位全图"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button>
+          </div>
+          <div id="mapEmpty" hidden></div>
+          <div id="pinCard" hidden></div>
+          <a id="mapSource" href="https://df.qq.com/cp/a20240729directory/" target="_blank" rel="noopener noreferrer">腾讯 · 官方地图<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
+        <div id="legend"></div>
+      </section>
+      <section class="loot-panel results" id="results" aria-labelledby="listTitle">
+        <div class="list-head">
+          <h2 id="listTitle">点位清单</h2>
+          <button id="clearGroup" hidden>返回全部</button>
+          <span id="listCount"></span>
+        </div>
+        <div id="list" tabindex="0" role="region" aria-label="点位和线索列表"></div>
+        <div class="loot-pager" id="pages">
+          <button id="prev" aria-label="上一页"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+          <span id="pageIndex"></span>
+          <button id="next" aria-label="下一页"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+        </div>
+      </section>
+    </div>
+    <div class="map-note">
+      <span id="caveat">标记表示可能出现的位置。掉落、房间条件和开放模式以当局为准。</span>
+      <button id="moreInfo">数据来源与使用说明<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+    </div>
+    <section class="directory" aria-labelledby="directoryTitle">
+      <div class="directory-head"><h2 id="directoryTitle">按物资查找</h2><p>点击物品，比较六张地图</p></div>
+      <div id="itemGroups" role="group" aria-label="物资分类"></div>
+      <div id="itemGrid"></div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot-inner">
+      <p>烽火码库 · 玩家整理的非官方攻略工具，与腾讯无隶属关系。<br>地图资料和物品图标归原权利人所有。</p>
+      <a href="./market.html" id="marketLink"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>查看物价走势</a>
+    </div>
+  </footer>
+  <dialog id="dialog" aria-labelledby="modalTitle">
+    <div class="dialog-inner">
+      <button type="button" class="icon-btn close" aria-label="关闭说明"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="overline">烽火码库 <span>/</span> 物资点位</p>
+      <h2 id="modalTitle">数据与使用说明</h2>
+      <div id="details">
+        <h3>容器在哪里</h3>
+        <p>点位整理自<a href="https://df.qq.com/cp/a20240729directory/" target="_blank" rel="noopener noreferrer">国服官方地图工具</a>。同类型、坐标、区域、楼层及条件一致的标记合并显示。数字代表标记数量。不同事件的点位可能互斥。</p>
+        <p>「附近」按照最近地标推算。地下层和高层投影到同一张总图，只有来源给出楼层时才标楼层。未标注条件的点位也可能需要开门或做任务。难度选项仅展示资料中收录的场景。</p>
+        <h3>具体物品去哪里找</h3>
+        <p>「物资线索」来自玩家攻略，点开每条的出处可核对。地名只指示搜索区域，不表示物品精确位置。攻略可能来自旧赛季，长弓溪谷改版等地图变化会影响路线。</p>
+        <p>「同类容器」按物品类别推荐搜寻方向，无法确认某一箱子会产出某一件物品。房卡散点仅代表可能有卡，卡名所指的地点是使用房卡的位置。</p>
+        <div id="familySources"></div>
+        <h3>如何看图</h3>
+        <p>点数字展开标记，拖动平移，用滚轮、双指或加减按钮缩放。点击清单中的条目可定位。键盘可用方向键、加减号和 Home 键。收藏保存在当前浏览器，分享链接不含个人收藏列表。</p>
+        <p>在线底图由腾讯官方地图提供。点击图层按钮可切换为坐标网格。离线版及底图无法加载时仍可查标记和文字线索。</p>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="copyDialog" aria-labelledby="copyTitle">
+    <div class="dialog-inner">
+      <button type="button" class="icon-btn close" aria-label="关闭分享"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="copyTitle">复制查询链接</h2>
+      <input id="copyText" aria-label="查询链接" readonly>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

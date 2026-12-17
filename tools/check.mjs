@@ -178,3 +178,56 @@ assert.equal(zones.length, 6);
 for (const zone of zones) assert.ok(Object.hasOwn(audio.DELTA_AUDIO.samples, zone.surface));
 assert.equal(Object.keys(audio.DELTA_AUDIO.impulses).length, 13);
 console.log(`听声辨位资料通过校验。${zones.length} 个大坝区域，${groundCount} 种地面，${groundCount * 4} 个脚步样本，13 组双耳脉冲响应。`);
+
+const lootHtml = read('loot.html');
+const lootContext = { window: {} };
+export const lootScripts = [...lootHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
+for (const file of lootScripts) {
+  const script = new Script(read(file), { filename: file });
+  if (file !== 'loot.js') script.runInNewContext(lootContext, { timeout: 3000 });
+}
+export const loot = lootContext.window.LootCore;
+export const lootData = lootContext.window.DELTA_LOOT;
+export const lootGuides = lootContext.window.LOOT_GUIDES;
+assert.equal(typeof lootContext.window.LootMap, 'function');
+assert.ok([html, marketHtml, hearingHtml, lootHtml].every(page => page.includes('href="./loot.html"')));
+assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(lootHtml));
+assert.equal(lootScripts.at(-1), 'loot.js');
+assert.equal(lootData.source, 'https://df.qq.com/cp/a20240729directory/');
+checkDate(lootData.collected);
+assert.equal(loot.maps.map(m => m.key).join('/'), 'daba/cgxg/htjd/bks/cxjy/az3');
+assert.equal(new Set(loot.kindList).size, lootData.kinds.length);
+assert.ok(lootData.kinds.every(kind => loot.kindList.includes(kind)));
+let lootCount = 0;
+for (const map of loot.maps) {
+  assert.ok(map.points.length && map.tips.length && map.landmarks.length && map.modes.length, map.name);
+  const unique = new Set();
+  for (const p of map.points) {
+    assert.ok(p.area && p.category && p.kind && p.zone && p.modes.length, p.id);
+    for (const n of [p.x, p.y]) assert.ok(Number.isInteger(n) && n >= 0 && n <= 10000, p.id);
+    assert.ok([-1, 0, 1, 2, 3].includes(p.floor));
+    assert.ok(!/撤离|出生点|接取站/.test(p.kind), p.id);
+    assert.ok(!/[<>"\r\n=+@]/.test(p.kind + p.area + p.rule), p.id);
+    if (p.kind === '房卡房间') assert.ok(p.rule.includes('需钥匙卡'));
+    unique.add([p.kind, p.area, p.x, p.y, p.rule, p.floor].join('|'));
+  }
+  assert.equal(unique.size, map.points.length, map.name);
+  for (const mode of map.modes) {
+    const points = loot.filter(map.points, { mode });
+    assert.ok(points.length && points.every(p => p.modes.includes(mode)), mode);
+  }
+  for (const t of map.tips) {
+    assert.ok(t.names.every(name => loot.byName.has(name)));
+    assert.equal(new URL(t.source).protocol, 'https:', t.id);
+    assert.ok(t.text && t.area && !/[<>\r\n]/.test(t.text), t.id);
+    assert.ok(t.x == null || map.landmarks.some(l => l.area === t.area && l.x === t.x && l.y === t.y));
+  }
+  lootCount += map.points.length;
+}
+assert.equal(loot.byId.size, lootCount + lootGuides.tips.length, '点位编号冲突');
+for (const item of loot.itemList) {
+  assert.ok(item.containers.every(x => loot.kindList.includes(x)), item.name);
+  assert.ok(loot.search(loot.query(item.name, item.id)).some(m => m.tips.length || m.points.length), item.name);
+}
+for (const item of market.items) assert.equal(loot.query('', item.id).item.name, item.name);
+console.log(`物资资料通过校验。${loot.maps.length} 张地图，${lootCount} 个点位，${lootGuides.tips.length} 条攻略线索，${loot.itemList.length} 个物资条目。`);

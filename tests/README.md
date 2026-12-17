@@ -27,6 +27,17 @@ node tests/market.cjs
 
 要复测公开站点，请运行 `node tests/market.cjs https://caii612473-bot.github.io/-delta-loadouts/`。测试中的个人记价和导入仅写入隔离的浏览器上下文。
 
+## 六图物资点位
+
+```sh
+node tests/loot-core.cjs
+node tools/package.mjs
+node tests/loot.cjs
+CHECK_TILES=1 node tests/loot.cjs https://caii612473-bot.github.io/-delta-loadouts/
+```
+
+核心测试检查六图模式组合、条件、楼层、区域、物资别名、房卡说明和所有物价条目。浏览器默认拦截在线底图来检查网格降级，并验证选点、收藏、分享还原、布局、手机触控、离线跳转及物价双向链接。设置 `CHECK_TILES=1` 会检查六张图的在线底图响应，需要能访问腾讯地图图片服务。
+
 ## 听声辨位测试
 
 ```sh

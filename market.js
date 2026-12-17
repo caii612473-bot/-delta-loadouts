@@ -188,6 +188,7 @@
     const latest = current.rows.at(-1);
     $('icon').innerHTML = image(current.id);
     $('name').textContent = current.name;
+    $('whereToFind').hash = new URLSearchParams({ item: current.id }).toString();
     $('latest').textContent = `${sources[latest.kind]} · ${M.asText(latest.t)}`;
     $('lastPrice').textContent = fmt(latest.price);
     $('lastMove').textContent = '24h  ' + rate(current.change);

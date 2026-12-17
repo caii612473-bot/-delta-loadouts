@@ -1,6 +1,6 @@
 # 烽火码库
 
-[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
+[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
 
 《三角洲行动》国服烽火地带的非官方游戏分享码索引。2026 年 12 月 16 日整理，共 1,094 条去重方案，覆盖 68 款游戏物品。资料来自玩家社区，未经游戏客户端逐条导入验证，价格和适用性请以游戏内预览为准。
 
@@ -11,6 +11,31 @@
 - 「复制改枪码」会复制带枪名和模式的完整字符串。进入游戏内的「改枪台」，在「改装」的「方案」中选择「方案导入」。[导入图文参考](https://gl.ali213.net/html/2025-1/1600315.html)
 - 点击卡片可查看完整码、原始出处、历史报价和同款方案。在线版可以分享指向单条方案的链接。
 - 收藏、最近 50 条复制记录和显示偏好仅保存在当前浏览器。可导出当前筛选的全部结果为带 UTF-8 签名的 CSV 文件。
+
+## 六图物资刷新地点
+
+[跨图搜索](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [显卡](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15030050001) · [海洋之泪](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15080050142) · [核电站冷却核心](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15080050221)
+
+2026 年 12 月 17 日整理了 3,351 个地图标记和 150 条攻略线索。输入物资、容器、区域或组合词，如 `大坝 保险箱`、`航天 黑室 显卡`、`三角蚌`。六个地图按钮会显示每张图的结果数，点击切换视图。物价页的「查刷新地点」会带入当前物品。
+
+| 地图 | 地图标记 | 物资线索 | 收录的难度与事件 |
+| --- | ---: | ---: | --- |
+| [零号大坝](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=daba) | 396 | 21 | 常规、机密、终夜、永夜 |
+| [长弓溪谷](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=cgxg) | 448 | 33 | 常规和机密，含坠机、机密山火及组合事件 |
+| [航天基地](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=htjd) | 342 | 30 | 机密和绝密，含断桥事件 |
+| [巴克什](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=bks) | 484 | 18 | 常规、机密、绝密 |
+| [潮汐监狱](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=cxjy) | 504 | 30 | 绝密 |
+| [AZ3 核电站](https://caii612473-bot.github.io/-delta-loadouts/loot.html#map=az3) | 1,177 | 18 | 常规、机密、超临界 |
+
+- **容器点位**来自[国服官方地图工具](https://df.qq.com/cp/a20240729directory/)，涵盖搜刮容器、锁房、特殊交互点等。数字代表相邻标记的数量。点击展开，也可以从清单直接定位。按类型、区域、模式、楼层与条件筛选，资料未给出的条件保留空缺。「附近」按最近的已知地标推算。底图取总览，各楼层叠在同一平面。
+- **物资线索**按区域展示玩家攻略中的具体搜法，每条附出处。散落物只提示大致区域。房卡名称指向开门用途，散卡线索无法确定具体卡种。搜索物品时，「同类容器」按物品分类提供排查建议。地图标记不保证本局出现或能搜出目标物品。不同赛季的地图、条件和掉落会变化，请以当局为准。
+- 拖动地图平移，滚轮、双指或加减按钮缩放。键盘聚焦地图后可用方向键、加减号和 `Home`。点位与线索均可收藏到本机。「分享」会复制当前查询和所选地点的链接，个人收藏列表不会随链接传递。
+
+### 地图资料维护
+
+[点位数据](data/loot/points.js)按地图保存编号、地名、模式和标记。每行依次为类型索引、横坐标、纵坐标、地区索引、楼层、条件索引、模式位掩码。坐标系左上为零，横纵轴各 10,000 单位，网格每格 500 单位。楼层 `-1` 表示来源未标，`0` 表示地下一层。相同类型、坐标、区域、楼层和条件只计一次，模式按位合并。不同模式可能互斥。巴克什常规和机密沿用来源中的同一组数据。
+
+如需重建快照，在装有 Acorn 8 的 Node.js 环境下运行 `node tools/prepare-loot.cjs 资料目录 YYYY-MM-DD`。目录需包含[官方工具](https://df.qq.com/cp/a20240729directory/)所用的 `map_article.js`、`map_cgxg.js`、`map_htjd.js`、`map_bks.js`、`map_cxjy.js` 和 `map_az3.js` 公开数据文件。脚本只解析静态字面量，排除无效坐标、出生撤离点、任务接取站和鱼类范围。地图改版时应先核对模式对应关系、投影和地标，再检查变更。[物资线索](data/loot/guides.js)按地图和攻略出处独立维护，页面不会定时抓取。
 
 ## 脚步听声辨位
 
@@ -78,12 +103,12 @@ git diff --stat -- data/market
 
 ## 部署与维护
 
-本项目使用原生 HTML、CSS 和 JavaScript。运行时无需构建、后端、密钥或第三方网络请求。双击 `index.html` 可以离线浏览。也可在仓库根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，然后访问 [本地预览](http://127.0.0.1:8080/)。
+本项目使用原生 HTML、CSS 和 JavaScript。运行时无需构建、后端或密钥。物资页的在线底图直接加载腾讯地图工具公开图片，可切换为坐标网格。离线打开时不加载外部图片。双击 `index.html` 可以离线浏览。也可在仓库根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，然后访问 [本地预览](http://127.0.0.1:8080/)。
 
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
-- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火码库-离线版.html`、`烽火物价-离线版.html` 和 `烽火听力-离线版.html`。三个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火物资-离线版.html` 和 `烽火听力-离线版.html`。四个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
 
 ## 素材
