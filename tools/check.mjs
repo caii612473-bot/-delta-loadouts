@@ -98,3 +98,47 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
 }
 console.log(`通过校验。${ids.size} 条完整游戏分享码，${used.size} 款物品，${origins.size} 个出处页面，${allPrices.length} 份来源记录。`);
+
+const marketHtml = read('market.html');
+const marketContext = { window: {} };
+const priceScripts = [...marketHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
+for (const file of priceScripts) {
+  const script = new Script(read(file), { filename: file });
+  if (file !== 'market.js') script.runInNewContext(marketContext, { timeout: 1500 });
+}
+export const market = marketContext.window.DELTA_MARKET;
+export { priceScripts };
+const tools = marketContext.window.DeltaPrices;
+const imageSources = JSON.parse(read('tools/market-icons.json'));
+assert.equal(market.source, 'https://g.aitags.cn/price2');
+assert.equal(typeof marketContext.window.PriceChart, 'function');
+assert.ok(priceScripts.at(-1) === 'market.js');
+assert.equal(new Set(market.items.map(i => i.id)).size, market.items.length);
+assert.equal(new Set(market.items.map(i => i.name)).size, market.items.length);
+assert.equal(Object.keys(market.series).length, market.items.length);
+assert.equal(Object.keys(imageSources).length, market.items.length);
+assert.equal(readdirSync(join(root, 'assets/market')).length, market.items.length);
+assert.ok(html.includes('href="./market.html"') && marketHtml.includes('href="./index.html"'));
+assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(marketHtml), '物价页静态资源仅可使用本地文件');
+for (const [, path] of (marketHtml + read('market.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
+  assert.ok(existsSync(join(root, path.split('#')[0])), '物价页缺少 ' + path);
+}
+for (const [, id] of marketHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
+  assert.ok(marketHtml.includes('<symbol id="' + id + '"'), '未定义物价图标 ' + id);
+}
+let quotes = 0;
+for (const { name, id, group } of market.items) {
+  assert.match(id, /^[a-z0-9-]{1,32}$/);
+  assert.match(name, /^[\p{Script=Han}A-Za-z0-9“”][\p{Script=Han}A-Za-z0-9“” -]*$/u);
+  assert.ok(['珍藏', '消耗品', '材料', '电子', '钥匙卡', '装备'].includes(group), name);
+  const records = tools.unpack(market.series[id]);
+  assert.ok(records.at(-1).t <= Date.now(), '报价时间超出当前时刻 ' + name);
+  assert.ok(records.every((p, idx) => p.kind === 'public' && p.t % tools.HOUR === 0 &&
+    tools.validPrice(p.price) && (!idx || records[idx - 1].t < p.t)), name);
+  quotes += records.length;
+  assert.match(imageSources[id], /^https:\/\/(?:playerhub\.df\.qq\.com|orzice\.com)\//);
+  const art = readFileSync(join(root, 'assets/market', id + '.webp'));
+  assert.equal(art.subarray(8, 12).toString(), 'WEBP', name);
+  assert.ok(art.length > 500, name);
+}
+console.log(`物价档案通过校验。${market.items.length} 件物品，${quotes.toLocaleString('zh-CN')} 个小时报价。`);

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101215">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="三角洲行动国服烽火地带热门物品历史报价。查询哈夫币价格曲线、对比涨跌、记录个人报价并导出 CSV。">
+  <title>物价走势 · 烽火码库</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./market.css">
+  <script defer src="./data/market/items.js"></script>
+  <script defer src="./data/market/collectibles.js"></script>
+  <script defer src="./data/market/electronics.js"></script>
+  <script defer src="./data/market/materials.js"></script>
+  <script defer src="./data/market/supplies.js"></script>
+  <script defer src="./data/market/keys.js"></script>
+  <script defer src="./data/market/gear.js"></script>
+  <script defer src="./market-core.js"></script>
+  <script defer src="./market-chart.js"></script>
+  <script defer src="./market.js"></script>
+</head>
+<body class="prices">
+  <a class="skip" href="#graph">跳到价格图表</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" width="0" height="0" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.85 5.78 6.36.92-4.6 4.49 1.08 6.33L12 17.33l-5.69 2.99 1.08-6.33-4.6-4.49 6.36-.92Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3.7 8A9 9 0 1 1 3 14M3 3v5.5h5.4M12 7v5l3.4 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12.1 12 13.6M12 17h.01"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.75.4-1.25.74-1.54-2.56-.3-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.77 0c2.2-1.5 3.16-1.19 3.16-1.19.63 1.59.24 2.77.12 3.06a4.47 4.47 0 0 1 1.18 3.1c0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.06.79 2.14l-.01 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><path d="m12 1.8 9 5.1v10.2l-9 5.1-9-5.1V6.9Z"/><path d="M9 8v8m6-8v8m-6-4h6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.8a4.8 4.8 0 0 0 6.9.1l3.1-3.1a4.85 4.85 0 1 0-6.9-6.8l-1.8 1.8m1.4 12.4L10.9 20A4.85 4.85 0 0 1 4 13.2l3.1-3.1a4.8 4.8 0 0 1 6.9.1"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1-.7 6M4 3v5h5"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l5-6 4 4 6-8"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+    <symbol id="i-add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html" aria-label="烽火码库首页"><img src="./assets/mark.svg" height="34" width="38" alt=""><span>烽火码库</span></a>
+      <nav class="tabs" aria-label="站内导航">
+        <a href="./index.html">全部方案</a>
+        <a class="market-link" href="./market.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>物价走势</a>
+        <a href="./index.html#saved"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>我的收藏</a>
+        <a href="./index.html#recent"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>复制记录</a>
+      </nav>
+      <div class="utilities">
+        <button id="help"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>数据说明</button>
+        <span class="rule"></span>
+        <a href="https://github.com/caii612473-bot/-delta-loadouts" target="_blank" rel="noopener noreferrer" aria-label="查看 GitHub 仓库"><svg class="ic github" aria-hidden="true"><use href="#i-github"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="market-head">
+      <div>
+        <div class="market-heading"><span class="stripes" aria-hidden="true"></span><h1>物价走势</h1><span class="server">国服 · 烽火地带</span></div>
+        <p id="snapshot" class="secondary-text">正在读取历史报价…</p>
+      </div>
+      <div class="market-actions">
+        <button class="action-btn" id="sync"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>补录行情</button>
+        <button class="action-btn primary" id="newPrice"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>记一笔</button>
+      </div>
+    </div>
+    <noscript>请启用 JavaScript 查看价格曲线。</noscript>
+    <div class="layout">
+      <aside class="panel sidebar" id="sidebar" aria-label="选择物品">
+        <div class="side-tools">
+          <div class="finder">
+            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="search" type="search" maxlength="60" spellcheck="false" placeholder="搜索物品名称" autocomplete="off" aria-label="搜索物品名称">
+            <kbd>/</kbd>
+          </div>
+          <div class="side-tabs">
+            <button id="allItems" aria-pressed="true">全部<span id="totalItems"></span></button>
+            <button id="favorites" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>自选</button>
+            <label class="select-group"><span id="groupText">全部分类</span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><select aria-label="筛选物品分类" id="group"><option value="all">全部分类</option></select></label>
+          </div>
+        </div>
+        <div class="side-captions">
+          <span>物品</span>
+          <button data-sort="price">报价<span></span></button>
+          <button data-sort="change">24h 涨跌<span></span></button>
+        </div>
+        <div id="itemList" tabindex="-1"></div>
+        <span class="visually-hidden" id="listResults" role="status"></span>
+      </aside>
+      <div class="main-block">
+        <section class="panel quote" aria-labelledby="name">
+          <div class="quote-top">
+            <div class="item-heading">
+              <div class="big-icon" id="icon"></div>
+              <div class="name-box">
+                <div class="name-line"><h2 id="name">物品</h2><button id="follow" class="icon-btn" aria-pressed="false" aria-label="加入自选"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button></div>
+                <div class="time-note" id="latest"></div>
+              </div>
+            </div>
+            <div class="quote-controls">
+              <button id="pick" class="action-btn slim"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg>切换物品</button>
+              <button id="share" class="icon-btn" aria-label="复制当前图表链接" title="复制当前图表链接"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button>
+              <button id="compare" class="action-btn slim"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>对比物品</button>
+            </div>
+          </div>
+          <div class="price-line">
+            <span class="quote-price"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg><b id="lastPrice">—</b><span>哈夫币</span></span>
+            <span class="delta" id="lastMove"></span>
+          </div>
+          <div class="graph-tools">
+            <div class="periods" role="group" aria-label="时间范围">
+              <button data-period="24">24 小时</button><button data-period="168" aria-pressed="true">7 天</button><button data-period="720">30 天</button><button data-period="2160">90 天</button><button data-period="all">全部</button>
+            </div>
+            <label class="select-group grain">
+              <span id="grainText">小时价</span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>
+              <select id="grain" aria-label="图表粒度"><option value="hour">小时价</option><option value="day">日均价</option></select>
+            </label>
+          </div>
+          <div id="legend" hidden></div>
+          <p class="visually-hidden" id="chartHelp">可用左右方向键逐点查看，Home 键和 End 键跳到首尾，Esc 键关闭读数。</p>
+          <div id="graph" aria-label="价格走势，方向键查看逐点数据" aria-describedby="chartHelp" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <svg id="plot" aria-hidden="true"></svg>
+            <div id="tooltip" hidden></div>
+          </div>
+          <div class="chart-note"><span id="coverage"></span><span id="chartLabel">北京时间</span></div>
+          <div class="stats">
+            <div><span>区间最高</span><b id="high">—</b></div><div><span>区间最低</span><b id="low">—</b></div>
+            <div><span>样本均价</span><b id="avg">—</b></div><div><span>区间涨跌</span><b id="movement">—</b></div>
+          </div>
+          <div id="localControls" hidden>
+            <label><input type="checkbox" checked id="useLocal"> 合并本机报价</label><button id="localLogs">管理本地记录</button>
+          </div>
+        </section>
+        <section class="panel history" aria-labelledby="historyHeading">
+          <div class="history-head">
+            <div><h2 id="historyHeading">报价明细</h2><span id="rowCount"></span></div>
+            <button class="action-btn slim" id="download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>导出 CSV</button>
+          </div>
+          <table>
+            <thead><tr><th>时间<span>（北京）</span></th><th>价格<span>（哈夫币）</span></th><th>较上次</th><th>来源</th></tr></thead>
+            <tbody id="records"></tbody>
+          </table>
+          <div id="tablePager" class="pager" aria-label="报价分页"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot-inner">
+      <p>仅展示《三角洲行动》游戏内参考报价。物价随交易行波动，请以游戏内实际价格为准。</p>
+      <a href="https://g.aitags.cn/price2" target="_blank" rel="noopener noreferrer">公开数据来源 · 三角洲改枪码大全 <svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
+    </div>
+  </footer>
+  <dialog id="editor" aria-labelledby="dialogTitle">
+    <div class="dialog-inner">
+      <button class="close icon-btn" aria-label="关闭" id="close"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="dialogTitle">记录报价</h2>
+      <div id="dialogBody"></div>
+      <div id="feedback" role="alert" hidden></div>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

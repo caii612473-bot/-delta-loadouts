@@ -268,6 +268,13 @@
     </div>`);
   }
   function handleHash() {
+    if (location.hash === '#saved' || location.hash === '#recent') {
+      const target = location.hash.slice(1);
+      try { history.replaceState(null, '', location.href.split('#')[0]); }
+      catch { /* Navigation still works if the browser cannot rewrite local URLs. */ }
+      tab(target);
+      return;
+    }
     if (!location.hash.startsWith('#code=')) {
       if (dialog.open) hideModal();
       return;

@@ -1,0 +1,23 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const { once } = require('node:events');
+const base = '/-delta-loadouts/';
+const mime = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.woff2':'font/woff2', '.svg':'image/svg+xml', '.webp':'image/webp' };
+const allow = /^(?:index\.html|app\.js|style\.css|market\.(?:css|js|html)|market-(?:chart|core)\.js|data\/catalog\.js|data\/market\/[a-z]+\.js|assets\/[a-z0-9./-]+)$/;
+async function serve(root) {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1').pathname;
+    const file = url.slice(base.length) || 'index.html';
+    if (!url.startsWith(base) || !allow.test(file) || file.includes('..') || !fs.statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile()) {
+      res.writeHead(404); res.end(); return;
+    }
+    res.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
+    fs.createReadStream(path.join(root, file)).pipe(res);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return { server, address: 'http://127.0.0.1:' + server.address().port + base };
+}
+module.exports = { serve };

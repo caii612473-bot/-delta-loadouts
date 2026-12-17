@@ -49,6 +49,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible
 .tabs .ic{width:17px;height:17px}
 .tabs button[aria-pressed=true]{color:var(--accent);font-weight:700}
 .tabs button[aria-pressed=true]::after{content:"";position:absolute;height:3px;bottom:-1px;left:0;right:0;background:var(--accent)}
+.tabs a{height:100%;position:relative;font-size:14px;font-weight:500;gap:8px;color:#aeb3bc;white-space:nowrap}
+.tabs a:hover{color:#fff}
+.tabs a[aria-current=page]{color:var(--accent);font-weight:700}
+.tabs a[aria-current=page]::after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--accent)}
 .badge{font:700 14px/18px var(--number);background:#ffffff13;padding:0 6px;min-width:19px;border-radius:4px}
 .utilities{gap:22px;margin-left:auto;color:#b3b9c1;font-size:13px}
 .utilities button,.utilities>a{min-height:40px}
@@ -413,5 +417,23 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .filterbar{padding-block:10px;gap:9px}
   .results-head{padding-block:7px}
   .card-top{height:154px}
+}
+@media(max-width:880px) and (min-width:761px){
+  .top-inner{gap:20px}
+  .tabs{gap:15px}
+  .utilities{gap:10px}
+  .tabs a,.tabs button{font-size:13px;gap:4px}
+  .brand span{font-size:19px}
+}
+@media(max-width:760px){
+  .tabs a{font-size:13px;gap:5px;padding-inline:5px}
+  .tabs a[aria-current=page]::after{height:2px}
+}
+@media(max-width:490px){
+  .tabs .ic{display:none}
+  .tabs button,.tabs a{padding-inline:3px}
+}
+@media(max-width:380px){
+  .tabs a,.tabs button{font-size:12px;padding-inline:1px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}

@@ -2,31 +2,14 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const http = require('node:http');
+const { serve } = require('./serve.cjs');
 const { pathToFileURL } = require('node:url');
-const { once } = require('node:events');
 const root = path.resolve(__dirname, '..');
-const base = '/-delta-loadouts/';
-const mime = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.woff2':'font/woff2', '.svg':'image/svg+xml', '.webp':'image/webp' };
-
 async function run() {
   let server, browser;
   try {
     let address = process.argv[2];
-    if (!address) {
-      server = http.createServer((req, res) => {
-        const url = new URL(req.url, 'http://127.0.0.1').pathname;
-        const file = url.slice(base.length) || 'index.html';
-        if (!url.startsWith(base) || !/^(?:index\.html|app\.js|style\.css|data\/catalog\.js|assets\/[a-z0-9./-]+)$/.test(file) || file.includes('..') || !fs.statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile()) {
-          res.writeHead(404); res.end(); return;
-        }
-        res.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
-        fs.createReadStream(path.join(root, file)).pipe(res);
-      });
-      server.listen(0, '127.0.0.1');
-      await once(server, 'listening');
-      address = 'http://127.0.0.1:' + server.address().port + base;
-    }
+    if (!address) ({ server, address } = await serve(root));
     const errors = [];
     browser = await chromium.launch();
     const context = await browser.newContext({
