@@ -7,3 +7,12 @@ Use case: stylized-concept. Asset type: original background art, extremely wide 
 ```
 
 图鉴缩略图采用《三角洲行动》公开物品图标的低分辨率 WebP 版本，仅用于标识游戏条目。各条目对应的原始图标链接可在详情中打开，图标权利归原权利人所有。缩略图表示游戏内的基础物品，具体方案外观以游戏导入预览为准。
+
+## 听声辨位
+
+训练盘中央的 `assets/hearing/listener.webp` 为使用内置 image_gen 工具生成的原创俯视头盔，使用透明背景并转为 WebP。背景等高线由 [hearing-dial.js](../hearing-dial.js) 根据合成的高度场绘制。
+
+```text
+Use case: stylized 3D asset for a game audio training instrument on an original website.
+Create ONE isolated, high-quality premium industrial 3D render of a tactical listening helmet with integrated large ear protectors and a comms boom mic, exactly orthographic from DIRECTLY OVERHEAD looking straight down on the crown. The FRONT of the helmet points to the TOP edge of the image, perfectly vertical orientation, left and right ear defenders clearly visible one on each side, symmetrical circular silhouette, the microphone curves upwards around toward the 12 o'clock position. No people, no head, no face, no neck, no shoulders, no hands. Cool slate grey brushed metal top shell with graphite seams and black graphite tactical fabric trim. Two very legible bands of saturated safety orange on the outer earcups and a single narrow orange centerline running lengthwise on the helmet. Dramatic cool studio edge highlights, medium-light shell reflecting a soft overhead light, strong material contrast, chunky recognizable silhouette readable at 130px against a dark grey backdrop. Modern military rescue industrial design, original, no logos, no flag, no text, no numbers. Pure transparent background, clean cutout, no ground, no environment, no global cast shadows, no circular frame, no UI or graphic elements. Square crop, object centered and occupying 90 percent of the image, clear margin around all edges. Absolutely top-down, like viewing a listener from the ceiling.
+```

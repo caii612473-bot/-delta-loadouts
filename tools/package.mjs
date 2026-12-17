@@ -1,12 +1,13 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { root, read, guns, entries, names, collected, market, priceScripts } from './check.mjs';
+import { root, read, guns, entries, names, collected, market, priceScripts, hearingScripts } from './check.mjs';
 
 const output = join(root, 'dist');
 mkdirSync(output, { recursive: true });
 const site = mkdtempSync(join(output, 'site-'));
 const files = ['index.html', 'app.js', 'style.css', 'data/catalog.js', '.nojekyll', 'assets',
-  'market.html', 'market.css', ...priceScripts];
+  'market.html', 'market.css', ...priceScripts, 'hearing.html', 'hearing.css',
+  ...hearingScripts.filter(file => !file.startsWith('assets/'))];
 for (const path of files) {
   const target = join(site, path);
   mkdirSync(dirname(target), { recursive: true });
@@ -35,8 +36,10 @@ const images = Object.fromEntries(Object.keys(guns).map(key => [key, dataURI('as
 const js = read('app.js').replace('./assets/gear/\${m.gun}.webp', '\${embeddedArt[m.gun]}');
 const scripts = [read('data/catalog.js'), 'const embeddedArt=' + JSON.stringify(images) + ';', js].join('\n');
 const licenses = ['notosanssc', 'rajdhani'].map(font => read('assets/fonts/' + font + '-OFL.txt')).join('\n\n');
+const sharedCss = css.replace(/background:url\("data:image\/webp[^"]+"\)[^;]*;/g, '');
 const page = read('index.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
+  .replaceAll('./hearing.html', './烽火听力-离线版.html')
   .replace('  <link rel="preload" href="./assets/operations.webp" as="image">', '')
   .replaceAll('./assets/mark.svg', dataURI('assets/mark.svg'))
   .replace('<link rel="stylesheet" href="./style.css">', () => '<style>' + css + '</style>')
@@ -53,13 +56,27 @@ const priceJs = priceScripts.map(file => file === 'market.js'
 const pricePage = read('market.html')
   .replaceAll('./index.html', './烽火码库-离线版.html')
   .replaceAll('./market.html', './烽火物价-离线版.html')
+  .replaceAll('./hearing.html', './烽火听力-离线版.html')
   .replaceAll('./assets/mark.svg', dataURI('assets/mark.svg'))
-  .replace('<link rel="stylesheet" href="./style.css">', () => '<style>' + css.replace(/background:url\("data:image\/webp[^"]+"\)[^;]*;/g, '') + '</style>')
+  .replace('<link rel="stylesheet" href="./style.css">', () => '<style>' + sharedCss + '</style>')
   .replace('<link rel="stylesheet" href="./market.css">', () => '<style>' + read('market.css') + '</style>')
   .replace(/<script defer src="[^"]+"><\/script>/g, '')
   .replace('</body>', () => '<script type="text/plain" id="font-licenses">' + licenses +
     '</script>\n<script>' + priceJs + '</script>\n</body>');
 if (pricePage.includes('./assets/') || pricePage.includes('./data/')) throw new Error('物价离线 HTML 中还有外部资源');
 writeFileSync(join(output, '烽火物价-离线版.html'), pricePage);
+const hearingPage = read('hearing.html')
+  .replaceAll('./index.html', './烽火码库-离线版.html')
+  .replaceAll('./market.html', './烽火物价-离线版.html')
+  .replaceAll('./hearing.html', './烽火听力-离线版.html')
+  .replaceAll('./assets/mark.svg', dataURI('assets/mark.svg'))
+  .replaceAll('./assets/hearing/listener.webp', dataURI('assets/hearing/listener.webp'))
+  .replace('<link rel="stylesheet" href="./style.css">', () => '<style>' + sharedCss + '</style>')
+  .replace('<link rel="stylesheet" href="./hearing.css">', () => '<style>' + read('hearing.css') + '</style>')
+  .replace(/<script defer src="[^"]+"><\/script>/g, '')
+  .replace('</body>', () => '<script type="text/plain" id="font-licenses">' + licenses +
+    '</script>\n<script>' + hearingScripts.map(read).join('\n') + '</script>\n</body>');
+if (hearingPage.includes('./assets/') || hearingPage.includes('./data/')) throw new Error('听力离线 HTML 中还有外部资源');
+writeFileSync(join(output, '烽火听力-离线版.html'), hearingPage);
 console.log('静态站点目录 ' + site);
 console.log('另已生成独立 HTML 和 CSV，位于 ' + output);

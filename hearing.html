@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101215">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="三角洲行动玩家的耳机听声辨位练习。用双耳脚步声判断八个方向和三档远近，支持左右声道检查、随机测试、逐题对照和错题重练。">
+  <title>听力测试 · 脚步听声辨位 · 烽火码库</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./hearing.css">
+  <script defer src="./assets/hearing/filters.js"></script>
+  <script defer src="./assets/hearing/concrete.js"></script>
+  <script defer src="./assets/hearing/wood.js"></script>
+  <script defer src="./assets/hearing/grass.js"></script>
+  <script defer src="./assets/hearing/snow.js"></script>
+  <script defer src="./hearing-sound.js"></script>
+  <script defer src="./hearing-core.js"></script>
+  <script defer src="./hearing-dial.js"></script>
+  <script defer src="./hearing.js"></script>
+</head>
+<body class="hearing" data-phase="setup">
+  <a class="skip" href="#simulator">跳到听声辨位</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.85 5.78 6.36.92-4.6 4.49 1.08 6.33L12 17.33l-5.69 2.99 1.08-6.33-4.6-4.49 6.36-.92Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3.7 8A9 9 0 1 1 3 14M3 3v5.5h5.4M12 7v5l3.4 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12.1 12 13.6M12 17h.01"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56l-.02-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.75.4-1.25.74-1.54-2.56-.3-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.77 0c2.2-1.5 3.16-1.19 3.16-1.19.63 1.59.24 2.77.12 3.06a4.47 4.47 0 0 1 1.18 3.1c0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.06.79 2.14l-.01 3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1-.7 6M4 3v5h5"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l5-6 4 4 6-8"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.7c0-1.1.9-1.6 1.8-1.1l12.1 7.3c.9.6.9 1.6 0 2.2L7.8 20.4c-.9.5-1.8 0-1.8-1.1V4.7Z" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-boot" viewBox="0 0 24 24"><path d="M5.5 14c-2.7-2-2.7-6.3-1-9.3C6 2.1 9.2 2 10 5l-.3 8.5-4.2.5Zm.2 2 4-.4.5 2.1a2.1 2.1 0 0 1-4.2.6L5.7 16ZM14.5 15l-.7-6c0-3.2 3-3.7 4.8-1.6 2.4 2.8 2.8 6.2 0 8.6l-4.1-1Zm0 2 4 .9-.4 1.6a2 2 0 1 1-4-.8l.4-1.7Z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3V9Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-turn" viewBox="0 0 24 24"><path d="M4 19v-4a8 8 0 0 1 8-8h8m-4-4 4 4-4 4M4 19h3m-3 0H2"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c6 0 6 12 12 12h3M3 18h3c2 0 3.3-1.3 4.6-3.2M13.4 9.2C14.7 7.3 16 6 18 6h3m-3-3 3 3-3 3m0 6 3 3-3 3"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h2m5 0h9M4 12h9m5 0h2M4 18h2m5 0h9"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="8.5" cy="18" r="2.5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html" aria-label="烽火码库首页"><img src="./assets/mark.svg" height="34" width="38" alt=""><span>烽火码库</span></a>
+      <nav class="tabs" aria-label="站内导航">
+        <a href="./index.html">全部方案</a>
+        <a class="market-link" href="./market.html"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>物价走势</a>
+        <a class="hearing-link" href="./hearing.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-headphones"/></svg>听力测试</a>
+        <a href="./index.html#saved"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>我的收藏</a>
+        <a href="./index.html#recent"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>复制记录</a>
+      </nav>
+      <div class="utilities">
+        <button id="help"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>测试说明</button>
+        <span class="rule"></span>
+        <a href="https://github.com/caii612473-bot/-delta-loadouts" target="_blank" rel="noopener noreferrer" aria-label="查看 GitHub 仓库"><svg class="ic github" aria-hidden="true"><use href="#i-github"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="listen-head">
+      <div><div class="listen-title"><span class="stripes" aria-hidden="true"></span><h1>听力测试</h1><span>脚步听声辨位</span></div>
+        <p>戴好立体声耳机，先调低设备音量。点击方位和距离即可试听。</p>
+      </div>
+      <button class="listen-btn" id="history"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>成绩记录</button>
+      <button class="listen-btn" id="exit" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>退出测试</button>
+    </div>
+    <noscript>请启用 JavaScript 播放脚步声并测试。</noscript>
+    <div id="error" role="alert" hidden></div>
+    <div id="simulator" tabindex="-1">
+      <section class="arena sheet" aria-label="脚步声训练盘">
+        <div class="topography" aria-hidden="true"><canvas id="map"></canvas></div>
+        <div class="arena-head">
+          <div class="run-state"><span class="state-dot"></span><strong id="phaseText">自由试听</strong><span id="phaseDetail"></span></div>
+          <div class="surface-readout"><svg class="ic" aria-hidden="true"><use href="#i-boot"/></svg><span id="ground">水泥地</span>
+            <button id="shuffle" class="icon-btn" aria-label="换一种地面试听" title="换一种地面试听"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+          </div>
+        </div>
+        <div class="workspace">
+          <div class="dial" id="dial">
+            <svg id="rings" aria-hidden="true" viewBox="0 0 440 440">
+              <defs>
+                <radialGradient id="sectorPick" gradientUnits="userSpaceOnUse" cx="220" cy="220" r="189"><stop offset=".28" stop-color="#48271e"/><stop offset="1" stop-color="#a44b23"/></radialGradient>
+              </defs>
+              <g id="guides"></g>
+              <g id="sectors"></g>
+            </svg>
+            <div id="directionButtons" role="group" aria-label="脚步方向"></div>
+            <div class="compass-face" aria-hidden="true"><span>正前</span></div>
+            <button id="helmet" aria-label="播放脚步声" title="播放或停止">
+              <span class="indicator"></span><img src="./assets/hearing/listener.webp" alt="" width="120" height="120" draggable="false">
+            </button>
+          </div>
+          <div class="orientation" id="orientation" hidden>右转 30° 试听</div>
+        </div>
+        <div class="surface-controls">
+          <div id="distanceButtons" role="group" aria-label="脚步远近">
+            <button data-distance="0"><i aria-hidden="true"></i>近处<kbd>1</kbd></button>
+            <button data-distance="1"><i aria-hidden="true"></i>中距<kbd>2</kbd></button>
+            <button data-distance="2"><i aria-hidden="true"></i>远处<kbd>3</kbd></button>
+          </div>
+          <div class="transport">
+            <button class="listen-btn" id="listen"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>试听脚步</button>
+            <button class="listen-btn" id="turnPlay" title="模拟头部向右转 30 度，从新角度听同一处脚步"><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg>转头重听</button>
+            <button class="listen-btn important" id="quickStart" disabled><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>开始测试</button>
+          </div>
+        </div>
+      </section>
+      <aside class="station" id="controlsPanel" aria-label="测试控制">
+        <div class="sheet controls">
+          <section id="configuration" aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>测试设置</h2>
+            <div class="option"><h3 id="modeTitle">训练模式</h3>
+              <div class="seg" role="group" aria-labelledby="modeTitle">
+                <button data-mode="both" aria-pressed="true">综合训练</button>
+                <button data-mode="dir" aria-pressed="false">辨方向</button>
+                <button data-mode="distance" aria-pressed="false">辨远近</button>
+              </div>
+            </div>
+            <div class="config-pair">
+              <div class="option" id="sideOption"><h3 id="sidesTitle">方位数量</h3>
+                <div class="seg" role="group" aria-labelledby="sidesTitle"><button data-sides="4" aria-pressed="false">4 方位</button><button data-sides="8" aria-pressed="true">8 方位</button></div>
+              </div>
+              <div class="option" id="surfaceOption"><label for="surface">地面材质</label>
+                <div class="ground-choice"><select id="surface">
+                  <option value="random">随机地面</option>
+                  <option value="concrete">水泥地</option>
+                  <option value="wood">木板</option>
+                  <option value="grass">草地</option>
+                  <option value="snow">雪地</option>
+                </select><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></div>
+              </div>
+            </div>
+            <div class="option"><h3 id="countTitle">每轮题数</h3>
+              <div class="seg" role="group" aria-labelledby="countTitle">
+                <button data-count="8" aria-pressed="false">8 题</button>
+                <button data-count="12" aria-pressed="true">12 题</button>
+                <button data-count="24" aria-pressed="false">24 题</button>
+              </div>
+            </div>
+            <p class="setting-summary" id="rule">同时判断脚步的方向和远近。</p>
+          </section>
+          <section id="round" hidden aria-label="本轮进度">
+            <div class="round-title"><h2 id="modeLabel"></h2><span id="progressLabel"></span></div>
+            <div id="progress" aria-hidden="true"></div>
+            <div class="round-info"><span id="correctCount"></span><span id="replayCount"></span></div>
+            <div class="prompt" role="status" aria-atomic="true">
+              <h3 id="questionTitle"></h3>
+              <p id="questionHint"></p>
+            </div>
+            <div class="decisions">
+              <div id="yourAnswer"><span>你的选择</span><strong id="answerText"></strong><button class="icon-btn" id="hearChoice" aria-label="试听你的选择" title="试听你的选择" hidden><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button></div>
+              <div id="rightAnswer" hidden><span>正确位置</span><strong id="truthText"></strong><button class="icon-btn" id="hearTruth" aria-label="试听正确位置" title="试听正确位置"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button></div>
+            </div>
+          </section>
+          <div class="test-actions">
+            <button id="pass" class="listen-btn" hidden>跳过</button>
+            <button id="primary" class="listen-btn important" disabled><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>开始测试</button>
+          </div>
+        </div>
+        <section id="monitor" class="sheet" aria-label="音量与声道">
+          <div class="monitor-title"><h2><svg class="ic" aria-hidden="true"><use href="#i-headphones"/></svg>耳机检查</h2>
+            <span class="playing" id="playingText" role="status"></span><button id="stopReport" hidden>停止播放</button>
+          </div>
+          <div class="volume-control">
+            <label for="volume"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg>音量</label>
+            <input type="range" id="volume" min="0" max="100" step="1" value="35">
+            <output id="volumeValue" for="volume">35%</output>
+          </div>
+          <div id="channels">
+            <button class="listen-btn" id="leftCheck"><b>L</b>左声道</button>
+            <button class="listen-btn" id="rightCheck">右声道<b>R</b></button>
+          </div>
+          <p id="channelNote">左右声道应分别只在对应耳机中响起。</p>
+        </section>
+      </aside>
+    </div>
+    <section id="report" tabindex="-1" hidden aria-labelledby="reportTitle">
+      <div class="sheet result-summary">
+        <div id="scoreRing"><div><strong id="score"></strong><span>正确率</span></div></div>
+        <div class="summary-copy"><h2 id="reportTitle">测试完成</h2><p id="resultMeta"></p><div id="metrics"></div></div>
+        <div class="result-actions">
+          <button class="listen-btn important" id="again">再来一轮</button>
+          <button class="listen-btn" id="retry">只练错题</button>
+          <button class="quiet" id="settings">返回设置</button>
+        </div>
+      </div>
+      <div class="sheet review-list">
+        <div class="review-title"><h2>逐题回顾</h2><label><input type="checkbox" id="wrongOnly">只看错题</label></div>
+        <p id="recommendation"></p>
+        <div id="responses"></div>
+      </div>
+      <div id="reportSound"></div>
+    </section>
+    <div id="announce" role="status" class="sr-only"></div>
+  </main>
+  <footer><div class="wrap foot-inner">
+    <p>脚步声与远近均为模拟。训练成绩仅反映本次作答，无法用于听力诊断。</p>
+    <button id="credits">声音来源与说明 <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+  </div></footer>
+  <dialog id="popup" aria-labelledby="dialogTitle">
+    <div class="dialog-inner">
+      <button class="close icon-btn" id="dismiss" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="dialogTitle"></h2><div id="dialogText"></div>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

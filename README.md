@@ -1,6 +1,6 @@
 # 烽火码库
 
-[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
+[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
 
 《三角洲行动》国服烽火地带的非官方游戏分享码索引。2026 年 12 月 16 日整理，共 1,094 条去重方案，覆盖 68 款游戏物品。资料来自玩家社区，未经游戏客户端逐条导入验证，价格和适用性请以游戏内预览为准。
 
@@ -11,6 +11,23 @@
 - 「复制改枪码」会复制带枪名和模式的完整字符串。进入游戏内的「改枪台」，在「改装」的「方案」中选择「方案导入」。[导入图文参考](https://gl.ali213.net/html/2025-1/1600315.html)
 - 点击卡片可查看完整码、原始出处、历史报价和同款方案。在线版可以分享指向单条方案的链接。
 - 收藏、最近 50 条复制记录和显示偏好仅保存在当前浏览器。可导出当前筛选的全部结果为带 UTF-8 签名的 CSV 文件。
+
+## 脚步听声辨位
+
+[打开听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html)练习脚步方向和远近。戴好立体声耳机，先调低设备音量。点「左声道」与「右声道」核对耳机方向，再点击训练盘的方位、距离试听。可参考[世界卫生组织的安全听声建议](https://www.who.int/zh/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening)。
+
+| 模式 | 练习内容 |
+| --- | --- |
+| 综合训练 | 同时判断方位、远近，两项都选对才得分 |
+| 辨方向 | 声源固定在中距，练习 4 个或 8 个方向 |
+| 辨远近 | 声源在正前方，选择近处、中距或远处 |
+
+- 每轮 8、12 或 24 题，地面可选水泥地、木板、草地、雪地或随机。8 方位的 24 题综合训练覆盖所有方位与距离组合。
+- 不确定前后时可点「转头重听」，模拟向右转头 30°。转头时脚步位置保持不动，作答时仍按屏幕上方为正前方。重听不扣分，跳过按答错计。
+- 键盘可按上排 `Q W E`、中排 `A D`、下排 `Z X C` 来选择方位，`1 2 3` 分别代表近、中、远。焦点在训练盘容器时，空格可以播放或停止，回车可以提交或进入下一题。播放时可按 `Esc` 停止。
+- 提交后可对照同一组脚步在所选位置和正确位置的声音。点「查看成绩」会在当前浏览器保存最近 20 轮记录，支持只练错题及清空记录。
+
+页面使用本地音效和双耳脉冲响应模拟空间位置，不需要麦克风。近、中、远是相对距离，与游戏中的实际米数没有固定换算关系，成绩仅供练习。声音由 Kenney 的两组 CC0 素材混合，空间数据来自 Bill Gardner 和 Keith Martin 的 [MIT KEMAR 测量](https://sound.media.mit.edu/resources/KEMAR.html)。详见[音频素材与处理说明](tools/hearing-audio.md)。
 
 ## 热门物品价格曲线
 
@@ -61,7 +78,7 @@ git diff --stat -- data/market
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
-- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火码库-离线版.html` 和 `烽火物价-离线版.html`。两个文件都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火码库-离线版.html`、`烽火物价-离线版.html` 和 `烽火听力-离线版.html`。三个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
 
 ## 素材

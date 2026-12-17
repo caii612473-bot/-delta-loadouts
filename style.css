@@ -418,22 +418,37 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .results-head{padding-block:7px}
   .card-top{height:154px}
 }
-@media(max-width:880px) and (min-width:761px){
-  .top-inner{gap:20px}
-  .tabs{gap:15px}
-  .utilities{gap:10px}
-  .tabs a,.tabs button{font-size:13px;gap:4px}
+/* Five destinations share a single navigation row, including saved counts. */
+@media(max-width:1140px) and (min-width:761px){
+  .top-inner{gap:30px}
+  .tabs{gap:22px}
+  .utilities{gap:14px}
+}
+@media(max-width:1000px) and (min-width:761px){
+  .top-inner{gap:19px}
   .brand span{font-size:19px}
+  .tabs{gap:15px}
+  .tabs a,.tabs button{font-size:13px;gap:5px}
+  .utilities{font-size:12px;gap:10px}
+}
+@media(max-width:893px) and (min-width:761px){
+  .tabs .ic{display:none}
+  .tabs{gap:18px}
+  .brand{gap:7px}
 }
 @media(max-width:760px){
-  .tabs a{font-size:13px;gap:5px;padding-inline:5px}
+  .tabs button,.tabs a{font-size:13px;padding-inline:2px;gap:4px}
   .tabs a[aria-current=page]::after{height:2px}
 }
-@media(max-width:490px){
+@media(max-width:530px){
   .tabs .ic{display:none}
-  .tabs button,.tabs a{padding-inline:3px}
+  .tabs{gap:3px}
 }
-@media(max-width:380px){
-  .tabs a,.tabs button{font-size:12px;padding-inline:1px}
+@media(max-width:410px){
+  .tabs button,.tabs a{font-size:12px;padding-inline:1px}
+  .tabs .badge{position:absolute;right:-7px;top:1px;line-height:12px;font-size:11px;min-width:13px;padding-inline:3px}
+}
+@media(max-width:330px){
+  .tabs button,.tabs a{font-size:11.5px;padding-inline:0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}

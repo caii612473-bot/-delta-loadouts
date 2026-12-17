@@ -142,3 +142,33 @@ for (const { name, id, group } of market.items) {
   assert.ok(art.length > 500, name);
 }
 console.log(`物价档案通过校验。${market.items.length} 件物品，${quotes.toLocaleString('zh-CN')} 个小时报价。`);
+
+const hearingHtml = read('hearing.html');
+export const hearingScripts = [...hearingHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
+const audio = { atob };
+for (const file of hearingScripts) {
+  const script = new Script(read(file), { filename: file });
+  if (file !== 'hearing.js') script.runInNewContext(audio, { timeout: 1500 });
+}
+assert.equal(hearingScripts.at(-1), 'hearing.js');
+assert.ok([html, marketHtml, hearingHtml].every(page => page.includes('href="./hearing.html"')));
+assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(hearingHtml));
+for (const [, path] of (hearingHtml + read('hearing.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
+  assert.ok(existsSync(join(root, path.split('#')[0])), '听力页缺少 ' + path);
+}
+for (const [, id] of hearingHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
+  assert.ok(hearingHtml.includes('<symbol id="' + id + '"'), '未定义听力页图标 ' + id);
+}
+assert.equal(typeof audio.HearingDial, 'function');
+assert.equal(audio.HearingSound.ready(), true);
+assert.equal(audio.DELTA_AUDIO.rate, 44100);
+assert.equal(audio.HearingCore.directions.length, 8);
+assert.deepEqual(Object.keys(audio.HearingCore.surfaces), Object.keys(audio.DELTA_AUDIO.samples));
+for (const [surface, bank] of Object.entries(audio.DELTA_AUDIO.samples)) {
+  const clips = new Set(bank);
+  assert.equal(clips.size, 4, surface);
+  for (const clip of clips) assert.equal(Buffer.from(clip, 'base64').length, 14994 * 2, surface);
+}
+for (const ir of Object.values(audio.DELTA_AUDIO.impulses)) assert.equal(Buffer.from(ir, 'base64').length, 128 * 4);
+assert.equal(readFileSync(join(root, 'assets/hearing/listener.webp')).subarray(8, 12).toString(), 'WEBP');
+console.log('听声辨位资料通过校验。4 种地面，16 个脚步样本，13 组双耳脉冲响应。');
