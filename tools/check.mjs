@@ -244,7 +244,7 @@ console.log(`物资资料通过校验。${loot.maps.length} 张地图，${lootCo
 
 const sensitivityHtml = read('sensitivity.html');
 export const sensitivityScripts = [...sensitivityHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
-assert.deepEqual(sensitivityScripts, ['sensitivity-core.js','sensitivity-range.js','sensitivity-run.js','sensitivity.js']);
+assert.deepEqual(sensitivityScripts, ['sensitivity-core.js','sensitivity-axes.js','sensitivity-range.js','sensitivity-run.js','sensitivity.js']);
 const aim = { window: {} };
 for (const file of sensitivityScripts) {
   const script = new Script(read(file), { filename:file });
@@ -252,6 +252,7 @@ for (const file of sensitivityScripts) {
 }
 assert.equal(typeof aim.window.SensitivityRange, 'function');
 assert.equal(typeof aim.window.SensitivityRun, 'function');
+assert.equal(typeof aim.window.SensitivityAxes.targets, 'function');
 assert.equal(aim.window.SensitivityCore.optics.length, 6);
 assert.ok([html, marketHtml, hearingHtml, lootHtml, sensitivityHtml].every(page => page.includes('href="./sensitivity.html"')));
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(sensitivityHtml));

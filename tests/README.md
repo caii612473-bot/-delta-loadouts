@@ -33,10 +33,14 @@ node tests/market.cjs
 node tests/sensitivity-core.cjs
 node tools/package.mjs
 node tests/sensitivity.cjs
+node tests/sensitivity-axes.cjs
 node tests/sensitivity.cjs https://caii612473-bot.github.io/-delta-loadouts/
+node tests/sensitivity-axes.cjs https://caii612473-bot.github.io/-delta-loadouts/
 ```
 
 核心测试检查视野、靶位、角度换算、首次停点、有效样本、方向一致性、自动步幅和稳定性，用有噪声的模拟移动验证能否逐轮接近目标倍率。另检查六种镜别的目标距离、不同角度的转身测量、同比粗估与旧报告补算。浏览器测试用完整 Chromium 进行指针锁定、暂停、自动变速、盲测、跟枪、手机拖动、导出、历史与离线检查，并验证 `#parameters` 入口、按镜别汇总、纯数字复制、校准结果持久化和样本不足时不显示试填值。可重复的鼠标轨迹和 5 cm 尺量使用合成输入，不能替代实体设备与游戏内的手感验证。
+
+分轴测试覆盖水平偏短同时垂直过冲、同方向的两侧偏差冲突、单轴样本不足、俯仰距离和网页转速、600 组模拟轨迹、两个方向各自的统计和手动微调。浏览器分别完成腰射和举枪瞄准，验证两种原值隔离、四项复制、不同 DPI 提示、按方向导出 CSV、历史报告及离线打开。
 
 ## 六图物资与出生点
 

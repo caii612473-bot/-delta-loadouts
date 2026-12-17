@@ -6,12 +6,13 @@
   <meta name="theme-color" content="#101215">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="烽火地带 PC 鼠标灵敏度测试。用自己的转身距离校准网页，反复定位圆靶，按首次停点逐轮自动调整。支持分倍镜测试、跟枪练习和本地报告。">
+  <meta name="description" content="烽火地带 PC 鼠标灵敏度测试。分别试调腰射和举枪瞄准的水平、垂直灵敏度，复制数值回游戏验证。支持分倍镜测试、跟枪练习和本地报告。">
   <title>灵敏度实验室 · 烽火码库</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./sensitivity.css">
   <script defer src="./sensitivity-core.js"></script>
+  <script defer src="./sensitivity-axes.js"></script>
   <script defer src="./sensitivity-range.js"></script>
   <script defer src="./sensitivity-run.js"></script>
   <script defer src="./sensitivity.js"></script>
@@ -61,7 +62,7 @@
   <main class="wrap">
     <div class="lab-heading">
       <div class="lab-name"><i class="stripes" aria-hidden="true"></i><h1>灵敏度实验室</h1><span class="lab-tag">自适应测试</span></div>
-      <p>填入游戏当前灵敏度，网页会逐轮调节。结束后复制试填值，回游戏设置对应镜别。</p>
+      <p>测一次腰射，再选常用瞄具测一次开镜。网页逐轮调整水平和垂直速度，结束后可复制四项参数。</p>
       <div class="lab-actions">
         <button id="gameParams" class="control" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg>游戏参数</button>
         <button id="history" class="control" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>测试记录<b id="historyCount">0</b></button>
@@ -117,8 +118,26 @@
         </fieldset>
         <div class="two" id="mouseFields">
           <label>鼠标 DPI<input id="dpi" type="number" inputmode="numeric" value="800" min="50" max="64000" required></label>
-          <label><b id="baseLabel">游戏当前灵敏度</b><input id="base" type="number" inputmode="decimal" value="1.00" min="0.001" max="10000" step="any" required aria-describedby="calibrationHint"></label>
+          <label>调节项目<select id="tuning"><option value="axes">水平 + 垂直</option><option value="overall">整体灵敏度</option></select></label>
         </div>
+        <div id="axisFields" hidden>
+          <div class="two">
+            <label><b id="axisLabelX">水平灵敏度</b><input id="axisX" type="number" inputmode="decimal" min="0.001" max="10000" step="any" required aria-describedby="axisHint"></label>
+            <label><b id="axisLabelY">垂直灵敏度</b><input id="axisY" type="number" inputmode="decimal" min="0.001" max="10000" step="any" required aria-describedby="axisHint"></label>
+          </div>
+          <p id="axisHint"></p>
+          <details id="axisDistances">
+            <summary>实测鼠标距离 <span id="axisDistanceStatus">选填</span></summary>
+            <div class="two">
+              <label>水平转身角度<select id="angleX"></select></label>
+              <label>水平距离（cm）<input id="cmX" type="number" min="0.1" max="2000" step="any" inputmode="decimal" placeholder="左右移动"></label>
+              <label>垂直俯仰角度<select id="angleY"></select></label>
+              <label>垂直距离（cm）<input id="cmY" type="number" min="0.1" max="2000" step="any" inputmode="decimal" placeholder="前后移动"></label>
+            </div>
+            <p>两项分别测量。无法确定俯仰角度时留空，垂直只按原值同比试调。</p>
+          </details>
+        </div>
+        <label id="singleBase"><b id="baseLabel">游戏当前灵敏度</b><input id="base" type="number" inputmode="decimal" value="1.00" min="0.001" max="10000" step="any" required aria-describedby="calibrationHint"></label>
         <div id="turnFields">
           <div class="label-line"><label for="cm">游戏内转身距离 <span>选填</span></label><span id="calibrationStatus"></span></div>
           <div class="measurement">
@@ -142,7 +161,7 @@
     <section class="sheet" id="explainer" aria-label="停点与调整示意">
       <div>
         <h2>怎么判断快慢</h2>
-        <p>记录首次停点，也观察后续修正。左右方向趋势一致时才调整。</p>
+        <p id="explainText">左右靶测水平，上下靶测垂直。每个方向单独判断快慢，逐轮复测。</p>
       </div>
       <div class="example">
         <svg viewBox="0 0 140 38" aria-hidden="true"><circle cx="94" cy="19" r="14"/><path d="M5 19h60m0 0-6-5m6 5-6 5"/><circle cx="69" cy="19" r="4"/></svg>
@@ -175,23 +194,38 @@
             <p id="gameNote"></p>
           </div>
         </div>
+        <div id="axisGame" hidden>
+          <div id="axisValues"></div>
+          <p id="axisNote"></p>
+        </div>
         <p id="gameUnavailable" hidden></p>
         <details id="convert">
           <summary>补填或修改游戏参数</summary>
           <form id="converter">
             <p id="convertHint"></p>
             <div class="convert-inputs">
-              <label>游戏当前灵敏度<input id="refBase" type="number" inputmode="decimal" min="0.001" max="10000" step="any" required></label>
-              <label>转身角度<select id="refTurn"><option value="360">360°</option><option value="180">180°</option><option value="90">90°</option><option value="45">45°</option></select></label>
-              <label>鼠标距离（cm）<input id="refCm" type="number" inputmode="decimal" min="0.5" max="2000" step="any" placeholder="实测距离"></label>
-              <button class="control primary" id="saveConversion">重新换算并保存</button>
+              <label><span id="refBaseLabel">游戏当前灵敏度</span><input id="refBase" type="number" inputmode="decimal" min="0.001" max="10000" step="any" required></label>
+              <label>水平转身角度<select id="refTurn"><option value="360">360°</option><option value="180">180°</option><option value="90">90°</option><option value="45">45°</option></select></label>
+              <label>水平距离（cm）<input id="refCm" type="number" inputmode="decimal" min="0.5" max="2000" step="any" placeholder="实测距离"></label>
             </div>
-            <button type="button" id="restoreBase" class="text-btn">恢复测试时的输入</button>
+            <div class="convert-inputs" id="refVertical" hidden>
+              <label><span id="refBaseLabelY">垂直灵敏度</span><input id="refBaseY" type="number" inputmode="decimal" min="0.001" max="10000" step="any" required disabled></label>
+              <label>垂直俯仰角度<select id="refTurnY" disabled></select></label>
+              <label>垂直距离（cm）<input id="refCmY" type="number" inputmode="decimal" min="0.1" max="2000" step="any" placeholder="实测距离" disabled></label>
+            </div>
+            <div class="convert-actions">
+              <button class="control primary" id="saveConversion">重新换算并保存</button>
+              <button type="button" id="restoreBase" class="text-btn">恢复测试时的输入</button>
+            </div>
           </form>
         </details>
       </section>
       <div class="sheet performance">
         <div class="review-head"><h2 id="reviewTitle" tabindex="-1"></h2><span class="lab-tag" id="reviewScope"></span></div>
+        <div id="axisTabs" role="group" aria-label="查看各方向的统计与逐轮对比" hidden>
+          <button id="statsX" aria-pressed="true">水平</button>
+          <button id="statsY" aria-pressed="false">垂直</button>
+        </div>
         <div id="metrics"></div>
         <figure id="distribution">
           <figcaption>首次停点分布 <span id="validCount"></span></figcaption>
@@ -227,26 +261,30 @@
       <h2 id="guideTitle">怎么测得更准</h2>
       <h3>开始之前</h3>
       <p>使用常玩的 DPI 和坐姿，选定一个镜别。想让网页接近游戏手感，可按「校准向导」实测距离，填入对应镜别的水平视野。预设视野只用于练习。</p>
+      <h3>怎么测四项灵敏度</h3>
+      <p>在「调节项目」选「水平 + 垂直」。先选腰射，填写游戏中的「水平灵敏度」「垂直灵敏度」，保留鼠标总灵敏度。完成并在游戏里应用这两个值，再选常用的红点或倍镜，填写「举枪瞄准水平灵敏度」「举枪瞄准垂直灵敏度」，保留举枪加成和各倍镜倍率。</p>
+      <p>开镜测试用所选镜别作参考，只给一组举枪瞄准参数。需要单调某个倍率或鼠标总灵敏度时，选「整体灵敏度」。若调整了整体设置，请重新测对应的两个方向。</p>
       <h3>按平时的速度瞄准</h3>
       <p>每个橙色圆靶出现后，移动鼠标让白色准星对准圆靶，单击左键。每靶从中央开始，5 秒后超时。按 Esc 或 P 暂停。跟枪环节只需跟随移动的圆靶，不用点击。拖动体验下按住滑动，松开判定。</p>
       <h3>逐轮调整</h3>
-      <p>停顿或回拉前的第一次移动用于估算首次停点。超时、没移动和大幅偏离方向的样本不参与调节。有效样本至少占七成，且左右两侧出现一致的偏差才调整。逐轮缩小步幅，一轮内倍率固定。</p>
+      <p>停顿或回拉前的第一次移动用于估算首次停点。超时、没移动和大幅偏离方向的样本不参与调节。左右靶和上下靶分开统计。一个方向的有效样本至少占七成，且两侧偏差一致才调整该方向。一轮内每个方向的速度固定。</p>
       <p>同一倍率连续两轮命中率、首次停点和用时都较稳定，再由你确认手感。仍觉得偏慢或偏快，可以微调约 2% 再试。最多 8 轮，可以提前结束。盲测在最终报告揭晓倍率。跟枪只辅助比较表现，不决定调整方向。</p>
       <h3>把数值带回游戏</h3>
-      <p>正式测试结束后，在报告顶部点「复制数值」。页面顶部的「游戏参数」按镜别汇总最近的有效结果。要调整旧报告，打开「测试记录」，点「补填或修改游戏参数」。</p>
-      <p>在游戏的键鼠灵敏度设置里，腰射填鼠标灵敏度，开镜只改对应倍率。若找不到独立的倍率选项，请勿把倍镜结果填进全局灵敏度。换算假设游戏数值与转速成正比，未测距离时仅按相同比例试调。请保持相同 DPI，在训练场复测转身距离和手感。</p>
+      <p>正式测试结束后，在报告顶部点「复制数值」，填入游戏中同名的项目。页面顶部的「游戏参数」汇总腰射和开镜四项数值，另列各镜别的整体测试结果。要调整旧报告，打开「测试记录」，点「补填或修改游戏参数」。</p>
+      <p>换算假设游戏数值与转速成正比。未量距离时，分轴测试以 1.00 为网页预设基准，再按各方向原值调整起始速度，只能同比试调。保持同一 DPI，在训练场复测距离和手感。</p>
     </div>
   </dialog>
   <dialog id="calDialog" aria-labelledby="calTitle">
     <div class="dialog-inner">
       <button class="close icon-btn" aria-label="关闭校准向导"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
       <p class="overline">PC 鼠标</p><h2 id="calTitle">用实际转身距离校准</h2>
-      <h3>1　测量游戏里的转身距离</h3>
-      <p>保持当前 DPI 和游戏灵敏度，选好要测的镜别。对准一个固定地标，在鼠标垫上标出起点，水平转一圈回到地标，量出鼠标移动了多少厘米。垫子不够大时，可以用游戏罗盘测 180°、90° 或 45°。</p>
-      <h3>2　把数值填入测试设置</h3>
-      <p>选相同镜别，填写 DPI、游戏当前灵敏度、转身角度和距离。如果知道这个镜别的水平视野，也请填入。更换 DPI 或游戏设置后要重新测量。距离留空时只按原值同比粗估，可在报告里补填。</p>
+      <h3>1　水平转身</h3>
+      <p>保持当前 DPI 和游戏灵敏度，选好镜别。对准一个固定地标，在鼠标垫上标出起点，水平转一圈回到地标，量出鼠标左右移动了多少厘米。垫子不够大时，可以用游戏罗盘测 180°、90° 或 45°。</p>
+      <h3>2　垂直俯仰 <span>分轴测试选填</span></h3>
+      <p>保持同一镜别，从已知角度抬头或低头，量出鼠标前后移动的距离。例如俯仰角变化 30°，鼠标移动了 4 cm，就选 30° 并填 4。不要撞到俯仰上限。拿不准角度请留空，垂直会单独标为同比粗估。</p>
+      <p>将角度和距离分别填入「实测鼠标距离」。更换 DPI、镜别或游戏参数后应重新测量。已完成的报告里也能补填。</p>
       <h3>3　检查鼠标输入 <span>选做</span></h3>
-      <p>准备一把直尺，将鼠标水平移动 5 cm，重复两次。网页会用实测输入量代替根据 DPI 估计的值。测试中保持相同设备、浏览器和鼠标设置。</p>
+      <p>准备一把直尺，将鼠标水平移动 5 cm，重复两次。网页使用这个结果估算两个方向的每厘米输入量，假设鼠标横纵 DPI 相同。测试中保持相同设备、浏览器和鼠标设置。</p>
       <div id="meter">
         <p id="meterState" role="status"></p>
         <div id="meterActions">
@@ -272,6 +310,10 @@
     <div class="dialog-inner">
       <button class="close icon-btn" aria-label="关闭游戏参数"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="paramsTitle">游戏参数</h2>
+      <div id="axisParamRows"></div>
+      <p id="axisParamsHint"></p>
+      <button id="copyAxes" class="control" hidden><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>复制四项参数</button>
+      <h3>整体灵敏度</h3>
       <p id="paramsIntro"></p>
       <div id="paramRows"></div>
       <p>只保留本浏览器最近 20 份报告。更换 DPI、腰射或全局灵敏度后，请重新校准受影响的镜别。</p>

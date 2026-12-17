@@ -135,3 +135,108 @@ for (const intended of [0.72,0.8,0.87,0.95,1,1.04,1.13,1.23,1.35]) {
   }
 }
 console.log(runs+' 组有噪声的模拟用户逐轮测试通过');
+
+require('../sensitivity-axes.js');
+const A=window.SensitivityAxes;
+assert.equal(A.name('hip','x'),'水平灵敏度');
+assert.equal(A.name('hip','y'),'垂直灵敏度');
+assert.equal(A.name('dot','x'),'举枪瞄准水平灵敏度');
+assert.equal(A.name('x6','y'),'举枪瞄准垂直灵敏度');
+for(const [scope,,fov] of [...C.optics,['wide','',130],['fine','',8]]) {
+  assert.equal(A.group(scope),scope==='hip'?'hip':'ads');
+  for(const [w,h] of [[320,680],[390,844],[844,390],[1440,900],[2560,1080],[2600,480]]) {
+    const frame=C.view(w,h,fov);
+    for(const pattern of ['mixed','wide','fine']) for(const count of [12,20,32]) {
+      const list=A.targets(count,frame,pattern,random);
+      assert.equal(list.length,count);
+      for(const axis of A.keys) for(const sign of [-1,1]) {
+        assert.equal(list.filter(t=>t.axis===axis && Math.sign(t[axis])===sign).length,count/4);
+      }
+      for(const t of list) {
+        assert.equal(t[t.axis==='x'?'y':'x'],0);
+        assert.ok(Math.abs(t[t.axis])>t.radius*2);
+        assert.ok(list.some(q=>q.x===-t.x && q.y===-t.y));
+        const radius=frame.focal*Math.tan(t.radius);
+        assert.ok(Math.abs(Math.tan(t.x))*frame.focal+radius<w/2);
+        assert.ok(Math.abs(Math.tan(t.y))*frame.focal+radius<h/2);
+        const s=C.evaluate(t,[move(t,1,260)],310);
+        assert.equal(s.side,Math.sign(t[t.axis]));
+        assert.ok(s.firstHit && s.valid);
+      }
+    }
+  }
+}
+const axes={x:{base:1.2,turn:180,cm:17},y:{base:0.8,turn:30,cm:5}};
+const both={...config,scope:'hip',axes};
+assert.ok(A.validReference(axes));
+for(const value of [0,NaN,-1,Infinity,360]) {
+  assert.ok(!A.validReference({...axes,y:{...axes.y,turn:value}}));
+}
+assert.ok(!A.validReference({x:axes.x}));
+assert.ok(!A.validReference({...axes,x:{...axes.x,cm:0}},axes));
+approx(C.angularGain(A.asConfig(both,'x'),1,1600)*34*800/2.54,Math.PI*2);
+approx(C.angularGain(A.asConfig(both,'y'),1,1600)*5*800/2.54,Math.PI/6);
+function pairedRound(gains,ratios,count=20) {
+  const shots=A.targets(count,v,'mixed',random).map(target=>{
+    const ratio=ratios[target.axis];
+    const fraction=typeof ratio==='function'?ratio(target):ratio;
+    const path=fraction==null?[]:[move(target,fraction,180),move(target,1,310)];
+    return {...C.evaluate(target,path,380),axis:target.axis};
+  });
+  return A.summarize(shots,gains,null);
+}
+const initial={x:1,y:1};
+for(const count of [12,20,32]) {
+  const first=pairedRound(initial,{x:0.74,y:1.28},count);
+  const second=pairedRound({x:1.1,y:0.9},initial,count);
+  assert.deepEqual(A.decide([first]).next,{x:1.1,y:0.9});
+  assert.equal(A.decide([first,second]).stable,false);
+  assert.equal(A.decide([first,second,second]).stable,true);
+  const single=pairedRound(initial,{x:0.73,y:null},count);
+  assert.deepEqual(A.decide([single]).next,{x:1.1,y:1});
+  const conflict=pairedRound(initial,{x:t=>t.x<0?0.7:1.35,y:1.28},count);
+  assert.deepEqual(A.decide([conflict]).next,{x:1,y:0.9});
+  const partial=A.results({config:both,confirmed:false,rounds:[single]});
+  assert.equal(partial.y.setting,null);
+  approx(partial.x.setting.value,1.2);
+  const record={config:both,confirmed:true,rounds:[first,second,second]};
+  const picked=A.results(record);
+  approx(picked.x.setting.value,1.32);
+  approx(picked.y.setting.value,0.72);
+  approx(picked.x.target,17/1.1);
+  approx(picked.y.target,5/0.9);
+  const recalculated=A.results({...record,reference:{x:axes.x,y:{base:0.7,turn:15,cm:3}}});
+  approx(recalculated.x.setting.value,1.32);
+  approx(recalculated.y.setting.value,0.7*6*0.9/5);
+  approx(recalculated.y.target,2.5/0.9);
+  const rough=A.results({...record,config:{...both,axes:{x:axes.x,y:{...axes.y,cm:0}}}});
+  approx(rough.x.setting.value,1.32);
+  assert.equal(rough.y.setting.measured,null);
+  approx(rough.y.setting.value,0.72);
+  const fixed=A.results({...record,config:{...both,axes:{x:axes.x,y:{...axes.y,cm:0}}},
+    reference:{x:axes.x,y:{base:0.8,turn:30,cm:3}}});
+  approx(fixed.y.setting.value,0.8*36*0.9/(32/0.8));
+  // The applied value should reproduce the previous range speed on a retest,
+  // including on an unmeasured axis with a non-unit starting value.
+  const presetAxis=base=>A.asConfig({...both,axes:{x:axes.x,y:{base,turn:30,cm:0}}},'y');
+  approx(C.angularGain(presetAxis(0.8),0.9,1400),C.angularGain(presetAxis(0.72),1,1400));
+  approx(C.angularGain(presetAxis(0.8),1,1400)/C.angularGain(presetAxis(1.2),1,1400),2/3);
+}
+console.log('水平、垂直镜像靶位、独立转速与决策、单轴样本不足、俯仰角和双向重算通过');
+let pairs=0;
+for(const count of [12,20,32]) for(const x of [0.8,0.97,1,1.13,1.25]) for(const y of [0.82,0.93,1,1.09,1.23]) {
+  for(let n=0;n<8;n++) {
+    const history=[];
+    let next=initial;
+    for(let i=0;i<C.limit;i++) {
+      history.push(pairedRound(next,{x:()=>next.x/x+(random()-0.5)*0.04,y:()=>next.y/y+(random()-0.5)*0.04},count));
+      const d=A.decide(history);
+      if(d.stable || d.last) break;
+      next=d.next;
+    }
+    const result=A.results({config:both,rounds:history,confirmed:false});
+    assert.ok(Math.abs(result.x.r.gain/x-1)<0.09 && Math.abs(result.y.r.gain/y-1)<0.09,JSON.stringify({x,y,count,n}));
+    pairs++;
+  }
+}
+console.log(pairs+' 组双向灵敏度独立模拟通过');

@@ -2,6 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const C = window.SensitivityCore;
+  const A = window.SensitivityAxes;
   const pointer = window.SensitivityPointer;
   const lens = id => C.optics.find(optic => optic[0] === id);
   const num = (value, digits = 2) => Number(value.toFixed(digits)).toString();
@@ -33,12 +34,28 @@
   const choose = (v, min, max, fallback) => inRange(v,min,max) ? v : fallback;
   const preferences = read(storage.settings) || {};
   const profiles = {};
+  const axisOriginals = {};
+  for(const group of ['hip','ads']) {
+    axisOriginals[group]=A.pair(axis=>choose(preferences.axisOriginals?.[group]?.[axis],0.001,10000,1));
+  }
+  for(const [id,axis] of [['angleX','x'],['angleY','y'],['refTurnY','y']]) {
+    for(const angle of A.angles[axis]) $(id).add(new Option(angle+'°',angle));
+  }
+  const series=[10,20,30];
+  const lengths=['快速','标准','加长'];
+  const splitMode=()=>$('input').value==='mouse' && $('tuning').value==='axes';
+  const readAxes=()=>A.pair(axis=>{
+    const suffix=axis.toUpperCase();
+    return {base:+$('axis'+suffix).value,cm:+$('cm'+suffix).value,turn:+$('angle'+suffix).value};
+  });
   const patterns = { mixed:'综合定位', wide:'大幅转向', fine:'精细微调' };
   let scope = lens(preferences.scope) ? preferences.scope : 'hip';
+  let adsLens=lens(preferences.adsLens) && preferences.adsLens!=='hip'?preferences.adsLens:'dot';
   let meter = preferences.meter;
   if (!inRange(meter?.units,10,100000) || !['raw','standard'].includes(meter?.mode)) meter = null;
   const coarse = matchMedia('(pointer:coarse) and (hover:none)').matches;
   $('input').value = ['mouse','drag'].includes(preferences.input) ? preferences.input : coarse ? 'drag' : 'mouse';
+  $('tuning').value = preferences.tuning==='overall' ? 'overall' : 'axes';
   $('shots').value = [10,20,30].includes(preferences.shots) ? preferences.shots : 20;
   $('pattern').value = Object.hasOwn(patterns,preferences.pattern) ? preferences.pattern : 'mixed';
   $('dpi').value = choose(preferences.dpi,50,64000,800);
@@ -48,7 +65,12 @@
     const v = preferences.profiles?.[key];
     profiles[key] = {
       base: choose(v?.base,0.001,10000,1), turn:[45,90,180,360].includes(v?.turn)?v.turn:360,
-      cm: choose(v?.cm,0.5,2000,0), fov: choose(v?.fov,8,130,fov)
+      cm: choose(v?.cm,0.5,2000,0), fov: choose(v?.fov,8,130,fov),
+      measurements: A.pair(axis=>{
+        const m=v?.measurements?.[axis];
+        return {cm:choose(m?.cm,0.1,2000,0),turn:A.angles[axis].includes(m?.turn)?m.turn:axis==='x'?360:30,
+          base:choose(m?.base,0.001,10000,axisOriginals[A.group(key)][axis]),dpi:choose(m?.dpi,50,64000,+$('dpi').value)};
+      })
     };
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.scope = key; button.textContent = label;
@@ -61,9 +83,31 @@
     };
     $('scopes').append(button);
   }
+  function matchesMeasurement(axis) {
+    const m=profiles[scope].measurements[axis];
+    return m.dpi===+$('dpi').value && m.base===+$('axis'+axis.toUpperCase()).value;
+  }
+  function syncDistances() {
+    for(const axis of A.keys) {
+      const field=axis.toUpperCase(), m=profiles[scope].measurements[axis];
+      if(!m.cm) continue;
+      const same=matchesMeasurement(axis);
+      $('cm'+field).value=same?m.cm:'';
+      if(same) $('angle'+field).value=m.turn;
+    }
+  }
   function loadScope() {
     const v = profiles[scope];
     for (const id of ['base','turn','cm','fov']) $(id).value = v[id] || '';
+    if(scope!=='hip') adsLens=scope;
+    for(const axis of A.keys) {
+      const suffix=axis.toUpperCase();
+      $('axisLabel'+suffix).textContent=A.name(scope,axis);
+      $('axis'+suffix).value=axisOriginals[A.group(scope)][axis];
+      $('angle'+suffix).value=v.measurements[axis].turn;
+      $('cm'+suffix).value=v.measurements[axis].cm || '';
+    }
+    syncDistances();
     for (const button of $('scopes').children) button.setAttribute('aria-pressed', button.dataset.scope === scope);
     updateSetup();
   }
@@ -71,19 +115,33 @@
     const input = $('input').value;
     const dpi = +$('dpi').value;
     const measured = input === 'mouse' && meter?.dpi === dpi;
+    const split=splitMode(), shots=series[$('shots').selectedIndex];
     return {
-      scope, dpi, input, cm: input==='mouse' ? +$('cm').value : 0, turn: +$('turn').value, base: +$('base').value,
-      fov: +$('fov').value, pattern: $('pattern').value, shots: +$('shots').value,
+      scope, dpi, input, cm: input==='mouse' && !split ? +$('cm').value : 0, turn: +$('turn').value,
+      base:split || input==='drag'?1:+$('base').value, ...(split?{axes:readAxes()}:{}),
+      fov: +$('fov').value, pattern: $('pattern').value, shots:split?A.shotCount(shots):shots,
       blind: $('blind').checked, tracking: $('tracking').checked,
       unitsPerCm: measured ? meter.units : null, meterMode: measured ? meter.mode : null
     };
   }
-  function savePreferences() {
+  function savePreferences(event) {
     const v = values();
     if (!$('config').checkValidity()) return;
-    const {dpi, input, shots, pattern, tracking, blind, base, turn, fov} = v;
-    profiles[scope] = { base, turn, cm: +$('cm').value, fov };
-    write(storage.settings, { scope, dpi, input, shots, pattern, tracking, blind, profiles, meter });
+    const {dpi, input, pattern, tracking, blind, base, turn, cm, fov, axes} = v;
+    const current=profiles[scope];
+    current.fov=fov;
+    if(axes) {
+      axisOriginals[A.group(scope)]=A.pair(axis=>axes[axis].base);
+      for(const axis of A.keys) {
+        const prev=current.measurements[axis];
+        // Keep the old measurement available if the user restores the old DPI
+        // or axis value, but never silently apply it to the new sensitivity.
+        if(!prev.cm || axes[axis].cm || matchesMeasurement(axis) || event?.target.id==='cm'+axis.toUpperCase())
+          current.measurements[axis]={...axes[axis],dpi};
+      }
+    } else if(input==='mouse') Object.assign(current,{base,turn,cm});
+    write(storage.settings, { scope, dpi, input, shots:series[$('shots').selectedIndex], pattern, tracking, blind,
+      profiles, meter, tuning:$('tuning').value, adsLens, axisOriginals });
   }
   const range = new window.SensitivityRange($('board'));
   const run = new window.SensitivityRun(range, {finish: finishRound, leave: leaveRound});
@@ -93,23 +151,51 @@
   }
   function updateSetup() {
     const v = values(), drag = v.input === 'drag', cm = C.distance360(v);
+    const split=!!v.axes;
+    for(const [i,count] of series.entries()) {
+      const option=$('shots').options[i];
+      const n=split?A.shotCount(count):count;
+      if(+option.value!==n) {
+        option.value=n;
+        option.textContent=n+' 靶 · '+lengths[i];
+      }
+    }
     $('baseLabel').textContent=lens(scope)[1]+'灵敏度（游戏内）';
-    $('mouseFields').hidden = $('turnFields').hidden = $('calibrate').hidden = drag;
-    for (const id of ['dpi','base','turn','cm']) $(id).disabled = drag;
+    $('mouseFields').hidden = $('calibrate').hidden = drag;
+    $('turnFields').hidden=$('singleBase').hidden=drag || split;
+    $('axisFields').hidden=!split;
+    $('dpi').disabled=$('tuning').disabled=drag;
+    for (const id of ['base','turn','cm']) $(id).disabled = drag || split;
+    for (const el of $('axisFields').querySelectorAll('input,select')) el.disabled=!split;
+    if(split) {
+      $('axisHint').textContent=scope==='hip'?'填游戏里的两个当前值，保持「鼠标灵敏度」不变。':
+        '用'+lens(scope)[1]+'作开镜参考。填两项举枪瞄准原值，保持举枪加成和倍镜倍率不变。';
+      const {x,y}=v.axes;
+      const stale=A.keys.filter(k=>profiles[scope].measurements[k].cm && !v.axes[k].cm && !matchesMeasurement(k));
+      $('axisDistanceStatus').textContent=stale.length?(stale.length===2?'两项':A.directions[stale[0]])+'需重新测量':
+        x.cm && y.cm?'已填两项':x.cm?'已填水平':y.cm?'已填垂直':'选填 · 可分别校准';
+      $('axisDistanceStatus').classList.toggle('recheck',stale.length>0);
+    }
+    $('explainText').textContent=split?'左右靶测水平，上下靶测垂直。每个方向单独判断快慢，逐轮复测。':
+      '记录首次停点，也观察后续修正。左右方向趋势一致时才调整。';
     $('dragHint').hidden = !drag;
     $('controlTitle').textContent = drag ? '按住拖动，松手确认' : '移动鼠标，左键确认';
     $('controlHint').textContent = drag ? '从任意位置起拖，让白色准星对准圆靶。' : '开始后锁定指针，按 Esc 可暂停。';
-    $('rangeMode').textContent = patterns[v.pattern];
+    $('rangeMode').textContent = split?(scope==='hip'?'腰射分轴':'开镜分轴'):patterns[v.pattern];
     $('calibrationStatus').textContent = cm ? num(cm,1)+' cm / 360°' : '同比粗估';
     $('calibrationStatus').classList.toggle('measured',!!cm);
     $('calibrationHint').textContent = cm ?
       (v.unitsPerCm ? '使用 5 cm 实测输入量' : '使用 DPI 估算输入量')+'，请保持相同的鼠标设置。' :
       '请核对游戏当前值。填入实测距离可换算试填值，留空则按原值同比调整。';
     $('scopePreview').innerHTML = icon('crosshair') + lens(scope)[1]+' · '+v.fov+'°';
-    $('shotPreview').textContent = v.shots+' 靶 / 轮' + (v.tracking ? ' · 跟枪 5 s' : '');
+    $('shotPreview').textContent = (split?'水平、垂直各 '+v.shots/2+' 靶':v.shots+' 靶 / 轮') + (v.tracking ? ' · 跟枪 5 s' : '');
     preview();
   }
-  $('config').addEventListener('input', () => { $('flash').hidden = true; updateSetup(); });
+  $('config').addEventListener('input',event=>{
+    $('flash').hidden=true;
+    if(['dpi','axisX','axisY','tuning','input'].includes(event.target.id)) syncDistances();
+    updateSetup();
+  });
   $('config').addEventListener('change', savePreferences);
   new ResizeObserver(preview).observe($('board'));
   loadScope();
@@ -142,11 +228,21 @@
     savePreferences();
     session = { config:values(), rounds:[], date:Date.now() };
     $('flash').hidden = true;
-    run.start(session.config,1,1,event.submitter?.value === 'warm');
+    run.start(session.config,session.config.axes?{x:1,y:1}:1,1,event.submitter?.value === 'warm');
   };
   function nextRound(preference) {
     const { rounds,config } = session;
     if (rounds.length >= C.limit || run.phase !== 'idle') return;
+    if(config.axes) {
+      const decision=A.decide(rounds);
+      const next=decision.next;
+      if(decision.stable && A.keys.includes(preference?.axis)) {
+        next[preference.axis]=C.fineTune(next[preference.axis],preference.step);
+      }
+      screen(true);
+      run.start(config,next,rounds.length+1);
+      return;
+    }
     const decision = C.decide(rounds);
     const next = decision.stable && [1,-1].includes(preference) ?
       C.fineTune(rounds.at(-1).gain,preference) : decision.next;
@@ -156,6 +252,11 @@
   function finishRound(shots, tracking, warm) {
     if (warm) {
       reset('试练命中 ' + shots.filter(s=>s.hit).length + ' / 3。试练不生成参数，请点「开始测试」进行正式测试。');
+      return;
+    }
+    if(session.config.axes) {
+      session.rounds.push(A.summarize(shots,run.gain,tracking));
+      showReview();
       return;
     }
     const round = C.summarize(shots, run.gain, tracking);
@@ -272,14 +373,37 @@
     $('nextValue').replaceChildren();
     $('reviewScope').textContent=lens(config.scope)[1]+' · '+patterns[config.pattern]+
       (config.input==='drag'?' · 拖动':' · '+config.dpi+' DPI');
-    metrics(selected);
-    roundTable(record, selected, final);
+    $('axisTabs').hidden=!config.axes;
+    $('roundsTitle').textContent='逐轮对比';
+    if(!config.axes) {
+      metrics(selected);
+      roundTable(record, selected, final);
+      return;
+    }
+    const showAxis=axis=>{
+      const rounds=record.rounds.map(row=>row[axis]);
+      const r=selected[axis], index=rounds.indexOf(r);
+      const tracking=record.rounds[index].tracking;
+      $('reviewTitle').textContent=(final?'测试报告 · ':'')+A.directions[axis]+' · 第 '+(index+1)+' 轮';
+      $('roundsTitle').textContent=A.directions[axis]+'逐轮对比';
+      for(const key of A.keys) {
+        const button=$('stats'+key.toUpperCase());
+        button.setAttribute('aria-pressed',key===axis);
+        button.textContent=A.directions[key]+'命中 '+selected[key].hits+' / '+selected[key].count;
+        button.onclick=()=>showAxis(key);
+      }
+      metrics(r);
+      if(tracking!=null) $('detailStats').textContent+='　·　双向跟枪在靶 '+percent(tracking);
+      roundTable({config,rounds},r,final);
+    };
+    showAxis('x');
   }
   function reveal() {
     $($('gameResult').hidden?'reviewTitle':'gameTitle').focus({preventScroll:true});
     $('review').scrollIntoView({block:'start'});
   }
   function showReview() {
+    if(session.config.axes) return showAxisReview();
     const {config,rounds}=session, r=rounds.at(-1), d=C.decide(rounds);
     render(session,r,false);
     $('reviewTitle').textContent='第 '+rounds.length+' 轮结果';
@@ -314,6 +438,39 @@
     }
     reveal();
   }
+  function showAxisReview() {
+    const {config,rounds}=session, current=rounds.at(-1), d=A.decide(rounds);
+    render(session,current,false);
+    $('eyebrow').textContent=(config.scope==='hip'?'腰射':'举枪瞄准')+' · 第 '+rounds.length+' 轮';
+    $('verdict').textContent=d.stable?'两个方向都顺手吗？':d.last?'本次测试结束':'水平和垂直分别调节';
+    $('why').textContent=d.stable?'两个方向都已连续两轮稳定。确认手感，或只微调其中一个方向。':
+      d.last?'已达 8 轮，报告会标出各自表现较好的轮次。':
+      '左右靶决定水平快慢，上下靶决定垂直快慢。两侧偏差一致时才调整。';
+    const labels={up:'偏短，调快',down:'过冲，调慢',verify:'保持复测',stable:'已稳定，保持',
+      sample:'样本不足，保持',mixed:'方向不一致，复测',return:'复测较佳值',fine:'复测较佳值',
+      bound:'已达边界，请检查校准',limit:'达到轮数上限'};
+    $('nextValue').innerHTML=A.keys.map(axis=>{
+      const step=d.steps[axis], r=current[axis], base=config.axes[axis].base;
+      const preview=config.blind || !r.usable?'':'<strong>'+settingText(base*r.gain)+
+        (d.last?'':' → '+settingText(base*step.next))+'</strong>';
+      return '<div class="axis-step"><span>'+A.directions[axis]+'　'+labels[step.reason]+'</span>'+preview+'</div>';
+    }).join('')+'<span>'+(config.blind?'盲测中，结束后查看两项数值。':d.last?'本轮试测值':'本轮 → 下轮试测值')+'</span>';
+    if(d.stable) {
+      addAction('确认手感并查看两项参数',()=>finish(true),'control primary','check');
+      if(!d.last) {
+        for(const axis of A.keys) for(const step of [1,-1]) {
+          const gain=current[axis].gain;
+          if(C.fineTune(gain,step)!==gain) addAction(A.directions[axis]+(step>0?'调快':'调慢'),
+            ()=>nextRound({axis,step}),'control nudge');
+        }
+        addAction('保持两项再试一轮',nextRound,'text-btn','reset');
+      } else addAction('尚不合适，结束测试',()=>finish(false));
+    } else {
+      if(!d.last) addAction('开始第 '+(rounds.length+1)+' 轮',nextRound,'control primary','play');
+      addAction(d.last?'查看游戏参数':'提前结束并查看游戏参数',()=>finish(false),d.last?'control primary':'text-btn');
+    }
+    reveal();
+  }
 
   function gameReference(record) {
     const ref=record.reference;
@@ -341,6 +498,7 @@
   function renderGame(record, result) {
     const {config,confirmed}=record;
     const {ref,setting,instruction}=result;
+    $('axisGame').hidden=true;
     $('gameMain').hidden=$('convert').hidden=!setting;
     $('gameUnavailable').hidden=!!setting;
     $('gameMethod').hidden=$('gameStatus').hidden=!setting;
@@ -361,14 +519,28 @@
       '　·　网页目标 '+num(setting.target,2)+' cm / 360°';
     $('gameNote').textContent=(ref===config && ref.base===1?'请核对默认原值 1.00。':'')+instruction;
     $('copyValue').onclick=()=>copyText(value,true);
-    $('refBase').value=ref.base;
-    $('refTurn').value=ref.turn;
-    $('refCm').value=ref.cm||'';
-    $('refCm').required=!!config.cm;
-    $('convertHint').textContent='保持 '+config.dpi+' DPI，填入游戏里的'+C.settingName(config.scope)+
-      '。对准地标，水平转身后量出鼠标移动的厘米数。'+(config.cm?'':'留空仅同比粗估。')+
-      '只更新这份报告，原测试成绩不变。';
-    $('restoreBase').hidden=ref===config;
+    converter(record,ref);
+  }
+  function converter(record,ref) {
+    const {config}=record, split=!!config.axes;
+    $('convert').open=false;
+    $('refVertical').hidden=!split;
+    for(const el of $('refVertical').querySelectorAll('input,select')) el.disabled=!split;
+    $('refCm').min=split?'0.1':'0.5';
+    for(const axis of split?A.keys:['x']) {
+      const suffix=axis==='x'?'':'Y';
+      const v=split?ref[axis]:ref;
+      $('refBaseLabel'+suffix).textContent=split?A.name(config.scope,axis):'游戏当前灵敏度';
+      $('refBase'+suffix).value=v.base;
+      $('refTurn'+suffix).value=v.turn;
+      $('refCm'+suffix).value=v.cm||'';
+      $('refCm'+suffix).required=!!(split?config.axes[axis]:config).cm;
+    }
+    $('convertHint').textContent='保持 '+config.dpi+' DPI。'+(split?
+      '填入游戏里对应的水平、垂直原值，分别测量移动距离。无法确定俯仰角度时请勿用水平距离代替。':
+      '填入游戏里的'+C.settingName(config.scope)+'。对准地标，水平转身后量出鼠标移动的厘米数。')+
+      '距离留空仅同比粗估。只更新这份报告，原测试成绩不变。';
+    $('restoreBase').hidden=!record.reference;
     const apply=reference=>{
       if(reference) record.reference=reference;
       else delete record.reference;
@@ -383,11 +555,74 @@
     };
     $('converter').onsubmit=event=>{
       event.preventDefault();
-      apply({base:+$('refBase').value,turn:+$('refTurn').value,cm:+$('refCm').value});
+      const field=suffix=>({base:+$('refBase'+suffix).value,turn:+$('refTurn'+suffix).value,cm:+$('refCm'+suffix).value});
+      apply(split?{x:field(''),y:field('Y')}:field(''));
     };
     $('restoreBase').onclick=()=>apply(null);
   }
+  const axisGroupLabel=scope=>scope==='hip'?'腰射':'开镜 · '+lens(scope)[1]+'参考';
+  const axisAdvice=scope=>scope==='hip'?'只改水平和垂直，保持「鼠标灵敏度」不变。':'只改两项举枪瞄准灵敏度，保持举枪加成和各倍镜倍率不变。';
+  const axisValue=result=>result.setting?settingText(result.setting.value):'样本不足';
+  function axisSummary(record) {
+    const {config,confirmed}=record;
+    const result=A.results(record);
+    return [
+      '烽火码库 · '+axisGroupLabel(config.scope)+'分轴测试　'+new Date(record.date).toLocaleString('zh-CN'),
+      config.dpi+' DPI · '+patterns[config.pattern]+' · '+(confirmed?'手感已确认':'待复测'),
+      ...A.keys.map(axis=>{
+        const item=result[axis], {setting,r,name,ref,target,index}=item;
+        if(!setting) return name+'　样本不足，请复测';
+        return name+'　试填值 '+axisValue(item)+'（'+method(setting)+'） · 原值 '+settingText(ref.base)+
+          (ref.cm?' · 实测 '+num(ref.cm)+' cm / '+ref.turn+'°':'')+' · 网页目标 '+num(target,3)+' cm / '+ref.turn+
+          '° · 第 '+(index+1)+' 轮 · 命中 '+r.hits+'/'+r.count+' · 网页 '+gainText(r.gain);
+      }),
+      axisAdvice(config.scope)+'按线性比例估算，回游戏训练场复测。'
+    ].join('\n');
+  }
+  function renderAxisGame(record, result) {
+    const {config,confirmed}=record;
+    const any=A.keys.some(axis=>result[axis].setting);
+    $('gameMain').hidden=$('gameUnavailable').hidden=$('gameMethod').hidden=true;
+    $('axisGame').hidden=$('gameStatus').hidden=false;
+    $('gameStatus').textContent=axisGroupLabel(config.scope)+' · '+config.dpi+' DPI · '+(confirmed?'手感已确认':'待复测');
+    $('axisValues').replaceChildren();
+    for(const axis of A.keys) {
+      const item=result[axis], {name,setting,ref,index,target}=item;
+      const box=document.createElement('div');
+      box.className='axis-value';
+      const suffix=axis.toUpperCase();
+      box.innerHTML='<div class="axis-caption"><b>'+name+'</b>'+
+        (setting?'<span class="'+(setting.measured?'':'rough')+'">'+method(setting)+'</span>':'')+'</div>';
+      if(setting) {
+        const value=axisValue(item);
+        const row=document.createElement('div');
+        row.className='axis-number';
+        row.innerHTML='<strong id="gameValue'+suffix+'">'+value+'</strong>';
+        const button=document.createElement('button');
+        button.className='control primary';
+        button.id='copy'+suffix;
+        button.setAttribute('aria-label','复制数值 · '+name);
+        button.innerHTML=icon('copy')+'复制数值';
+        button.onclick=()=>copyText(value,true);
+        row.append(button);
+        const meta=document.createElement('p');
+        meta.textContent='原值 '+settingText(ref.base)+' · 第 '+(index+1)+' 轮 · 网页目标 '+num(target,3)+' cm / '+ref.turn+'°';
+        box.append(row,meta);
+      } else {
+        const empty=document.createElement('p');
+        empty.textContent='有效样本或命中不足，请复测。';
+        box.append(empty);
+      }
+      $('axisValues').append(box);
+    }
+    const rough=A.keys.some(axis=>result[axis].setting && !result[axis].setting.measured);
+    $('axisNote').textContent=any?axisAdvice(config.scope)+(rough?'未测距离的方向仅同比粗估。':'')+
+      '请核对原值，再到训练场复测。':'两项均未取得足够样本。请移动鼠标对准目标再点击。';
+    $('convert').hidden=!any;
+    if(any) converter(record,A.pair(axis=>result[axis].ref));
+  }
   function summaryText(record) {
+    if(record.config.axes) return axisSummary(record);
     const {config,rounds}=record;
     const {r,useful,setting,title,reason,instruction}=recommendation(record);
     return [
@@ -418,7 +653,19 @@
       $('copyText').select();
     }
   }
-  function download(record) {
+  function axisCsv(record) {
+    const {config,rounds,confirmed}=record;
+    const result=A.results(record);
+    return [['参考镜别','DPI','游戏设置项','轮次','网页倍率','靶数','命中','首次到位','有效停点','偏短','过冲','超时','定位用时中位数 ms','双向跟枪在靶率',
+      '游戏原值','测量角度','实测 cm','网页目标 cm','游戏内试填值','换算方式','手感确认'],
+    ...rounds.flatMap((row,index)=>A.keys.map(axis=>{
+      const r=row[axis], item=result[axis], {ref,setting}=item;
+      return [lens(config.scope)[1],config.dpi,item.name,index+1,r.gain,r.count,r.hits,r.direct,r.valid,r.under,r.over,
+        r.expired,r.time??'',row.tracking==null?'':percent(row.tracking),ref.base,ref.turn,ref.cm||'',
+        ...(setting && item.index===index?[num(item.target,3),axisValue(item),method(setting),confirmed?'已确认':'待复测']:Array(4).fill(''))];
+    }))];
+  }
+  function overallCsv(record) {
     const {config,rounds}=record;
     const {r:selected,setting}=recommendation(record);
     const rows=[['镜别','模式','输入','DPI','初始灵敏度','初始 cm/360°','视野','轮次','网页倍率','靶数','命中','首次到位','有效停点','偏短','过冲','修正次数','超时','用时中位数 ms','跟枪在靶率','本轮达标',
@@ -431,14 +678,19 @@
         ...(r===selected && setting ? [C.settingName(config.scope),setting.base,setting.measured??'',num(setting.target),
           settingText(setting.value),method(setting),record.confirmed?'已确认':'待复测'] : Array(7).fill(''))
       ])];
+    return rows;
+  }
+  function download(record) {
+    const {config}=record;
+    const rows=config.axes?axisCsv(record):overallCsv(record);
     const csv=rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
     const a=document.createElement('a');
-    a.href=url; a.download='灵敏度-'+lens(config.scope)[1]+'-'+record.date+'.csv';
+    a.href=url; a.download=(config.axes?'分轴灵敏度-':'灵敏度-')+lens(config.scope)[1]+'-'+record.date+'.csv';
     a.click();
     setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
-  function showReport(record) {
+  function showOverallReport(record) {
     const {config,rounds}=record;
     const result=recommendation(record);
     const {r,useful,title,reason}=result;
@@ -456,7 +708,30 @@
     $('nextValue').innerHTML='<span>已测倍率　'+tested+'</span>'+
       (config.input==='mouse'?'<span>网页起始距离 '+num(C.testDistance(config))+' cm / 360°'+
       (config.cm?'':'（预设）')+'</span><span>'+source+' · '+measured+'</span>':'');
-    addAction('重新测试',()=>reset(),'control primary','reset');
+  }
+  function showReport(record) {
+    const {config,confirmed}=record;
+    if(config.axes) {
+      const result=A.results(record);
+      render(record,A.pair(axis=>result[axis].r),true);
+      renderAxisGame(record,result);
+      const both=A.keys.every(axis=>result[axis].setting);
+      $('eyebrow').textContent=axisGroupLabel(config.scope)+' · 分轴报告';
+      $('verdict').textContent=confirmed?'两项手感已确认':both?'建议再复测':'部分数据不足';
+      $('why').textContent=confirmed?'两个方向都连续两轮稳定。请在游戏里核对这两项数值。':
+        '只显示已测试且样本、命中足够的方向。每项标明采用的轮次，提前结束的结果仍需复测。';
+      $('nextValue').innerHTML=A.keys.map(axis=>'<span>'+A.directions[axis]+'网页倍率　'+
+        (result[axis].setting?gainText(result[axis].r.gain):'—')+'</span>').join('');
+      const other=config.scope==='hip'?adsLens:'hip';
+      const hasOther=reports.some(row=>row.config.axes && A.group(row.config.scope)===A.group(other) &&
+        Object.values(A.results(row)).every(v=>v.setting));
+      if(both && !hasOther) addAction(other==='hip'?'继续测腰射':'继续测开镜',()=>prepareTest(other,true),'control primary','right');
+      addAction('查看四项参数',openParams,both && hasOther?'control primary':'control','tune');
+      addAction('重新测试',()=>prepareTest(config.scope,true),both?'control':'control primary','reset');
+    } else {
+      showOverallReport(record);
+      addAction('重新测试',()=>config.input==='mouse'?prepareTest(config.scope,false):reset(),'control primary','reset');
+    }
     addAction('复制报告',()=>copyText(summaryText(record)),'control','copy');
     addAction('导出 CSV',()=>download(record),'control','download');
     reveal();
@@ -473,15 +748,20 @@
   function validRecord(record) {
     const v=record?.config;
     const nr=record?.rounds;
-    return !!v && lens(v.scope) && Object.hasOwn(patterns,v.pattern) && ['mouse','drag'].includes(v.input) &&
+    const validRound=(r,counts)=>r && counts.includes(r.count) && inRange(r.gain,C.minGain,C.maxGain) &&
+      ['valid','hits','direct','under','over','expired','score','corrections'].every(k=>inRange(r[k],0,1e6)) &&
+      (r.tracking===null||inRange(r.tracking,0,1)) && (r.time===null||inRange(r.time,0,1e6)) &&
+      typeof r.accurate==='boolean' && typeof r.usable==='boolean' && Array.isArray(r.errors) &&
+      r.errors.length<=r.count && r.errors.every(p=>Array.isArray(p)&&inRange(p[0],-1000,2000)&&[-1,0,1].includes(p[1]));
+    const valid=!!v && lens(v.scope) && Object.hasOwn(patterns,v.pattern) && ['mouse','drag'].includes(v.input) &&
       inRange(v.dpi,50,64000) && inRange(v.base,0.001,10000) && inRange(v.cm,0,2000) &&
       [45,90,180,360].includes(v.turn) && inRange(v.fov,8,130) && inRange(record.date,1,9e15) &&
-      typeof record.confirmed==='boolean' && Array.isArray(nr) && nr.length && nr.length<=C.limit &&
-      nr.every(r=>r && [10,20,30].includes(r.count) && inRange(r.gain,C.minGain,C.maxGain) &&
-        ['valid','hits','direct','under','over','expired','score','corrections'].every(k=>inRange(r[k],0,1e6)) &&
-        (r.tracking===null||inRange(r.tracking,0,1)) && (r.time===null||inRange(r.time,0,1e6)) &&
-        typeof r.accurate==='boolean' && typeof r.usable==='boolean' && Array.isArray(r.errors) &&
-        r.errors.length<=r.count && r.errors.every(p=>Array.isArray(p)&&inRange(p[0],-1000,2000)&&[-1,0,1].includes(p[1])));
+      typeof record.confirmed==='boolean' && Array.isArray(nr) && nr.length && nr.length<=C.limit;
+    if(!valid) return false;
+    if(!v.axes) return nr.every(r=>validRound(r,series));
+    return v.input==='mouse' && A.validReference(v.axes) && [12,20,32].includes(v.shots) &&
+      nr.every(row=>row && (row.tracking===null || inRange(row.tracking,0,1)) &&
+        A.keys.every(axis=>validRound(row[axis],[v.shots/2])));
   }
   function getReports() {
     const saved=read(storage.reports);
@@ -501,29 +781,105 @@
     $('clearHistory').hidden=!reports.length;
     for(const record of reports) {
       const {config}=record;
-      const {useful,r,setting}=recommendation(record);
       const button=document.createElement('button');
       button.className='saved-item';
       const date = new Date(record.date).toLocaleString('zh-CN',{hour12:false});
-      button.innerHTML='<span><b>'+lens(config.scope)[1]+' · '+patterns[config.pattern]+'</b><small>'+date+
+      let summary, note='';
+      if(config.axes) {
+        const result=A.results(record);
+        summary=A.keys.map(axis=>A.directions[axis]+' '+axisValue(result[axis])).join(' · ');
+      } else {
+        const {useful,r,setting}=recommendation(record);
+        summary=setting?'试填 '+settingText(setting.value):useful?gainText(r.gain):'样本不足';
+        note=setting?method(setting)+' · ':'';
+      }
+      button.innerHTML='<span><b>'+lens(config.scope)[1]+' · '+(config.axes?'水平 + 垂直':patterns[config.pattern])+'</b><small>'+date+
         ' · '+(config.input==='drag'?'拖动':config.dpi+' DPI')+'</small></span><span>'+
-        (setting?'试填 '+settingText(setting.value):useful?gainText(r.gain):'样本不足')+
-        '<small>'+(setting?method(setting)+' · ':'')+(record.confirmed?'已确认':'待复测')+'</small></span>'+icon('right');
+        summary+'<small>'+note+(record.confirmed?'已确认':'待复测')+'</small></span>'+icon('right');
       button.onclick=()=>{ $('historyDialog').close(); showReport(record); };
       $('savedRows').append(button);
     }
   }
+  function prepareTest(key,split) {
+    if($('paramsDialog').open) $('paramsDialog').close();
+    savePreferences();
+    scope=key;
+    $('input').value='mouse';
+    $('tuning').value=split?'axes':'overall';
+    loadScope();
+    savePreferences();
+    reset();
+    const field=$(split?'axisX':'base');
+    field.focus();
+    field.select();
+  }
+  function drawAxisParams() {
+    const list=$('axisParamRows');
+    list.replaceChildren();
+    const selected={};
+    const lines=[];
+    for(const group of ['hip','ads']) {
+      const hip=group==='hip';
+      const record=reports.find(row=>row.config.axes && A.group(row.config.scope)===group &&
+        Object.values(A.results(row)).some(v=>v.setting));
+      const result=record?A.results(record):null;
+      const key=record?.config.scope || (hip?'hip':adsLens);
+      selected[group]=record;
+      const box=document.createElement('section');
+      box.className='axis-group';
+      const top=document.createElement('div');
+      top.className='axis-group-head';
+      top.innerHTML='<b>'+(hip?'腰射':'开镜')+'</b><span>'+(record?
+        (hip?'':lens(key)[1]+' · ')+record.config.dpi+' DPI · '+(record.confirmed?'已确认':'待复测'):'未做分轴测试')+'</span>';
+      const start=document.createElement('button');
+      start.className='text-btn';
+      start.id=hip?'testHip':'testAds';
+      start.textContent=(record?'重测':'测')+(hip?'腰射':'开镜');
+      start.onclick=()=>prepareTest(key,true);
+      top.append(start);
+      const pair=document.createElement('button');
+      pair.className='axis-param-pair';
+      pair.dataset.group=group;
+      for(const axis of A.keys) {
+        const field=document.createElement('span');
+        const label=A.name(key,axis), item=result?.[axis];
+        field.innerHTML='<span>'+label+'</span><strong>'+(item?.setting?axisValue(item):'—')+'</strong><small>'+
+          (item?.setting?method(item.setting):item?'样本不足':'待测试')+'</small>';
+        pair.append(field);
+        if(item?.setting) lines.push(label+'　'+axisValue(item)+'（'+method(item.setting)+'）');
+      }
+      pair.onclick=()=>{
+        if(!record) return prepareTest(key,true);
+        $('paramsDialog').close();
+        showReport(record);
+      };
+      box.append(top,pair);
+      list.append(box);
+    }
+    const {hip,ads}=selected;
+    const mismatch=hip && ads && hip.config.dpi!==ads.config.dpi;
+    $('axisParamsHint').textContent=mismatch?'两次测试的 DPI 不同。请保持相同 DPI 重新测试后再一起使用。':
+      hip && ads?'点数值查看报告并单独复制。若改过鼠标或腰射灵敏度，请重新测开镜。':
+      '先测腰射，应用后再选常用瞄具测开镜。原有整体测试无法拆成两个方向。';
+    $('copyAxes').hidden=!!mismatch || lines.length!==4;
+    $('copyAxes').onclick=$('copyAxes').hidden?null:()=>{
+      $('paramsDialog').close();
+      copyText([hip.config.dpi+' DPI · 开镜参考 '+lens(ads.config.scope)[1],...lines,
+        '腰射'+(hip.confirmed?'已确认':'待复测')+' · 开镜'+(ads.confirmed?'已确认':'待复测')].join('\n'));
+    };
+  }
   function drawParams() {
+    drawAxisParams();
     const latest=new Map();
     for(const record of reports) {
       const {scope}=record.config;
-      if(latest.has(scope)) continue;
+      if(record.config.axes || latest.has(scope)) continue;
       const {setting}=recommendation(record);
       if(setting) latest.set(scope,{record,setting});
     }
     $('paramsIntro').textContent=latest.size ?
-      '每个镜别显示最近一次有效的 PC 鼠标试填值。点开可复制数字或补填转身距离。' :
-      '这里还没有可用数值。选择镜别，填入游戏当前值，用 PC 鼠标完成正式测试后即可查看。';
+      '每个镜别显示最近一次整体试填值。分轴调节时请保留原来的整体设置。' :
+      '需要调鼠标总灵敏度或单个倍率时单独测试。';
     $('paramRows').replaceChildren();
     for(const [key] of C.optics) {
       const {record,setting}=latest.get(key) || {};
@@ -535,16 +891,9 @@
         (setting?'<strong>'+settingText(setting.value)+'</strong><small>'+method(setting)+'</small>':'去测试')+
         '</span>'+icon('right');
       button.onclick=()=>{
+        if(!record) return prepareTest(key,false);
         $('paramsDialog').close();
-        if(record) return showReport(record);
-        savePreferences();
-        scope=key;
-        $('input').value='mouse';
-        loadScope();
-        savePreferences();
-        reset();
-        $('base').focus();
-        $('base').select();
+        showReport(record);
       };
       $('paramRows').append(button);
     }
@@ -564,7 +913,14 @@
   });
   $('history').onclick=()=>{ drawHistory(); $('historyDialog').showModal(); };
   $('gameParams').onclick=openParams;
-  const paramsLink=()=>{ if(location.hash==='#parameters') openParams(); };
+  const paramsLink=()=>{
+    if(location.hash==='#parameters') openParams();
+    else if(['#hip-axes','#ads-axes'].includes(location.hash) && !$('gameParams').disabled &&
+        run.phase==='idle' && !document.querySelector('dialog[open]')) {
+      prepareTest(location.hash==='#hip-axes'?'hip':adsLens,true);
+      history.replaceState(history.state,'',location.href.split('#')[0]);
+    }
+  };
   window.addEventListener('hashchange',paramsLink);
   $('paramsDialog').addEventListener('close',()=>{
     if(location.hash==='#parameters') history.replaceState(history.state,'',location.href.split('#')[0]);
@@ -600,7 +956,11 @@
     meterNote();
     $('calDialog').showModal();
   };
-  $('backConfig').onclick=()=>{ $('calDialog').close(); $('cm').focus(); };
+  $('backConfig').onclick=()=>{
+    $('calDialog').close();
+    if(splitMode()) $('axisDistances').open=true;
+    $(splitMode()?'cmX':'cm').focus();
+  };
   $('calDialog').addEventListener('close',()=>endMeter());
   $('forgetMeter').onclick=()=>{
     meter=null; savePreferences(); updateSetup(); meterNote();

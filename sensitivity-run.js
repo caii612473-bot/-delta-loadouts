@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const C = window.SensitivityCore;
+  const A = window.SensitivityAxes;
   const get = id => document.getElementById(id);
   const unlock = () => { if (document.pointerLockElement) document.exitPointerLock(); };
 
@@ -74,8 +75,9 @@
       get('playing').hidden = false;
       get('pause').hidden = !drag;
       get('countdown').hidden = true;
+      const gain=c.axes ? '水平 ×'+this.gain.x.toFixed(3)+'　垂直 ×'+this.gain.y.toFixed(3) : '×'+this.gain.toFixed(3);
       get('stageTitle').textContent = (this.warm ? '试练' : '第 ' + this.number + ' 轮') + '  /  ' +
-        C.optics.find(o => o[0] === c.scope)[1] + (!c.blind ? '  /  ×' + this.gain.toFixed(3) : '');
+        C.optics.find(o => o[0] === c.scope)[1] + (!c.blind ? '  /  ' + gain : c.axes?' · 分轴':'');
       get('playKeys').textContent = drag ? '拖动瞄准 · 松手确认' : '左键确认 · Esc 暂停';
       get('cue').textContent = drag ? '准备开始' : '正在锁定鼠标…';
       get('stage').focus({ preventScroll: true });
@@ -100,14 +102,23 @@
     }
     resize() {
       this.frame = this.range.resize(this.config.fov);
-      this.speed = C.angularGain(this.config, this.gain, this.frame.width);
+      const c=this.config;
+      this.speed = C.angularGain(c.axes?A.asConfig(c,'x'):c, c.axes?this.gain.x:this.gain, this.frame.width);
+      this.verticalSpeed = c.axes ? C.angularGain(A.asConfig(c,'y'),this.gain.y,this.frame.width) : this.speed;
       this.dirty = true;
     }
     prepare() {
       this.resize();
       const pending = this.total - this.shots.length;
       if (pending && !this.sequence) {
-        this.sequence = C.targets(this.warm ? 4 : this.total, this.frame, this.config.pattern);
+        const createTargets=this.config.axes?A.targets:C.targets;
+        this.sequence = createTargets(this.warm ? 4 : this.total, this.frame, this.config.pattern);
+        // On resize, only replace unplayed directions so a resumed round still
+        // contains equal numbers of left, right, up and down targets.
+        if(this.config.axes) this.shots.forEach((shot,i)=>{
+          const k=this.sequence.findIndex((t,j)=>j>=i && t.axis===shot.axis && Math.sign(t.x||t.y)===shot.side);
+          if(k>=0) [this.sequence[i],this.sequence[k]]=[this.sequence[k],this.sequence[i]];
+        });
       }
       this.phase = 'ready';
       this.startAt = performance.now();
@@ -189,7 +200,7 @@
       if ((this.phase !== 'aim' && this.phase !== 'follow') || (!dx && !dy)) return;
       const { halfX, halfY }=this.frame;
       this.x=C.clamp(this.x+dx*this.speed,-halfX*1.32,halfX*1.32);
-      this.y=C.clamp(this.y+dy*this.speed,-halfY*1.25,halfY*1.25);
+      this.y=C.clamp(this.y+dy*this.verticalSpeed,-halfY*1.25,halfY*1.25);
       if (this.phase==='aim') this.path.push({x:this.x,y:this.y,t:performance.now()-this.startAt});
       this.dirty=true;
     }
@@ -198,6 +209,7 @@
       if (performance.now()-this.lastPaint>350) { this.pause('画面出现停顿，本靶未计分。'); return; }
       const t=performance.now()-this.startAt;
       const shot=C.evaluate(this.target,this.path,t,expired || t>=5000);
+      if (this.config.axes) shot.axis=this.target.axis;
       this.shots.push(shot);
       this.phase='feedback';
       this.startAt=performance.now();

@@ -58,7 +58,15 @@
 #config label,#config legend,.config-title .text-btn{font-size:13px}
 #config label,#config legend{color:#d3dbe4}
 #config label>span{color:#a4afbc;font-size:12px;font-weight:400;margin-left:3px}
-#baseLabel{font-weight:400}
+#baseLabel,#axisFields b{font-weight:400}
+#tuning{color:var(--green)}
+#axisHint,#axisDistances p{margin-top:7px;font-size:12px;line-height:1.65;color:var(--label)}
+#axisDistances{border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
+#axisDistances summary{font-size:13px;line-height:1.8;color:#e3eaf1;cursor:pointer}
+#axisDistanceStatus{float:right;color:var(--green);font-size:12px;line-height:2}
+#axisDistanceStatus.recheck{color:var(--hot)}
+#axisDistances .two{margin-top:10px}
+#axisDistances summary:hover{color:var(--hot)}
 #config input[type=number],#config select,.measurement,#converter input,#converter select{border-radius:5px;border:1px solid #3b424c;background:#101419;height:38px;min-width:0;display:block;width:100%;margin-top:6px;padding:0 10px;color:#edf3fa;font-size:14px}
 #config input[type=number],#converter input{font-family:var(--mono),var(--sans);appearance:textfield}
 #config input::-webkit-inner-spin-button,#converter input::-webkit-inner-spin-button{appearance:none}
@@ -147,9 +155,27 @@ body.in-run{overflow:hidden;overscroll-behavior:none}
 #convert{border-top:1px solid #344141;margin-top:14px;padding-top:11px}
 #convert summary{font-size:13px;color:var(--hot);cursor:pointer;width:fit-content;line-height:1.9}
 #convert summary:hover{color:#ffccaa}
-.convert-inputs{display:grid;grid-template-columns:1fr .8fr 1fr auto;gap:12px;align-items:end;margin:12px 0 2px;max-width:770px}
+.convert-inputs{display:grid;grid-template-columns:1.35fr .85fr 1fr;gap:12px;align-items:end;margin:12px 0 2px;max-width:670px}
 .convert-inputs label{font-size:13px;min-width:0;color:#d3dbe4}
-#restoreBase{margin-top:7px}
+.convert-actions{display:flex;flex-wrap:wrap;gap:7px 20px;align-items:center;margin-top:15px}
+#axisValues,#axisTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#axisValues{margin-top:16px}
+.axis-value{min-width:0;border:1px solid #374848;background:#10181aaa;border-radius:7px;padding:15px 18px}
+.axis-caption,.axis-number,.axis-step,.axis-group-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.axis-caption b{font-size:15px;font-weight:600}
+.axis-caption span{color:var(--green);font-size:12px}
+.axis-caption .rough{color:#ffc28e}
+.axis-number{margin:9px 0}
+.axis-number strong{font:700 47px/1 var(--number);color:var(--green);overflow-wrap:anywhere}
+.axis-value p,#axisNote{font-size:13px;line-height:1.75;color:var(--label);margin-top:8px}
+#axisNote{margin-top:13px;color:#d0dbe4}
+#axisTabs{padding:4px;background:#101419;border:1px solid var(--line);border-radius:7px;margin-bottom:10px;gap:5px}
+#axisTabs button{font-size:13px;padding:8px;color:#c5cfda;border-radius:4px}
+#axisTabs button[aria-pressed=true]{background:#303a41;color:var(--green);font-weight:700}
+#axisTabs button:hover{color:white}
+#nextValue .axis-step{padding:6px 0;font-size:13px;line-height:1.6;color:#e2eaf2}
+#nextValue .axis-step strong{font-size:19px;color:var(--green)}
+#nextValue .axis-step+span{margin-top:6px;line-height:1.55;font-size:12px}
 .performance,.decision,#roundsPanel{padding:var(--pad)}
 .review-head{margin-bottom:19px}
 #reviewTitle{outline:none;font-size:18px}
@@ -199,6 +225,20 @@ body.in-run{overflow:hidden;overscroll-behavior:none}
 #confirmClear .control{display:inline-flex;margin:12px 10px 0 0}
 #eraseHistory{color:#ffab9f}
 #historyDialog,#paramsDialog{width:min(545px,calc(100% - 24px))}
+#paramsDialog{width:min(590px,calc(100% - 24px))}
+.axis-group{margin-bottom:11px;padding:9px 14px 14px;background:#11171c;border:1px solid #334148;border-radius:7px}
+.axis-group-head{margin-bottom:6px}
+.axis-group-head b{font-size:15px}
+.axis-group-head span{font-size:12px;color:var(--label);margin-right:auto}
+.axis-param-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:0;text-align:left;white-space:normal}
+.axis-param-pair>span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 12px;padding-right:10px}
+.axis-param-pair>span+span{padding:0 0 0 15px;border-left:1px solid #36404a}
+.axis-param-pair span span{grid-column:1/-1;font-size:13px;color:#dee5ec}
+.axis-param-pair strong{font:700 28px/1 var(--number);color:var(--green);overflow-wrap:anywhere}
+.axis-param-pair small{font-size:11px;color:var(--label)}
+.axis-param-pair:hover span span{color:var(--hot)}
+#copyAxes{margin:12px 0}
+#paramsDialog h3{padding-top:15px;border-top:1px solid var(--line)}
 #paramRows{margin:13px 0 15px;border-top:1px solid var(--line)}
 .param-row{font-size:14px;min-height:60px}
 .param-row strong{font:700 23px/1 var(--number)}
@@ -279,7 +319,12 @@ body.in-run{overflow:hidden;overscroll-behavior:none}
   .lab-heading{gap:8px}
   .lab-actions .control{min-height:36px;padding-inline:10px}
   .convert-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .convert-inputs button{padding-inline:4px}
+  .convert-inputs label:first-child{grid-column:1/-1}
+  #axisValues{grid-template-columns:minmax(0,1fr);gap:10px}
+  .axis-value{padding:13px}
+  .axis-number strong{font-size:39px}
+  .axis-caption b{font-size:14px}
+  .axis-value p{font-size:12px}
   #converter input,#converter select{font-size:16px}
   .lab-heading p{font-size:12px}
   .lab-name .lab-tag{display:none}
@@ -335,6 +380,16 @@ body.in-run{overflow:hidden;overscroll-behavior:none}
   .round-line{padding:10px 5px;font-size:11px}
   #meterActions{flex-wrap:wrap}
   .saved-item{font-size:13px}
+  .axis-param-pair>span{grid-template-columns:minmax(0,1fr);align-content:start}
+  .axis-param-pair>span+span{padding-left:10px}
+  .axis-group{padding:8px 10px 12px}
+  .axis-group-head{gap:5px}
+  .axis-group-head span{font-size:11px}
+  .axis-group-head b{font-size:14px}
+  .axis-group-head .text-btn{font-size:12px}
+  .axis-param-pair span span{font-size:12px}
+  #axisTabs button{padding-inline:2px;font-size:12px}
+  .axis-param-pair strong{font-size:25px}
 }
 @media(max-width:370px){
   .sensitivity{--pad:11px}
@@ -350,6 +405,10 @@ body.in-run{overflow:hidden;overscroll-behavior:none}
   .round-line{letter-spacing:-.4px}
   #distribution{padding-inline:6px}
   .saved-item small{font-size:10px}
+  #axisFields label{font-size:12px}
+  #axisTabs button{font-size:11px}
+  .axis-param-pair span span{font-size:11px}
+  .axis-group-head span{font-size:10px}
   .game-main{grid-template-columns:1fr}
   .convert-inputs{grid-template-columns:1fr}
   .param-row{gap:6px}

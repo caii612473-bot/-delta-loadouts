@@ -42,7 +42,7 @@ const fit = async (p, widths) => {
     await p.setViewportSize({width,height:820});
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const failures=await p.evaluate(()=>[...document.querySelectorAll(
-      'html,main,.tabs,.top-inner,.lab-name,.lab-actions,.sheet,#scopes button,#scopes,.control,.label-line,.range-foot,.toggles,.example,.round-line,#reviewActions,dialog[open],.param-row,.game-main,.convert-inputs'
+      'html,main,.tabs,.top-inner,.lab-name,.lab-actions,.sheet,#scopes button,#scopes,.control,.label-line,.range-foot,.toggles,.example,.round-line,#reviewActions,dialog[open],.param-row,.game-main,.convert-inputs,.axis-value,.axis-param-pair,.axis-group,#axisTabs,.axis-number,#axisFields'
     )].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.className||el.tagName));
     assert.deepEqual(failures,[],'灵敏度布局超出屏幕 '+width+' '+failures.join(','));
   }
@@ -78,6 +78,7 @@ async function test() {
     assert.equal(await $('.param-row').count(),6);
     assert.equal(await $('.param-row strong').count(),0);
     await click('[data-lens=x4]');
+    assert.equal(await $('#tuning').inputValue(),'overall');
     assert.equal(await $('[data-scope=x4]').getAttribute('aria-pressed'),'true');
     assert.equal(await $('#base').evaluate(el=>el===document.activeElement),true);
     await click('#help');await $('#guide[open]').waitFor();await p.keyboard.press('Escape');
@@ -319,4 +320,5 @@ async function test() {
     if(server) server.close();
   }
 }
-test().catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={observe,instrument,aim,fit,errors};
+if(require.main===module) test().catch(e=>{console.error(e);process.exitCode=1;});

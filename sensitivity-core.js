@@ -26,7 +26,7 @@
   // In particular, old uncalibrated runs used the range preset, not the user's
   // game slider. Filling in cm later must not change how fast that test ran.
   function testDistance(config) {
-    return distance360(config) || 32 / Math.tan(radians(config.fov / 2));
+    return distance360(config) || 32 / Math.tan(radians(config.fov / 2)) / (config.presetScale ?? 1);
   }
   function gameSetting(config, factor, reference = config) {
     if (config.input !== 'mouse' || !Number.isFinite(factor) || factor <= 0 ||
@@ -118,7 +118,7 @@
     const corrected = !!first && !!last && first !== last &&
       Math.hypot(first.projected - last.projected, first.side - last.side) > dead;
     return {
-      side: Math.sign(x), hit: !expired && !!last && hitTest(last), valid, expired,
+      side: Math.sign(x || y), hit: !expired && !!last && hitTest(last), valid, expired,
       firstHit: valid && hitTest(first), error: valid ? clamp(error, -1, 2) : null,
       bias: !valid ? null : error < -tolerance ? -1 : error > tolerance ? 1 : 0,
       time: Math.round(elapsed), corrections: Math.max(turn, corrected ? 1 : 0),
