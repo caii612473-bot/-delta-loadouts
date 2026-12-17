@@ -42,7 +42,7 @@ const fit = async (p, widths) => {
     await p.setViewportSize({width,height:820});
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const failures=await p.evaluate(()=>[...document.querySelectorAll(
-      'html,main,.tabs,.top-inner,.lab-name,.sheet,#scopes button,#scopes,.control,.label-line,.range-foot,.toggles,.example,.round-line,#reviewActions,dialog[open]'
+      'html,main,.tabs,.top-inner,.lab-name,.lab-actions,.sheet,#scopes button,#scopes,.control,.label-line,.range-foot,.toggles,.example,.round-line,#reviewActions,dialog[open],.param-row,.game-main,.convert-inputs'
     )].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.className||el.tagName));
     assert.deepEqual(failures,[],'灵敏度布局超出屏幕 '+width+' '+failures.join(','));
   }
@@ -74,6 +74,12 @@ async function test() {
     assert.equal(await $('#blind').isChecked(),true);
     assert.ok(await $('#board').evaluate(canvas=>canvas.width>300));
     await fit(p,widths);
+    await click('#gameParams');
+    assert.equal(await $('.param-row').count(),6);
+    assert.equal(await $('.param-row strong').count(),0);
+    await click('[data-lens=x4]');
+    assert.equal(await $('[data-scope=x4]').getAttribute('aria-pressed'),'true');
+    assert.equal(await $('#base').evaluate(el=>el===document.activeElement),true);
     await click('#help');await $('#guide[open]').waitFor();await p.keyboard.press('Escape');
     await click('[data-scope=x6]');
     await $('#base').fill('0.63');
@@ -138,6 +144,8 @@ async function test() {
     const a=await series(0.75);
     assert.match(await text('#verdict'),/上调/);
     assert.equal(await text('#under'),'10');
+    assert.equal(await $('#gameResult').isVisible(),false);
+    assert.equal(await $('#gameParams').isDisabled(),true);
     assert.ok(!(await text('#review')).includes('×1.'));
     assert.ok(Math.abs(a.rate*319*34-2*Math.PI)<1e-6);
     await next();
@@ -156,19 +164,30 @@ async function test() {
     await next();
     await $('#review.final').waitFor();
     assert.match(await text('#verdict'),/×1.050/);
-    assert.match(await text('#why'),/1.26/);
-    assert.match(await text('#why'),/32.38 cm/);
+    assert.equal(await text('#gameValue'),'1.26');
+    assert.match(await text('#gameField'),/腰射/);
+    assert.match(await text('#gameMethod'),/按距离换算/);
+    assert.match(await text('#gameChange'),/32\.38 cm/);
+    await click('#copyValue');
+    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'1.26');
+    await click('#convert summary');
+    assert.equal(await $('#refCm').evaluate(el=>el.required),true);
     await fit(p,[1100,950,820,650,480,375,320,300,1366]);
+    await click('#convert summary');
     await click('#reviewActions button:has-text("复制报告")');
-    await p.waitForFunction(()=>document.getElementById('toast').textContent.includes('已复制'));
+    await p.waitForFunction(()=>document.getElementById('toast').textContent.includes('已复制测试报告'));
     const summary=await p.evaluate(()=>navigator.clipboard.readText());
     assert.match(summary,/×1.050/);
+    assert.match(summary,/试填值 1\.26（按距离换算）/);
     const [file]=await Promise.all([p.waitForEvent('download'),click('#reviewActions button:has-text("导出 CSV")')]);
     const data=readFileSync(await file.path(),'utf8');
     assert.equal(data.trim().split('\r\n').length,5);
     assert.ok(data.includes('"1.05"'));
+    assert.ok(data.includes('"游戏内试填值"'));
+    assert.ok(data.includes('"1.26","按距离换算","已确认"'));
+    const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('delta-sensitivity-reports-v1'))[0]);
     await p.reload();await click('#history');await click('.saved-item');
-    assert.match(await text('#why'),/1.26/);
+    assert.equal(await text('#gameValue'),'1.26');
     await click('#history');await click('#clearHistory');await click('#keepHistory');
     assert.equal(await $('.saved-item').count(),1);
     await click('#clearHistory');await click('#eraseHistory');
@@ -178,11 +197,13 @@ async function test() {
 
     await next();
     await click('#tracking');
+    await click('#blind');
     await click('#start');
     for(let i=0;i<10;i++)await hit(p,1);
     await p.waitForFunction(()=>window.training.phase==='follow');
     await review();
     assert.match(await text('#detailStats'),/跟枪在靶/);
+    assert.match(await text('#nextValue'),/1\.20 → 1\.20/);
     await click('#reviewActions .text-btn');
     assert.match(await text('#why'),/尚未/);
     await next();
@@ -191,8 +212,51 @@ async function test() {
     assert.match(await text('#pauseReason'),/锁定/);
     await click('#leave');
     assert.ok(await $('#setup').isVisible());
-    await ctx.close();
     console.log('跟枪、提前结束与指针锁定失败后的返回通过');
+
+    // Simulate a previous version's uncalibrated report, and another optic.
+    const old={...saved,config:{...saved.config,cm:0,base:1.2,fov:90,turn:360},
+      rounds:saved.rounds.slice(-2).map(r=>({...r,gain:1.1}))};
+    const dot={...saved,date:saved.date-100,config:{...saved.config,scope:'dot',base:0.8}};
+    const failed={...saved,confirmed:false,date:saved.date+100,
+      rounds:saved.rounds.map(r=>({...r,usable:false,hits:0}))};
+    await p.evaluate(rows=>localStorage.setItem('delta-sensitivity-reports-v1',JSON.stringify(rows)),[failed,old,dot]);
+    await p.reload();
+    await click('#history');await click('.saved-item');
+    assert.equal(await $('#copyValue').isVisible(),false);
+    assert.match(await text('#gameUnavailable'),/样本不足/);
+    await p.goto(base+'sensitivity.html#parameters');
+    await $('#paramsDialog[open]').waitFor();
+    assert.equal(await $('.param-row strong').count(),2);
+    assert.equal(await text('[data-lens=hip] strong'),'1.32');
+    assert.equal(await text('[data-lens=dot] strong'),'0.84');
+    await fit(p,[1366,820,481,375,320,300,1366]);
+    await click('[data-lens=hip]');
+    assert.equal(await text('#gameMethod'),'同比粗估');
+    await click('#convert summary');
+    await $('#refBase').fill('0');
+    await click('#saveConversion');
+    assert.equal(await $('#converter').evaluate(el=>el.checkValidity()),false);
+    await $('#refBase').fill('1.2');await $('#refTurn').selectOption('180');await $('#refCm').fill('20');
+    await click('#saveConversion');
+    assert.equal(await text('#gameValue'),'1.65');
+    assert.match(await text('#gameChange'),/29\.09 cm/);
+    await p.reload();await click('#gameParams');
+    assert.equal(await text('[data-lens=hip] strong'),'1.65');
+    await click('[data-lens=hip]');
+    assert.equal(await text('#gameMethod'),'按距离换算');
+    const updated=await p.evaluate(()=>JSON.parse(localStorage.getItem('delta-sensitivity-reports-v1'))[1]);
+    assert.deepEqual(updated.config,old.config);
+    assert.deepEqual(updated.rounds,old.rounds);
+    assert.deepEqual(updated.reference,{base:1.2,turn:180,cm:20});
+    await click('#convert summary');await click('#restoreBase');
+    assert.equal(await text('#gameValue'),'1.32');
+    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
+    await click('#copyValue');
+    assert.equal(await $('#copyText').inputValue(),'1.32');
+    await p.keyboard.press('Escape');
+    await ctx.close();
+    console.log('按镜别汇总、旧报告补算与恢复、无效输入、数值复制和样本不足保护通过');
 
     const mobile=await browser.newContext({viewport:{width:375,height:800},isMobile:true,hasTouch:true});
     const phone=await mobile.newPage();observe(phone);
@@ -220,6 +284,8 @@ async function test() {
     await phone.locator('#review:not([hidden])').waitFor();
     assert.match(await phone.locator('#metrics').innerText(),/100%/);
     await phone.tap('#reviewActions .text-btn');
+    assert.equal(await phone.locator('#copyValue').isVisible(),false);
+    assert.match(await phone.locator('#gameUnavailable').innerText(),/拖动练习/);
     await phone.tap('#reviewActions button:has-text("复制报告")');
     await phone.locator('#copyDialog[open]').waitFor();
     assert.match(await phone.locator('#copyText').inputValue(),/拖动练习/);

@@ -61,8 +61,11 @@
   <main class="wrap">
     <div class="lab-heading">
       <div class="lab-name"><i class="stripes" aria-hidden="true"></i><h1>灵敏度实验室</h1><span class="lab-tag">自适应测试</span></div>
-      <p>瞄准圆靶，按平时的手感出手。每轮结束后，网页会根据首次停点自动调节灵敏度。</p>
-      <button id="history" class="control"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>测试记录<b id="historyCount">0</b></button>
+      <p>填入游戏当前灵敏度，网页会逐轮调节。结束后复制试填值，回游戏设置对应镜别。</p>
+      <div class="lab-actions">
+        <button id="gameParams" class="control" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg>游戏参数</button>
+        <button id="history" class="control" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>测试记录<b id="historyCount">0</b></button>
+      </div>
     </div>
     <noscript>请启用 JavaScript 进行灵敏度测试。</noscript>
     <section id="setup" aria-label="测试准备">
@@ -114,7 +117,7 @@
         </fieldset>
         <div class="two" id="mouseFields">
           <label>鼠标 DPI<input id="dpi" type="number" inputmode="numeric" value="800" min="50" max="64000" required></label>
-          <label>游戏当前灵敏度<input id="base" type="number" inputmode="decimal" value="1.00" min="0.001" max="10000" step="any" required></label>
+          <label><b id="baseLabel">游戏当前灵敏度</b><input id="base" type="number" inputmode="decimal" value="1.00" min="0.001" max="10000" step="any" required aria-describedby="calibrationHint"></label>
         </div>
         <div id="turnFields">
           <div class="label-line"><label for="cm">游戏内转身距离 <span>选填</span></label><span id="calibrationStatus"></span></div>
@@ -155,6 +158,38 @@
       </div>
     </section>
     <section id="review" hidden aria-labelledby="reviewTitle">
+      <section class="sheet" id="gameResult" hidden aria-labelledby="gameTitle">
+        <div class="game-top">
+          <h2 id="gameTitle" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg>游戏内试填值</h2>
+          <span id="gameMethod"></span>
+          <span id="gameStatus"></span>
+        </div>
+        <div class="game-main" id="gameMain">
+          <div class="game-number">
+            <span id="gameField"></span>
+            <strong id="gameValue"></strong>
+          </div>
+          <button class="control primary" id="copyValue"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>复制数值</button>
+          <div class="game-guide">
+            <p id="gameChange"></p>
+            <p id="gameNote"></p>
+          </div>
+        </div>
+        <p id="gameUnavailable" hidden></p>
+        <details id="convert">
+          <summary>补填或修改游戏参数</summary>
+          <form id="converter">
+            <p id="convertHint"></p>
+            <div class="convert-inputs">
+              <label>游戏当前灵敏度<input id="refBase" type="number" inputmode="decimal" min="0.001" max="10000" step="any" required></label>
+              <label>转身角度<select id="refTurn"><option value="360">360°</option><option value="180">180°</option><option value="90">90°</option><option value="45">45°</option></select></label>
+              <label>鼠标距离（cm）<input id="refCm" type="number" inputmode="decimal" min="0.5" max="2000" step="any" placeholder="实测距离"></label>
+              <button class="control primary" id="saveConversion">重新换算并保存</button>
+            </div>
+            <button type="button" id="restoreBase" class="text-btn">恢复测试时的输入</button>
+          </form>
+        </details>
+      </section>
       <div class="sheet performance">
         <div class="review-head"><h2 id="reviewTitle" tabindex="-1"></h2><span class="lab-tag" id="reviewScope"></span></div>
         <div id="metrics"></div>
@@ -197,8 +232,9 @@
       <h3>逐轮调整</h3>
       <p>停顿或回拉前的第一次移动用于估算首次停点。超时、没移动和大幅偏离方向的样本不参与调节。有效样本至少占七成，且左右两侧出现一致的偏差才调整。逐轮缩小步幅，一轮内倍率固定。</p>
       <p>同一倍率连续两轮命中率、首次停点和用时都较稳定，再由你确认手感。仍觉得偏慢或偏快，可以微调约 2% 再试。最多 8 轮，可以提前结束。盲测在最终报告揭晓倍率。跟枪只辅助比较表现，不决定调整方向。</p>
-      <h3>带回游戏验证</h3>
-      <p>换算按转身距离反比估计，假设游戏设置与转速成正比。输入单位、加速和视野差异可能影响手感。用相同镜别实测新转身距离，再在游戏训练场确认。结果仅供参考。</p>
+      <h3>把数值带回游戏</h3>
+      <p>正式测试结束后，在报告顶部点「复制数值」。页面顶部的「游戏参数」按镜别汇总最近的有效结果。要调整旧报告，打开「测试记录」，点「补填或修改游戏参数」。</p>
+      <p>在游戏的键鼠灵敏度设置里，腰射填鼠标灵敏度，开镜只改对应倍率。若找不到独立的倍率选项，请勿把倍镜结果填进全局灵敏度。换算假设游戏数值与转速成正比，未测距离时仅按相同比例试调。请保持相同 DPI，在训练场复测转身距离和手感。</p>
     </div>
   </dialog>
   <dialog id="calDialog" aria-labelledby="calTitle">
@@ -208,7 +244,7 @@
       <h3>1　测量游戏里的转身距离</h3>
       <p>保持当前 DPI 和游戏灵敏度，选好要测的镜别。对准一个固定地标，在鼠标垫上标出起点，水平转一圈回到地标，量出鼠标移动了多少厘米。垫子不够大时，可以用游戏罗盘测 180°、90° 或 45°。</p>
       <h3>2　把数值填入测试设置</h3>
-      <p>选相同镜别，填写 DPI、游戏当前灵敏度、转身角度和距离。如果知道这个镜别的水平视野，也请填入。更换 DPI 或游戏设置后要重新测量。距离留空时仅比较网页中的相对快慢。</p>
+      <p>选相同镜别，填写 DPI、游戏当前灵敏度、转身角度和距离。如果知道这个镜别的水平视野，也请填入。更换 DPI 或游戏设置后要重新测量。距离留空时只按原值同比粗估，可在报告里补填。</p>
       <h3>3　检查鼠标输入 <span>选做</span></h3>
       <p>准备一把直尺，将鼠标水平移动 5 cm，重复两次。网页会用实测输入量代替根据 DPI 估计的值。测试中保持相同设备、浏览器和鼠标设置。</p>
       <div id="meter">
@@ -232,6 +268,15 @@
       </div>
     </div>
   </dialog>
+  <dialog id="paramsDialog" aria-labelledby="paramsTitle">
+    <div class="dialog-inner">
+      <button class="close icon-btn" aria-label="关闭游戏参数"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="paramsTitle">游戏参数</h2>
+      <p id="paramsIntro"></p>
+      <div id="paramRows"></div>
+      <p>只保留本浏览器最近 20 份报告。更换 DPI、腰射或全局灵敏度后，请重新校准受影响的镜别。</p>
+    </div>
+  </dialog>
   <dialog id="historyDialog" aria-labelledby="historyTitle">
     <div class="dialog-inner">
       <button class="close icon-btn" aria-label="关闭测试记录"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -247,9 +292,9 @@
   </dialog>
   <dialog id="copyDialog" aria-labelledby="copyTitle">
     <div class="dialog-inner">
-      <button class="close icon-btn" aria-label="关闭报告"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <button class="close icon-btn" aria-label="关闭复制窗口"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="copyTitle">复制测试报告</h2>
-      <textarea id="copyText" aria-label="测试报告" readonly></textarea>
+      <textarea id="copyText" aria-labelledby="copyTitle" readonly></textarea>
     </div>
   </dialog>
   <div id="toast" role="status" hidden></div>

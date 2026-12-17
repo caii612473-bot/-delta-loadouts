@@ -15,6 +15,34 @@ for (const turn of [45,90,180,360]) {
   approx(C.angularGain({...c,unitsPerCm:200},1,800)*200*34,2*Math.PI);
 }
 assert.equal(C.distance360({...config,cm:0}),null);
+const preset={ ...config,cm:0,base:1.2 };
+const measured={ ...config,base:1.2 };
+const result=C.gameSetting(measured,1.05);
+approx(result.value,1.26);
+approx(result.target,34/1.05);
+approx(result.measured,34);
+approx(C.gameSetting(measured,0.9).value,1.08);
+approx(C.testDistance(preset),32);
+approx(C.gameSetting(preset,1.1).value,1.32);
+assert.equal(C.gameSetting(preset,1.1).measured,null);
+// Later calibration changes the game's input, never the recorded range's speed.
+for (const turn of [45,90,180,360]) {
+  const reference={ base:1.2,turn,cm:40*turn/360 };
+  const adjusted=C.gameSetting(preset,1.1,reference);
+  approx(adjusted.value,1.65);
+  approx(adjusted.measured,40);
+  approx(adjusted.target,32/1.1);
+  approx(C.gameSetting(measured,1.05,reference).value,1.2*40*1.05/34);
+}
+for(const [, , fov] of C.optics) {
+  const test={...preset,fov};
+  const target=C.gameSetting(test,0.95).target;
+  approx(target*C.angularGain(test,0.95,920)*test.dpi/2.54,2*Math.PI);
+}
+for(const factor of [0,-1,null,Infinity,NaN]) assert.equal(C.gameSetting(measured,factor),null);
+assert.equal(C.gameSetting({...measured,input:'drag'},1.05),null);
+assert.equal(C.gameSetting({...measured,base:0},1.05),null);
+assert.equal(new Set(C.optics.map(([scope])=>C.settingName(scope))).size,6);
 approx(C.angularGain({...config,input:'drag'},1,450)*450,C.radians(90)*1.05);
 assert.equal(C.optics.length,6);
 let seed=16141;

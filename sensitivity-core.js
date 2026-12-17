@@ -22,10 +22,31 @@
   function distance360(config) {
     return config.cm > 0 ? config.cm * 360 / config.turn : null;
   }
+  // Keep the original test baseline immutable when calibrating a saved report.
+  // In particular, old uncalibrated runs used the range preset, not the user's
+  // game slider. Filling in cm later must not change how fast that test ran.
+  function testDistance(config) {
+    return distance360(config) || 32 / Math.tan(radians(config.fov / 2));
+  }
+  function gameSetting(config, factor, reference = config) {
+    if (config.input !== 'mouse' || !Number.isFinite(factor) || factor <= 0 ||
+        !Number.isFinite(reference.base) || reference.base <= 0) return null;
+    const target = testDistance(config) / factor;
+    const measured = distance360(reference);
+    // Without measured game travel, only the percentage change is transferable.
+    const value = reference.base * (measured ? measured / target : factor);
+    if (!Number.isFinite(value) || value <= 0 || !Number.isFinite(target) || target <= 0) return null;
+    return { value, target, measured, base:reference.base };
+  }
+  function settingName(scope) {
+    if (scope === 'hip') return '鼠标灵敏度（腰射）';
+    if (scope === 'dot') return '红点 / 1 倍开镜灵敏度';
+    return optics.find(o=>o[0]===scope)[1]+'开镜灵敏度';
+  }
   function angularGain(config, factor, width) {
     if (config.input === 'drag') return radians(config.fov) * 1.05 * factor / width;
     const unitsPerCm = config.unitsPerCm || config.dpi / 2.54;
-    const cm = distance360(config) || 32 / Math.tan(radians(config.fov / 2));
+    const cm = testDistance(config);
     return 2 * Math.PI * factor / (cm * unitsPerCm);
   }
   function view(width, height, fov) {
@@ -188,5 +209,5 @@
     return round(clamp(gain * (1 + Math.sign(direction) * 0.02), minGain, maxGain));
   }
   window.SensitivityCore = { optics, limit, minGain, maxGain, clamp, median, radians, fineTune,
-    distance360, angularGain, view, targets, follow, evaluate, summarize, best, decide };
+    distance360, testDistance, gameSetting, settingName, angularGain, view, targets, follow, evaluate, summarize, best, decide };
 })();
