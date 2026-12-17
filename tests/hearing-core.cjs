@@ -18,7 +18,7 @@ for (const mode of Object.keys(C.modes)) {
       const list = C.questions(s, rng);
       assert.equal(list.length, count);
       assert.ok(list.every(q => C.validChoice(s, q)));
-      assert.ok(list.every((q, i) => !i || q.dir !== list[i - 1].dir || q.distance !== list[i - 1].distance));
+      assert.ok(list.every((q, i) => mode === 'identity' || !i || q.dir !== list[i - 1].dir || q.distance !== list[i - 1].distance));
       for (const field of ['dir', 'distance', 'surface']) {
         const unique = new Set(list.map(q => q[field]));
         const parts = [...unique].map(v => list.filter(q => q[field] === v).length);
@@ -28,7 +28,7 @@ for (const mode of Object.keys(C.modes)) {
       const distinct = new Set(list.slice(0, cycle).map(q => q.dir + '-' + q.distance));
       assert.equal(distinct.size, Math.min(cycle, count));
       const rows = list.map((question, i) => ({ question,
-        answer: i < 2 ? null : { dir: question.dir, distance: question.distance } }));
+        answer: i < 2 ? null : { dir: question.dir, distance: question.distance, actor: question.actor } }));
       const record = { settings: s, retry: false, rows, time: 1800000000000 };
       assert.ok(C.validReport(record));
       assert.equal(C.retry(record, rng).length, 2);
@@ -36,6 +36,8 @@ for (const mode of Object.keys(C.modes)) {
       assert.equal(summary.correct, count - 2);
       assert.equal(summary.dir, C.usesDir(s) ? count - 2 : null);
       assert.equal(summary.distance, C.usesDist(s) ? count - 2 : null);
+      assert.equal(summary.actor, C.usesActor(s) ? count - 2 : null);
+      if (C.usesActor(s)) assert.equal(list.filter(q => q.actor === 'bot').length, count / 2);
       assert.equal(summary.skipped, 2);
       assert.equal(C.validReport({ ...record, rows: rows.slice(0, 1) }), false);
       assert.equal(C.validReport({ ...record, retry: true, rows: rows.slice(0, 1) }), true);
@@ -44,10 +46,43 @@ for (const mode of Object.keys(C.modes)) {
     }
   }
 }
-assert.deepEqual(C.mark(C.defaults, { question: { dir: 3, distance: 2 }, answer: { dir: 3, distance: 0 } }),
-  { dir: true, distance: false, correct: false });
-assert.deepEqual(C.mark(C.defaults, { question: { dir: 7, distance: 0 }, answer: { dir: 2, distance: 0 } }),
-  { dir: false, distance: true, correct: false });
+assert.deepEqual(C.mark({ mode: 'both' }, { question: { dir: 3, distance: 2 }, answer: { dir: 3, distance: 0 } }),
+  { dir: true, distance: false, actor: null, correct: false });
+assert.deepEqual(C.mark({ mode: 'both' }, { question: { dir: 7, distance: 0 }, answer: { dir: 2, distance: 0 } }),
+  { dir: false, distance: true, actor: null, correct: false });
+assert.deepEqual(C.mark(C.defaults, { question: { dir: 7, distance: 0, actor: 'bot' }, answer: { dir: 7, distance: 0, actor: 'player' } }),
+  { dir: true, distance: true, actor: false, correct: false });
+assert.ok(!C.isSettings({ ...C.defaults, zone: 'valueOf' }));
+for (const mode of Object.keys(C.modes)) for (const zone of ['dam', ...Object.keys(C.zones)]) {
+  for (const sides of [4, 8]) for (const count of [8, 12, 24]) for (let iteration = 0; iteration < 20; iteration++) {
+    const s = { ...C.defaults, mode, zone, sides, count };
+    const list = C.questions(s, rng);
+    assert.ok(list.every(q => q.surface !== 'snow' && q.surface === C.zones[q.zone].surface));
+    assert.equal(new Set(list.map(q => q.zone)).size, zone === 'dam' ? 6 : 1);
+    if (mode === 'all' && count === 24) assert.equal(new Set(list.map(q => q.dir + '-' + q.distance)).size, sides * 3);
+    if (mode === 'identity') assert.ok(list.every(q => q.dir === 0 && q.distance === 1));
+    if (C.usesActor(s)) {
+      for (const actor of ['player', 'bot']) {
+        const subset = list.filter(q => q.actor === actor);
+        assert.equal(subset.length, count / 2);
+        assert.equal(new Set(subset.map(q => q.seed % 6)).size, Math.min(count / 2, 6));
+        if (zone === 'dam' && count !== 8) assert.equal(new Set(subset.map(q => q.zone)).size, 6);
+      }
+      assert.ok(!C.validChoice(s, { ...list[0], actor: 'unknown' }));
+      assert.ok(!C.validChoice(s, { ...list[0], actor: null }));
+    }
+    const rows = list.map((question, i) => ({ question, answer: i < 3 ? null :
+      { actor: question.actor, dir: question.dir, distance: question.distance } }));
+    const report = { time: Date.now(), retry: false, settings: s, rows };
+    assert.ok(C.validReport(JSON.parse(JSON.stringify(report))));
+    assert.equal(C.summary(s, rows).correct, count - 3);
+    assert.deepEqual(new Set(C.retry(report, rng).map(JSON.stringify)), new Set(list.slice(0, 3).map(JSON.stringify)));
+    for (const invalid of [{ seed: 60000 }, { zone: '__proto__' }, { surface: 'snow' }, { actor: 'unknown' }]) {
+      assert.ok(!C.validReport({ ...report, retry: true, rows: [{ question: { ...list[0], ...invalid }, answer: null }] }));
+    }
+    total++;
+  }
+}
 console.log('出题平衡、题量、方向、远近、计分、历史及错题重练通过 ' + total + ' 轮');
 
 function power(input) {
@@ -113,3 +148,47 @@ for (const surface of S.names) {
   assert.deepEqual(a.tracks, b.tracks);
 }
 console.log('左右声道隔离、镜像、前后不同、转头方位、三档能量、清晰度与峰值检查通过 ' + rendered + ' 组');
+
+assert.throws(() => S.render({ ...testSignal, actor: 'other' }));
+assert.throws(() => S.render({ ...testSignal, zone: 'other' }));
+assert.throws(() => S.render({ ...testSignal, actor: 'bot', seed: 60000 }));
+let pairs = 0, maxGap = 0;
+for (const [zone, { surface }] of Object.entries(C.zones)) {
+  for (let variant = 0; variant < 6; variant++) {
+    const seed = 6 * Math.floor(rng() * 10000) + variant;
+    const a = S.rhythm('player', seed), b = S.rhythm('bot', seed);
+    assert.ok(a.label && b.label && a.cue && b.cue && a.label !== b.label);
+    assert.notDeepEqual(a.starts, b.starts);
+    assert.equal(a.starts.length, b.starts.length);
+    assert.equal(a.starts.at(-1), b.starts.at(-1));
+    for (const pat of [a, b]) {
+      assert.equal(pat.weights.length, pat.starts.length);
+      assert.ok(pat.starts.every((t, i, list) => !i || t - list[i - 1] > .16));
+    }
+    let previous = Infinity;
+    const dir = variant < 3 ? variant + 1 : variant + 2;
+    for (const distance of [0, 1, 2]) {
+      const spec = { surface, zone, dir, distance, seed, turn: variant % 2 ? 30 : 0 };
+      const player = S.render({ ...spec, actor: 'player' });
+      const bot = S.render({ ...spec, actor: 'bot' });
+      assert.equal(player.length, bot.length);
+      assert.ok(player.length / S.rate >= 2.45 && player.length / S.rate < 3.1);
+      const energies = [player, bot].map(sound => {
+        const [left, right] = sound.tracks.map(power);
+        assert.ok(dir < 4 ? left < right : right < left);
+        return left + right;
+      });
+      assert.ok(energies[0] > 20 && energies[0] < previous / 2.6);
+      previous = energies[0];
+      const gap = Math.abs(10 * Math.log10(energies[0] / energies[1]));
+      maxGap = Math.max(maxGap, gap);
+      assert.ok(gap < .20, JSON.stringify({ gap, spec }));
+      assert.ok(diff(player.tracks[0], bot.tracks[0]) > 1);
+      if (distance === 1) assert.deepEqual(S.render({ ...spec, actor: 'player' }), player);
+      pairs++;
+    }
+  }
+}
+const direct = { ...testSignal, actor: 'player', seed: 5432 };
+assert.ok(diff(S.render({ ...direct, zone: 'admin' }).tracks[0], S.render({ ...direct, zone: 'plant' }).tracks[0]) > 1);
+console.log('大坝六区、两类步态、等长对比、响度和复播验证通过 ' + pairs + ' 对，最大能量差 ' + maxGap.toFixed(3) + ' dB');

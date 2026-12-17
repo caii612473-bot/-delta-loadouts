@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101215">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="三角洲行动玩家的耳机听声辨位练习。用双耳脚步声判断八个方向和三档远近，支持左右声道检查、随机测试、逐题对照和错题重练。">
-  <title>听力测试 · 脚步听声辨位 · 烽火码库</title>
+  <meta name="description" content="三角洲行动零号大坝听声辨位训练。对比真人与人机的模拟脚步，用立体声耳机判断方向和远近。可选六个区域，支持错题重练和自备录音盲测。">
+  <title>听力测试 · 零号大坝脚步辨别 · 烽火码库</title>
   <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./hearing.css">
@@ -16,9 +16,11 @@
   <script defer src="./assets/hearing/wood.js"></script>
   <script defer src="./assets/hearing/grass.js"></script>
   <script defer src="./assets/hearing/snow.js"></script>
+  <script defer src="./assets/hearing/metal.js"></script>
   <script defer src="./hearing-sound.js"></script>
   <script defer src="./hearing-core.js"></script>
   <script defer src="./hearing-dial.js"></script>
+  <script defer src="./hearing-clips.js"></script>
   <script defer src="./hearing.js"></script>
 </head>
 <body class="hearing" data-phase="setup">
@@ -46,6 +48,11 @@
     <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3c6 0 6 12 12 12h3M3 18h3c2 0 3.3-1.3 4.6-3.2M13.4 9.2C14.7 7.3 16 6 18 6h3m-3-3 3 3-3 3m0 6 3 3-3 3"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h2m5 0h9M4 12h9m5 0h2M4 18h2m5 0h9"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="8.5" cy="18" r="2.5"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3m-2 0h4M2 12v4m20-4v4M9 12v2m6-2v2m-5 3h4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 13v2m3-4v6m3-5v4"/></symbol>
+    <symbol id="i-location" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></symbol>
   </svg>
   <header class="top">
     <div class="wrap top-inner">
@@ -66,8 +73,8 @@
   </header>
   <main class="wrap">
     <div class="listen-head">
-      <div><div class="listen-title"><span class="stripes" aria-hidden="true"></span><h1>听力测试</h1><span>脚步听声辨位</span></div>
-        <p>戴好立体声耳机，先调低设备音量。点击方位和距离即可试听。</p>
+      <div><div class="listen-title"><span class="stripes" aria-hidden="true"></span><h1>听力测试</h1><span id="mapTitle">零号大坝</span></div>
+        <p>戴好立体声耳机，先调低设备音量。点击真人或人机脚步对比试听。</p>
       </div>
       <button class="listen-btn" id="history"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>成绩记录</button>
       <button class="listen-btn" id="exit" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>退出测试</button>
@@ -79,7 +86,7 @@
         <div class="topography" aria-hidden="true"><canvas id="map"></canvas></div>
         <div class="arena-head">
           <div class="run-state"><span class="state-dot"></span><strong id="phaseText">自由试听</strong><span id="phaseDetail"></span></div>
-          <div class="surface-readout"><svg class="ic" aria-hidden="true"><use href="#i-boot"/></svg><span id="ground">水泥地</span>
+          <div class="surface-readout"><svg class="ic" aria-hidden="true"><use href="#i-location"/></svg><strong id="zoneName">行政楼</strong><span id="ground">水泥地</span>
             <button id="shuffle" class="icon-btn" aria-label="换一种地面试听" title="换一种地面试听"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
           </div>
         </div>
@@ -100,6 +107,17 @@
           </div>
           <div class="orientation" id="orientation" hidden>右转 30° 试听</div>
         </div>
+        <div id="actorRow">
+          <div id="actorButtons" role="group" aria-label="脚步身份">
+            <button data-actor="player"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg>真人脚步<kbd>F</kbd></button>
+            <button data-actor="bot"><svg class="ic" aria-hidden="true"><use href="#i-bot"/></svg>人机脚步<kbd>G</kbd></button>
+          </div>
+          <div id="rhythmInfo">
+            <div class="beat-copy"><span id="rhythmCaption"></span><div id="beats" aria-hidden="true"></div></div>
+            <button class="listen-btn small" id="changeGait" title="切换一组节奏，再点另一种脚步对比"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg>换一组</button>
+            <button class="listen-btn small" id="otherRole" hidden></button>
+          </div>
+        </div>
         <div class="surface-controls">
           <div id="distanceButtons" role="group" aria-label="脚步远近">
             <button data-distance="0"><i aria-hidden="true"></i>近处<kbd>1</kbd></button>
@@ -116,36 +134,51 @@
       <aside class="station" id="controlsPanel" aria-label="测试控制">
         <div class="sheet controls">
           <section id="configuration" aria-labelledby="settingsTitle">
-            <h2 id="settingsTitle"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>测试设置</h2>
+            <div class="config-title"><h2 id="settingsTitle"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>测试设置</h2>
+              <button id="recordings" class="quiet"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>自备录音盲测</button>
+            </div>
             <div class="option"><h3 id="modeTitle">训练模式</h3>
               <div class="seg" role="group" aria-labelledby="modeTitle">
-                <button data-mode="both" aria-pressed="true">综合训练</button>
+                <button data-mode="all" aria-pressed="true">综合训练</button>
+                <button data-mode="identity" aria-pressed="false">辨人机</button>
+                <button id="positionMode" aria-pressed="false">练位置</button>
+              </div>
+              <div class="seg" id="positionModes" role="group" aria-label="位置练习内容" hidden>
+                <button data-mode="both" aria-pressed="false">方向和远近</button>
                 <button data-mode="dir" aria-pressed="false">辨方向</button>
                 <button data-mode="distance" aria-pressed="false">辨远近</button>
               </div>
+            </div>
+            <div class="option" id="zoneOption"><label for="zone">训练区域</label>
+              <div class="ground-choice"><select id="zone">
+                <option value="dam">零号大坝 · 全区轮换</option>
+                <optgroup label="零号大坝单点练习" id="zoneList"></optgroup>
+                <option value="free">通用练习 · 自选地面</option>
+              </select><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></div>
             </div>
             <div class="config-pair">
               <div class="option" id="sideOption"><h3 id="sidesTitle">方位数量</h3>
                 <div class="seg" role="group" aria-labelledby="sidesTitle"><button data-sides="4" aria-pressed="false">4 方位</button><button data-sides="8" aria-pressed="true">8 方位</button></div>
               </div>
-              <div class="option" id="surfaceOption"><label for="surface">地面材质</label>
+              <div class="option" id="surfaceOption" hidden><label for="surface">地面材质</label>
                 <div class="ground-choice"><select id="surface">
                   <option value="random">随机地面</option>
                   <option value="concrete">水泥地</option>
                   <option value="wood">木板</option>
                   <option value="grass">草地</option>
                   <option value="snow">雪地</option>
+                  <option value="metal">金属板</option>
                 </select><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></div>
               </div>
-            </div>
-            <div class="option"><h3 id="countTitle">每轮题数</h3>
-              <div class="seg" role="group" aria-labelledby="countTitle">
-                <button data-count="8" aria-pressed="false">8 题</button>
-                <button data-count="12" aria-pressed="true">12 题</button>
-                <button data-count="24" aria-pressed="false">24 题</button>
+              <div class="option" id="countOption"><h3 id="countTitle">每轮题数</h3>
+                <div class="seg" role="group" aria-labelledby="countTitle">
+                  <button data-count="8" aria-pressed="false">8 题</button>
+                  <button data-count="12" aria-pressed="true">12 题</button>
+                  <button data-count="24" aria-pressed="false">24 题</button>
+                </div>
               </div>
             </div>
-            <p class="setting-summary" id="rule">同时判断脚步的方向和远近。</p>
+            <p class="setting-summary" id="rule">同时判断脚步的身份、方向和远近。</p>
           </section>
           <section id="round" hidden aria-label="本轮进度">
             <div class="round-title"><h2 id="modeLabel"></h2><span id="progressLabel"></span></div>
@@ -157,7 +190,7 @@
             </div>
             <div class="decisions">
               <div id="yourAnswer"><span>你的选择</span><strong id="answerText"></strong><button class="icon-btn" id="hearChoice" aria-label="试听你的选择" title="试听你的选择" hidden><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button></div>
-              <div id="rightAnswer" hidden><span>正确位置</span><strong id="truthText"></strong><button class="icon-btn" id="hearTruth" aria-label="试听正确位置" title="试听正确位置"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button></div>
+              <div id="rightAnswer" hidden><span>正确答案</span><strong id="truthText"></strong><button class="icon-btn" id="hearTruth" aria-label="重听本题" title="重听本题"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button></div>
             </div>
           </section>
           <div class="test-actions">
@@ -194,6 +227,7 @@
       </div>
       <div class="sheet review-list">
         <div class="review-title"><h2>逐题回顾</h2><label><input type="checkbox" id="wrongOnly">只看错题</label></div>
+        <div id="actorStats" hidden></div>
         <p id="recommendation"></p>
         <div id="responses"></div>
       </div>
@@ -202,7 +236,7 @@
     <div id="announce" role="status" class="sr-only"></div>
   </main>
   <footer><div class="wrap foot-inner">
-    <p>脚步声与远近均为模拟。训练成绩仅反映本次作答，无法用于听力诊断。</p>
+    <p>内置脚步与大坝声场均为模拟。实战中两类脚步可能相似，不能只凭节奏判断身份。</p>
     <button id="credits">声音来源与说明 <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div></footer>
   <dialog id="popup" aria-labelledby="dialogTitle">

@@ -77,6 +77,7 @@ async function run() {
     assert.ok((await text('#dialogText')).includes('Gardner'));
     await press('Escape');
     await click('#history'); await wait('.blank-history'); await click('#dismiss');
+    await click('#positionMode'); await $('#zone').selectOption('free');
     await click('#leftCheck'); let clip = await latest();
     assert.equal(clip.summary[1][0], 0); assert.ok(clip.summary[0][0] > 0); assert.equal(clip.rate, 44100);
     await click('#rightCheck'); clip = await latest();
@@ -189,7 +190,7 @@ async function run() {
     await m.goto(address + 'market.html'); await tap('.hearing-link');
     await m.locator('#quickStart:enabled').waitFor();
     assert.equal(await m.evaluate(() => document.getElementById('quickStart').getBoundingClientRect().bottom <= innerHeight), true);
-    await tap('[data-mode=distance]'); await tap('#quickStart'); await tap('[data-distance="0"]');
+    await tap('#positionMode'); await tap('[data-mode=distance]'); await tap('#quickStart'); await tap('[data-distance="0"]');
     await m.locator('#primary:enabled').waitFor(); await tap('#primary');
     assert.equal(await m.locator('body').getAttribute('data-phase'), 'review');
     assert.equal(await m.locator('.azimuth').count(), 0);
@@ -217,7 +218,7 @@ async function run() {
       await wait('#primary:enabled');
       assert.ok(await $('#helmet img').evaluate(el => el.complete && el.naturalWidth > 0));
       assert.ok(await p.evaluate(() => performance.getEntriesByType('resource').every(r => !r.name.startsWith('http'))));
-      await click('[data-dir="2"]');
+      await click('#positionMode'); await $('#zone').selectOption('free'); await click('[data-dir="2"]');
       const offlineRight = await latest(); assert.deepEqual(offlineRight, right);
       await silent();
       await click('.market-link'); await wait('#name'); await click('.hearing-link'); await wait('#primary:enabled');
@@ -231,4 +232,5 @@ async function run() {
     if (server) server.close();
   }
 }
-run().catch(e => { console.error(e); process.exitCode = 1; });
+module.exports = { inspectOutput };
+if (require.main === module) run().catch(e => { console.error(e); process.exitCode = 1; });

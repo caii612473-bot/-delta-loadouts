@@ -160,6 +160,7 @@ for (const [, id] of hearingHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
   assert.ok(hearingHtml.includes('<symbol id="' + id + '"'), '未定义听力页图标 ' + id);
 }
 assert.equal(typeof audio.HearingDial, 'function');
+assert.equal(typeof audio.HearingClips, 'function');
 assert.equal(audio.HearingSound.ready(), true);
 assert.equal(audio.DELTA_AUDIO.rate, 44100);
 assert.equal(audio.HearingCore.directions.length, 8);
@@ -171,4 +172,9 @@ for (const [surface, bank] of Object.entries(audio.DELTA_AUDIO.samples)) {
 }
 for (const ir of Object.values(audio.DELTA_AUDIO.impulses)) assert.equal(Buffer.from(ir, 'base64').length, 128 * 4);
 assert.equal(readFileSync(join(root, 'assets/hearing/listener.webp')).subarray(8, 12).toString(), 'WEBP');
-console.log('听声辨位资料通过校验。4 种地面，16 个脚步样本，13 组双耳脉冲响应。');
+const groundCount = Object.keys(audio.DELTA_AUDIO.samples).length;
+const zones = Object.values(audio.HearingCore.zones);
+assert.equal(zones.length, 6);
+for (const zone of zones) assert.ok(Object.hasOwn(audio.DELTA_AUDIO.samples, zone.surface));
+assert.equal(Object.keys(audio.DELTA_AUDIO.impulses).length, 13);
+console.log(`听声辨位资料通过校验。${zones.length} 个大坝区域，${groundCount} 种地面，${groundCount * 4} 个脚步样本，13 组双耳脉冲响应。`);

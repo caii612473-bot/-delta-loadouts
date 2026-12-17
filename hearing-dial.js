@@ -27,7 +27,7 @@ globalThis.HearingDial = function HearingDial(onChoose) {
   let rendered = '';
   function draw(settings) {
     const withDir = C.usesDir(settings), sides = settings.sides;
-    const id = withDir ? 'compass' + sides : 'range';
+    const id = withDir ? 'compass' + sides : C.usesDist(settings) ? 'range' : 'identity';
     if (rendered === id) return;
     rendered = id;
     $('dial').dataset.layout = id;
@@ -42,6 +42,15 @@ globalThis.HearingDial = function HearingDial(onChoose) {
           <path class="chevron" d="M${pos(a - 2.4, 170)} L${pos(a, 176)} L${pos(a + 2.4, 170)}"/></g>`;
         buttons += `<button class="azimuth" data-dir="${dir}" aria-label="${C.directions[dir]}" aria-pressed="false" aria-keyshortcuts="${keys[dir]}" style="left:${x / 4.4}%;top:${y / 4.4}%"><span>${C.directions[dir]}</span><kbd>${keys[dir]}</kbd></button>`;
       }
+    } else if (id === 'identity') {
+      // A neutral dial in identity-only practice. Its decoration never follows
+      // the sound level or footfall times of the question.
+      paths = '<circle class="echo-ring" cx="220" cy="220" r="118"/><circle class="echo-ring" cx="220" cy="220" r="166"/>';
+      for (let i = 0; i < 144; i++) {
+        const angle = i * 2.5, size = 3 + 9 * Math.cos(i * Math.PI / 12) ** 4 + 4 * Math.sin(i * Math.PI / 3) ** 2;
+        paths += `<path class="echo-bar" d="M${pos(angle, 142 - size)} L${pos(angle, 142 + size)}"/>`;
+      }
+      paths += '<text class="fixed-position" x="220" y="331" text-anchor="middle">正前 · 中距</text>';
     } else {
       for (let i = 0; i < 3; i++) {
         paths += `<circle cx="220" cy="220" r="${100 + i * 35}" data-band="${i}" class="distance-band"/>
@@ -77,7 +86,16 @@ globalThis.HearingDial = function HearingDial(onChoose) {
       button.disabled = !!solution;
       applyState(band ? [button, band] : [button], i, selected.distance, solution?.distance, C.distances[i]);
     }
+    $('actorRow').hidden = !C.usesActor(settings);
+    for (const button of $('actorButtons').children) {
+      const actor = button.dataset.actor;
+      button.disabled = !!solution;
+      applyState([button], actor, selected.actor, solution?.actor, C.actors[actor] + '脚步');
+    }
     $('dial').classList.toggle('locked', !!solution);
+  }
+  for (const button of $('actorButtons').children) {
+    button.onclick = () => onChoose('actor', button.dataset.actor);
   }
   function locate(target) {
     const node = target.closest('[data-dir],[data-sector],[data-band],[data-distance]');

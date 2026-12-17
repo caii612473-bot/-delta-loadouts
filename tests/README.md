@@ -33,8 +33,11 @@ node tests/market.cjs
 node tests/hearing-core.cjs
 node tools/package.mjs
 node tests/hearing.cjs
+node tests/hearing-dam.cjs
 ```
 
-第一项检查 5,400 轮出题、计分、历史和重练逻辑，并对 192 组立体声信号校验左右侧能量、镜像、声道隔离、方向、峰值及三档远近。第三项通过 Playwright 在真实的 Web Audio 音频节点上读取双声道缓冲区，验证静音待机、播放结束、重听、输入、单项与综合测试、手机触控、记录清理和离线播放。测试只检查软件生成的信号，不测量实体耳机声压和个人辨位能力。
+第一项检查 15,000 轮出题、计分、历史和重练逻辑，对 240 组立体声信号校验左右侧能量、镜像、声道隔离、方向、峰值及三档远近。另检查 108 对真人和人机脚步的时长、能量、区别和复播一致性。
 
-运行 `node tests/hearing.cjs https://caii612473-bot.github.io/-delta-loadouts/` 可以对线上版本执行相同的浏览器回归。
+两项浏览器测试通过 Playwright 在实际 Web Audio 节点上读取音频缓冲区，验证播放结束、重听、输入、手机触控、记录清理和离线播放。大坝测试还覆盖六个区域、身份单项、综合出题、逐题对照、旧版成绩、录音过滤和自备录音盲测。录音使用在测试内生成的 WAV，检查全过程没有上传或持久化。测试只检查软件生成的信号，不测量实体耳机声压或个人辨位能力。
+
+运行 `node tests/hearing.cjs https://caii612473-bot.github.io/-delta-loadouts/` 和 `node tests/hearing-dam.cjs https://caii612473-bot.github.io/-delta-loadouts/` 可以对线上版本执行相同的浏览器回归。

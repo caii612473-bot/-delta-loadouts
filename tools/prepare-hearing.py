@@ -61,9 +61,10 @@ def place(dst, src, peak, amount):
 
 def compose(primary, secondary, surface, index):
     """Layer the sole contact, toe scuff and a quiet rustle before spatialisation."""
-    source = read(primary, f'kenney-impact-sounds/Audio/footstep_{surface}_{index:03}.ogg')
+    sole = 'concrete' if surface == 'metal' else surface
+    source = read(primary, f'kenney-impact-sounds/Audio/footstep_{sole}_{index:03}.ogg')
     scuffs = {'concrete': [0, 1, 2, 7], 'wood': [3, 8, 2, 0],
-              'grass': [7, 8, 0, 1], 'snow': [4, 2, 9, 8]}
+              'grass': [7, 8, 0, 1], 'snow': [4, 2, 9, 8], 'metal': [3, 7, 8, 1]}
     scuff = read(secondary, f'kenney-rpg-audio/Audio/footstep{scuffs[surface][index]:02}.ogg')
     cloth = read(secondary, f'kenney-rpg-audio/Audio/cloth{index + 1}.ogg')
     x = np.zeros(round(RATE * .34))
@@ -78,6 +79,16 @@ def compose(primary, secondary, surface, index):
         place(x, filtered(source, 145), attack + .079, .23)
     if surface == 'snow':
         place(x, filtered(source, 1450), attack + .023, .26)
+    if surface == 'metal':
+        # A boot striking a suspended metal walkway. Retain the shoe transient
+        # and layer damped panel resonance and a small higher-frequency rattle.
+        for kind, cutoff, gain, delay, decay in [
+                ('Plate_medium', 115, .78, .006, .14),
+                ('Metal_medium', 320, .30, .013, .072),
+                ('Metal_light', 1250, .11, .044, .037)]:
+            layer = read(primary, f'kenney-impact-sounds/Audio/impact{kind}_{index:03}.ogg')
+            layer = filtered(layer, cutoff) * np.exp(-np.arange(len(layer)) / (decay * RATE))
+            place(x, layer, attack + delay, gain)
     x = np.tanh(norm(x) * 10)
     x[:440] *= np.linspace(0, 1, 440)
     x[-900:] *= np.linspace(1, 0, 900)
@@ -99,7 +110,7 @@ def build(folder):
             '/* MIT Media Laboratory, 1994. Bill Gardner and Keith Martin. See tools/hearing-audio.md. */\n'
             'globalThis.DELTA_AUDIO = ' + json.dumps(obj, indent=2) + ';\n', encoding='utf-8')
     with load(folder, 'pack.zip') as a, load(folder, 'rpg.zip') as b:
-        for key in ('concrete', 'wood', 'grass', 'snow'):
+        for key in ('concrete', 'wood', 'grass', 'snow', 'metal'):
             clips = [compose(a, b, key, i) for i in range(4)]
             (OUT / (key + '.js')).write_text(
                 '/* Footsteps and cloth by Kenney, CC0. See tools/hearing-audio.md. */\n'
