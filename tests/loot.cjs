@@ -88,6 +88,18 @@ async function test() {
       await click('#pointsView');
     }
     console.log('六图和全部难度事件、底图与网格、物资线索和点位合计通过');
+    await click('[data-map=bks]');
+    await fill('保险箱');
+    assert.equal(await active(), 'bks');
+    await $('#kind').selectOption('小保险箱');
+    const nextMapCount = await $('#maps [data-map=htjd] small').textContent();
+    await click('[data-map=htjd]');
+    assert.equal(await $('#kind').inputValue(), '小保险箱');
+    assert.equal(await number('#pointCount'), parseInt(nextMapCount, 10));
+    await fill('反应堆冷却核心');
+    assert.equal(await active(), 'az3');
+    await click('#clearSearch');
+    await click('#pointsView');
     await click('[data-map=cgxg]');
     await $('#mode').selectOption('机密·坠机+山火');
     await $('#gate').selectOption('行动或事件');

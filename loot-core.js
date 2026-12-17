@@ -13,10 +13,10 @@
   };
   const kindList = Object.values(categories).join(' ').split(' ');
   const kindAliases = {
-    保险箱: '保险柜 大保险 大保 大箱', 小保险箱: '小保险柜 小保', 服务器: '机柜', 航空储物箱: '航空箱',
+    保险箱: '大保险箱 大保险柜 保险柜 大保险 大保 大箱', 小保险箱: '小保险柜 小保', 服务器: '机柜', 航空储物箱: '航空箱',
     医疗物资堆: '医疗堆 药堆', 军用医疗包: '医药包 急救包', 一件衣服: '衣物 白衣 服装',
     电脑机箱: '主机', 钥匙卡: '房卡', 房卡房间: '刷卡房 钥匙房 卡房', 三角蚌: '贝壳 河蚌 蚌壳',
-    大武器箱: '大绿箱', 藏匿物: '井盖 藏匿点', 搅拌车: '水泥车', 抽屉柜: '抽屉', 密码房: '密码门'
+    大武器箱: '大绿箱', 藏匿物: '井盖 藏匿点', 搅拌车: '水泥车', 抽屉柜: '抽屉', 密码房: '密码门', 鸟窝: '鸟巢'
   };
   const mapAliases = {
     daba: '大坝 零号大坝 0号大坝 daba', cgxg: '长弓 溪谷 长弓溪谷 cgxg', htjd: '航天 航天城 航天基地 htjd',
@@ -96,7 +96,8 @@
       const category = Object.keys(categories).find(c => categories[c].split(' ').includes(kind));
       const modesHere = modes.filter((_, i) => bits & (1 << i));
       const id = key + '-p' + hash([kind, x, y, area, floor, rule].join('|'));
-      const text = fields(kind, category, kindAliases[kind], zoneText(area), rule, ...modesHere);
+      const level = ['地下1层 负一楼 B1', '一楼 1楼 1F', '二楼 2楼 2F', '三楼 3楼 3F'][floor];
+      const text = fields(kind, category, kindAliases[kind], zoneText(area), rule, level, ...modesHere);
       return { id, key, kind, category, x, y, area, zone: zoneName(area), rule, floor, modes: modesHere, text };
     }).sort((a, b) => kindList.indexOf(a.kind) - kindList.indexOf(b.kind) ||
       a.area.localeCompare(b.area, 'zh-CN') || a.floor - b.floor || a.y - b.y || a.x - b.x);
@@ -115,7 +116,7 @@
     let item = itemList.find(i => i.id && i.id === id);
     const q = (item?.name || value || '').trim().slice(0, 80);
     let mapKey = '';
-    const queryText = q.normalize('NFKC').toLowerCase();
+    const queryText = q.normalize('NFKC').toLowerCase().replace(/普通/g, '常规');
     let words = queryText.split(/[\s+，,、/]+/).map(normal).filter(Boolean);
     const whole = normal(q);
     if (!item) item = itemList.find(i => normal(i.name) === whole);

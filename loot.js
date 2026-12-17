@@ -35,11 +35,12 @@
     return new Set();
   }
   let saved = loadSaved(), onlySaved = false, page = 0, group = null, selected = null;
-  let state, all, current, filtered, showingTips, toastTimer;
+  let state, all, current, filtered, showingTips, toastTimer, preferredMap = '';
   let itemGroup = '热门';
   const viewer = new window.LootMap(row => selectRow(row, true), showGroup);
   const total = maps.reduce((n, map) => n + map.points.length, 0);
   $('snapshot').textContent = `${maps.length} 张地图 · ${count(total)} 个点位 · ${guides.tips.length} 条物资线索`;
+  $('asOf').textContent = `资料整理于 ${data.collected}，覆盖 ${data.kinds.length} 类标记。搜索会比较六张地图，切图时保留点位类型，区域、难度、楼层和条件可在新图重新选择。`;
   $('familySources').innerHTML = guides.familySources.map(([label, url]) => linkOut(url, label)).join('');
   $('maps').innerHTML = maps.map(m => `<button data-map="${m.key}">
     <svg viewBox="0 0 32 32" class="map-icon" aria-hidden="true"><path d="${symbols[m.key]}"/></svg>
@@ -92,6 +93,7 @@
     const p = new URLSearchParams(location.hash.slice(1));
     onlySaved = false;
     const row = byId.get(p.get('pin'));
+    preferredMap = row?.key || p.get('map') || '';
     const parsed = db.query(p.get('q'), p.get('item'));
     runSearch(parsed, {
       map: row?.key || p.get('map'), view: row ? (row.kind ? 'points' : 'tips') : p.get('view'),
@@ -120,6 +122,8 @@
       kinds.push([groupName, groupName + ' · 全部']);
       for (const k of subset) kinds.push([k, '　' + k + ' (' + points.filter(p => p.kind === k).length + ')']);
     }
+    if (filters.kind && (db.kindList.includes(filters.kind) || Object.hasOwn(db.categories, filters.kind)) &&
+        !kinds.some(([name]) => name === filters.kind)) kinds.unshift([filters.kind, filters.kind + ' (0)']);
     options('kind', '全部类型', kinds, filters.kind);
     const zones = [...new Set(points.map(p => p.zone))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
     options('area', '全部区域', zones, filters.area);
@@ -154,23 +158,31 @@
     $('matches').innerHTML = suggestions.map(item => itemButton(item)).join('');
     for (const btn of $('quick').children) toggle(btn, btn.textContent === state.q);
     all = db.search(state, onlySaved ? saved : null);
+    // Automatic previews should never silently override an explicitly selected map with relevant matches.
+    const preferred = all.find(r => r.map.key === preferredMap);
+    const needTip = state.item && all.some(r => r.tips.length);
+    const keepMap = preferred && (preferred.tips.length || (!needTip && preferred.points.length));
     const result = all.find(r => r.map.key === prefs.map) || all.find(r => r.map.key === state.mapKey) ||
+      (keepMap && preferred) ||
       (state.item && all.find(r => r.tips.some(t => !t.text.startsWith('旧版图鉴')))) ||
       (state.item && all.find(r => r.tips.length)) || all.find(r => r.points.length || r.tips.length) || all[0];
     chooseMap(result, prefs);
+  }
+  function mapCounts(kind) {
+    for (const [i, btn] of [...$('maps').children].entries()) {
+      const entry = all[i], n = kind ? db.filter(entry.points, { kind }).length : entry.points.length;
+      const empty = !n && !entry.tips.length;
+      btn.querySelector('small').textContent = empty ? '暂无匹配' :
+        `${n} ${state.item ? '相关点' : '点位'} · ${entry.tips.length} 线索`;
+      btn.classList.toggle('no-data', empty);
+      toggle(btn, entry === current);
+    }
   }
   function chooseMap(result, prefs = {}) {
     current = result;
     const { map, points, tips } = current;
     initFilters(prefs.filters);
     showingTips = prefs.view === 'tips' || (prefs.view !== 'points' && !!tips.length && (!!state.item || !points.length));
-    for (const [i, btn] of [...$('maps').children].entries()) {
-      const entry = all[i], empty = !entry.points.length && !entry.tips.length;
-      btn.querySelector('small').textContent = empty ? '暂无匹配' :
-        `${entry.points.length} ${state.item ? '相关点' : '点位'} · ${entry.tips.length} 线索`;
-      btn.classList.toggle('no-data', empty);
-      toggle(btn, entry === result);
-    }
     const item = state.item, info = $('searchInfo');
     info.hidden = !item && !onlySaved && !state.q;
     let explanation = '';
@@ -192,6 +204,7 @@
 
   function render(row) {
     const filters = readFilters();
+    mapCounts(showingTips ? '' : filters.kind);
     const points = db.filter(current.points, filters);
     filtered = showingTips ? current.tips : points;
     page = 0;
@@ -353,9 +366,11 @@
   $('maps').onclick = e => {
     const key = e.target.closest('[data-map]')?.dataset.map;
     if (!key) return;
+    preferredMap = key;
+    if (current.map.key === key) return;
     const other = all.find(r => r.map.key === key);
     const prefer = showingTips && other.tips.length ? 'tips' : (!showingTips && other.points.length ? 'points' : undefined);
-    chooseMap(other, { view: prefer });
+    chooseMap(other, { view: prefer, filters: { kind: showingTips ? '' : $('kind').value } });
   };
   $('pointsView').onclick = () => changeView(false);
   $('tipsView').onclick = () => changeView(true);
