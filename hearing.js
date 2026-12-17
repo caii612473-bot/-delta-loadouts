@@ -40,10 +40,13 @@
   // On first visit to the new version, carry over preferences such as length.
   const settings = C.isSettings(saved) ? { ...C.defaults, ...saved } : { ...C.defaults };
   if (saved?.zone === undefined) settings.mode = C.defaults.mode;
-  if (location.hash === '#identity' || location.hash === '#dam') {
+  function applyShortcut() {
+    if (!['#identity', '#dam'].includes(location.hash)) return false;
     settings.mode = location.hash === '#identity' ? 'identity' : 'all';
     settings.zone = 'dam';
+    return true;
   }
+  applyShortcut();
   let reports = getReports(), sessionOnly = false;
   let phase = 'setup', trial = null, report = null, selected, heard, plays;
   const preview = sample(0, 1, 'concrete');
@@ -239,8 +242,8 @@
       distance: '脚步固定在正前方，只需判断远近。'
     }[s.mode];
     const target = { both: '方位和距离', dir: '方位', distance: '距离' }[s.mode];
-    document.querySelector('.listen-head p').textContent = '戴好立体声耳机，先调低设备音量。' +
-      (actor ? '点击真人或人机脚步，对比两种模拟节奏。' : '点击' + target + '即可试听。');
+    document.querySelector('.listen-head p').textContent = '戴好立体声耳机，调低音量。' +
+      (actor ? '点真人和人机，对比模拟脚步。' : '点击' + target + '即可试听。');
     previewDial(); syncAudio(); updateAction();
   }
   function updateSetting(key, value) {
@@ -551,6 +554,17 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   $('settings').onclick = toSetup;
+  // A same-tab link can replace just the hash without reloading this page.
+  // A running round keeps its own settings until the user chooses to leave it.
+  window.addEventListener('hashchange', () => {
+    if (!applyShortcut()) return;
+    if (inQuiz()) {
+      toast('返回设置后将切换到大坝' + C.modes[settings.mode] + '。');
+      return;
+    }
+    if (popup.open) popup.close();
+    toSetup();
+  });
 
   function openDialog(title, html) {
     stop();
