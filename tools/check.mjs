@@ -242,6 +242,63 @@ for (const item of loot.itemList) {
 for (const item of market.items) assert.equal(loot.query('', item.id).item.name, item.name);
 console.log(`物资资料通过校验。${loot.maps.length} 张地图，${lootCount} 个物资点，${spawnCount} 个出生位置，${lootGuides.tips.length} 条攻略线索，${loot.itemList.length} 个物资条目。`);
 
+export const lootEvents = lootContext.window.LootEvents;
+const seenEvents = new Set();
+const eventString = value => typeof value === 'string' && !!value.trim() && !/[<>\r\n]|^\s*[=+@-]/.test(value);
+for (const event of lootEvents.campaigns) {
+  assert.match(event.id, /^[a-z][a-z0-9]*$/);
+  assert.ok(!seenEvents.has(event.id), '活动 ID 重复 ' + event.id);
+  seenEvents.add(event.id);
+  assert.ok([event.name, event.scope, event.note].every(eventString), event.id);
+  checkDate(event.checked);
+  for (const time of [event.start, event.end]) {
+    assert.match(time, /^20\d\d-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:00\+08:00$/);
+    checkDate(time.slice(0, 10));
+  }
+  assert.ok(event.begins < event.ends, '活动起止时间有误 ' + event.id);
+  assert.equal(new URL(event.source).protocol, 'https:');
+  if (event.guide) assert.equal(new URL(event.guide).protocol, 'https:');
+  assert.ok(event.maps.length && new Set(event.maps).size === event.maps.length);
+  for (const key of event.maps) {
+    assert.ok(loot.maps.some(m => m.key === key), '未知活动地图 ' + key);
+    assert.ok(lootEvents.rows.some(r => r.event === event && r.key === key), '该图没有活动条目 ' + key);
+  }
+  assert.ok(event.items.length && new Set(event.items.map(i => i.id)).size === event.items.length);
+  for (const item of event.items) {
+    assert.match(item.id, /^[a-z][a-z0-9]*$/);
+    assert.ok([item.name, item.short, item.mark, item.method, item.evidence, item.rule, item.use].every(eventString), item.id);
+    assert.equal([...item.mark].length, 1, '活动标记需为单字');
+    assert.ok(['官方公告', '玩家标注', '已实测', '待核实'].includes(item.evidence));
+    if (item.evidence === '玩家标注') assert.ok(event.guide, '玩家点位需要出处');
+    if (item.marketId) assert.ok(market.items.some(m => m.id === item.marketId), '未收录物价 ' + item.marketId);
+    assert.notEqual(!!item.spots, !!item.area, '请填写 spots 或 area 其中之一');
+    assert.ok(lootEvents.rows.some(r => r.item === item), '缺少活动物资资料 ' + item.id);
+    for (const [key, modes] of Object.entries(item.modes || {})) {
+      const map = loot.maps.find(m => m.key === key);
+      assert.ok(event.maps.includes(key) && modes.length && modes.every(mode => map.modes.includes(mode)), '活动模式无效 ' + key);
+    }
+    for (const [key, spots] of Object.entries(item.spots || {})) {
+      assert.ok(event.maps.includes(key) && spots.length, '点位不在活动范围 ' + key);
+      const coords = new Set();
+      for (const spot of spots) {
+        const [n, area, x, y] = spot;
+        assert.ok(Number.isInteger(n) && n > 0 && eventString(area), item.id);
+        if (spot.length === 2) continue;
+        assert.equal(spot.length, 4);
+        for (const value of [x, y]) assert.ok(Number.isInteger(value) && value >= 0 && value <= 10000);
+        assert.ok(!coords.has(x + ',' + y), '活动坐标重复 ' + key + ' ' + item.id);
+        coords.add(x + ',' + y);
+      }
+    }
+  }
+}
+assert.equal(lootEvents.byId.size, lootEvents.rows.length, '活动点位编号冲突');
+assert.ok(lootEvents.rows.every(r => eventString(r.area) && !loot.byId.has(r.id)));
+for (const [, id] of lootHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
+  assert.ok(lootHtml.includes('<symbol id="' + id + '"'), '未定义物资页图标 ' + id);
+}
+console.log(`活动资料通过校验。${seenEvents.size} 期，${lootEvents.rows.filter(r => r.x != null).length} 个参考点，${lootEvents.rows.filter(r => r.x == null).length} 条地图文字线索（含往期）。`);
+
 const sensitivityHtml = read('sensitivity.html');
 export const sensitivityScripts = [...sensitivityHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
 assert.deepEqual(sensitivityScripts, ['sensitivity-core.js','sensitivity-axes.js','sensitivity-range.js','sensitivity-run.js','sensitivity.js']);

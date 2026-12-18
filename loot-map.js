@@ -39,24 +39,26 @@
     measure() {
       this.w = this.viewport.clientWidth;
       this.h = this.viewport.clientHeight;
-      const bounds = [...this.map.points, ...this.spawns];
+      const bounds = [...this.map.points, ...this.spawns, ...this.events];
       const x = bounds.map(p => p.x), y = bounds.map(p => p.y);
       const left = Math.min(...x), right = Math.max(...x), top = Math.min(...y), bottom = Math.max(...y);
       this.center = { x: (left + right) / 2, y: (top + bottom) / 2 };
-      const compact = this.spawns.length && this.w < 550;
+      const compact = (this.spawns.length || this.events.length) && this.w < 550;
       const padding = compact ? 68 : this.w < 550 ? 100 : 122;
       this.minScale = Math.max(0.028, Math.min((this.w - padding) / (right - left),
         (this.h - (compact ? 78 : 100)) / (bottom - top)));
       this.center.x += (compact ? 8 : this.w < 550 ? 17 : 13) / this.minScale;
       this.maxScale = 2;
     }
-    set(map, mode, rows, tips, selected, spawns = [], preserve = false) {
+    set(map, mode, rows, tips, selected, spawns = [], preserve = false, events = []) {
       const stay = preserve && map === this.map && (selected || this.interacted) && this.view.scale > this.minScale * 1.02;
       this.map = map;
+      this.mode = mode;
       this.layer = core.layerFor(map, mode);
       this.tips = tips;
       this.rows = rows.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
       this.spawns = spawns;
+      this.events = events.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
       this.selected = selected;
       if (!stay) this.interacted = false;
       get('mapTitle').textContent = map.name + (mode ? ' · ' + mode : '');
@@ -65,7 +67,7 @@
       if (stay) { this.schedule(); return; }
       this.fit();
       if (selected) this.jump(selected);
-      else if (!spawns.length && !tips && this.rows.length && this.rows.length < map.points.length) this.fitRows(this.rows);
+      else if (!spawns.length && !this.events.length && !tips && this.rows.length && this.rows.length < map.points.length) this.fitRows(this.rows);
     }
     fit() {
       this.interacted = false;
@@ -88,14 +90,45 @@
     jump(row) {
       this.selected = row;
       if (Number.isFinite(row?.x)) {
-        const scale = row.spawn ? Math.max(this.view.scale, this.minScale * 2.3, 0.18) :
+        const scale = row.spawn || row.event ? Math.max(this.view.scale, this.minScale * 2.3, 0.18) :
           this.tips ? Math.max(this.minScale * 1.55, 0.17) : Math.max(this.view.scale, 0.54);
-        this.view = { x: row.x, y: row.y + Math.min(this.h * 0.15, 76) / scale, scale };
+        const offset = row.event ? Math.min(this.h * 0.23, 100) : Math.min(this.h * 0.15, 76);
+        this.view = { x: row.x, y: row.y + offset / scale, scale };
       }
       this.schedule();
     }
     project({ x, y }) {
       return [(x - this.view.x) * this.view.scale + this.w / 2, (y - this.view.y) * this.view.scale + this.h / 2];
+    }
+    // Reuse the same projection, zoom and offline grid for player submissions.
+    pickPoint(map, mode, done) {
+      const { map: original, mode: originalMode, rows, tips, selected, spawns, events, view, interacted } = this;
+      const scene = get('scene'), dialog = get('pickDialog');
+      get('pickHint').textContent = '点击地图选点，回车可选中心';
+      dialog.prepend(scene);
+      dialog.showModal();
+      this.set(map, mode, [], false, null);
+      this.viewport.focus({ preventScroll: true });
+      let picked;
+      this.pick = (left, top) => {
+        const x = Math.round(this.view.x + (left - this.w / 2) / this.view.scale);
+        const y = Math.round(this.view.y + (top - this.h / 2) / this.view.scale);
+        if (Math.min(x, y) < 0 || Math.max(x, y) > 10000) {
+          get('pickHint').textContent = '超出地图边界，请在网格内选点';
+          return;
+        }
+        picked = { x, y };
+        dialog.close();
+      };
+      dialog.onclose = () => {
+        this.pick = null;
+        get('legend').before(scene);
+        this.set(original, originalMode, rows, tips, selected, spawns, false, events);
+        this.interacted = interacted;
+        this.view = view;
+        this.schedule();
+        done(picked);
+      };
     }
     zoom(factor, x = this.w / 2, y = this.h / 2) {
       this.interacted = true;
@@ -190,7 +223,8 @@
     // Screen-space grouping keeps dense buildings selectable even on a narrow phone.
     clusters() {
       // Make room for the independent green numbers at overview zoom.
-      const extra = this.spawns.length && this.view.scale < 0.2 ? (this.w < 500 ? 10 : 7) : 0;
+      const crowded = this.events.length && this.spawns.length && this.w < 380;
+      const extra = (this.spawns.length || this.events.length) && this.view.scale < 0.2 ? (crowded ? 21 : this.w < 500 ? 10 : 7) : 0;
       const clusters = [], radius = (this.w < 500 ? 47 : 57) + extra - Math.min(16, this.view.scale * 17);
       for (const row of this.rows) {
         const [x, y] = this.project(row);
@@ -235,16 +269,19 @@
       this.interacted = true;
       this.fitRows(rows, Math.min(this.maxScale, old * 2.6));
     }
-    drawSpawns(badgeAt) {
+    drawLayer(rows, name, badgeAt) {
       const fragment = document.createDocumentFragment();
       const size = this.w < 500 ? 14 : 15;
-      for (const row of this.spawns) {
+      const now = Date.now();
+      for (const row of rows) {
         const [px, py] = this.project(row);
         if (px < 0 || px > this.w || py < 0 || py > this.h) continue;
         const chosen = row === this.selected;
-        const [x, y] = badgeAt(px, py, size, 'spawn-leader');
-        const pin = element('button', 'spawn-pin', row.number);
-        pin.title = row.kind + ' · ' + row.position + ' · 网格 ' + core.gridRef(row);
+        const urgent = row.event && window.LootEvents.urgent(row.event, now);
+        const [x, y] = badgeAt(px, py, size, name + '-leader' + (urgent ? ' urgent' : ''));
+        const pin = element('button', name + '-pin' + (urgent ? ' urgent' : ''), row.item?.mark || row.number);
+        pin.title = [row.kind, row.position || row.area, '网格 ' + core.gridRef(row), row.item?.method,
+          row.item?.evidence, urgent ? '即将结束' : ''].filter(Boolean).join(' · ');
         pin.setAttribute('aria-label', pin.title);
         pin.setAttribute('aria-pressed', String(chosen));
         pin.dataset.first = row.id;
@@ -252,7 +289,7 @@
         place(pin, x, y);
         fragment.append(pin);
       }
-      get('spawnMarkers').replaceChildren(fragment);
+      get(name + 'Markers').replaceChildren(fragment);
     }
     drawMarkers() {
       const active = document.activeElement?.dataset?.first;
@@ -265,14 +302,14 @@
       ];
       const fits = (x, y, half, height) => !blocked.some(o => Math.abs(x - o.x) < o.half + half + 3 &&
         Math.abs(y - o.y) < o.height + height + 3);
-      // Independent layers share screen space. Place the spawn numbers first, then
-      // the movable container counts. All leader lines sit underneath both layers.
+      // Keep each spawn and event individually clickable, then fit the movable counts.
       const badgeAt = (px, py, size, style) => {
         const free = (x, y) => x > size && x < this.w - size && y > size && y < this.h - size &&
           fits(x, y, size, size);
         let x = px, y = py;
         if (!free(x, y)) {
-          outer: for (let r = 5; r <= 150; r += 5) {
+          const reach = this.events.length && this.w < 380 ? Math.max(150, this.h * 0.65) : 150;
+          outer: for (let r = 5; r <= reach; r += 5) {
             const steps = Math.ceil(2 * Math.PI * r / 5);
             for (let i = 0; i < steps; i++) {
               const a = 2 * Math.PI * i / steps;
@@ -293,7 +330,8 @@
         blocked.push({ x, y, half: size, height: size });
         return [x, y];
       };
-      this.drawSpawns(badgeAt);
+      this.drawLayer(this.events, 'event', badgeAt);
+      this.drawLayer(this.spawns, 'spawn', badgeAt);
       const chooseY = (x, y, half, height, shifts) => shifts.map(offset => y + offset).find(top =>
         top >= height + 2 && top <= this.h - height - 2 && fits(x, top, half, height));
       // Try both axes. Several named areas share a narrow column on AZ3 and the prison.
@@ -346,7 +384,7 @@
             pin.classList.toggle('dense', rows.length >= 15);
           }
           const size = rows.length < 15 ? 16 : (this.w < 500 ? 17 : 19);
-          if (this.spawns.length) [x, y] = badgeAt(x, y, size, 'loot-leader');
+          if (this.spawns.length || this.events.length) [x, y] = badgeAt(x, y, size, 'loot-leader');
           else blocked.push({ x, y, half: size, height: size });
         }
         pin.setAttribute('aria-label', pin.title);
@@ -387,6 +425,11 @@
       box.addEventListener('keydown', e => {
         if (e.target !== box) return;
         const delta = 68 / this.view.scale;
+        if (e.key === 'Enter' && this.pick) {
+          e.preventDefault();
+          this.pick(this.w / 2, this.h / 2);
+          return;
+        }
         switch (e.key) {
           case 'ArrowLeft': this.view.x -= delta; break;
           case 'ArrowRight': this.view.x += delta; break;
@@ -444,6 +487,10 @@
       });
       box.addEventListener('click', e => {
         if (drag && e.detail) { e.stopPropagation(); e.preventDefault(); }
+        else if (this.pick) {
+          const rect = box.getBoundingClientRect();
+          this.pick(e.clientX - rect.left, e.clientY - rect.top);
+        }
         drag = false;
       }, true);
     }

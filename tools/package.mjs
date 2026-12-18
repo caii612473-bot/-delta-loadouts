@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { root, read, guns, entries, names, collected, market, priceScripts, hearingScripts,
-  loot, lootScripts, lootData, sensitivityScripts } from './check.mjs';
+  loot, lootScripts, lootData, lootEvents, sensitivityScripts } from './check.mjs';
 
 const output = join(root, 'dist');
 mkdirSync(output, { recursive: true });
@@ -130,5 +130,14 @@ const lootCsv = [
   ])
 ].map(row => row.map(cell).join(',')).join('\r\n');
 writeFileSync(join(output, '烽火物资-点位与线索.csv'), '\ufeff' + lootCsv + '\r\n');
+const eventCsv = [
+  ['活动', '开始（北京时间）', '结束（北京时间，不含）', '地图', '适用范围', '物资', '获取方式', '难度',
+    '位置说明', '参考网格', 'X', 'Y', '标注依据', '条件', '用途', '公告', '攻略', '备注', '核对日期', '物价 ID', '条目 ID'],
+  ...lootEvents.rows.map(r => [r.event.name, lootEvents.stamp(r.event.start), lootEvents.stamp(r.event.end),
+    loot.maps.find(m => m.key === r.key).name, r.event.scope, r.kind, r.item.method, lootEvents.modeLabel(r),
+    r.area, r.x == null ? '' : loot.gridRef(r), r.x ?? '', r.y ?? '', r.item.evidence, r.item.rule, r.item.use,
+    r.event.source, r.event.guide || '', r.event.note, r.event.checked, r.price?.id || '', r.id])
+].map(row => row.map(cell).join(',')).join('\r\n');
+writeFileSync(join(output, '烽火物资-活动档案.csv'), '\ufeff' + eventCsv + '\r\n');
 console.log('静态站点目录 ' + site);
 console.log('另已生成独立 HTML 和 CSV，位于 ' + output);

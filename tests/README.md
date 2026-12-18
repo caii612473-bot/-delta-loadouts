@@ -46,12 +46,17 @@ node tests/sensitivity-axes.cjs https://caii612473-bot.github.io/-delta-loadouts
 
 ```sh
 node tests/loot-core.cjs
+node tests/loot-events-core.cjs
 node tools/package.mjs
 node tests/loot.cjs
+node tests/loot-events.cjs
+node tests/loot-events.cjs https://caii612473-bot.github.io/-delta-loadouts/
 CHECK_TILES=1 node tests/loot.cjs https://caii612473-bot.github.io/-delta-loadouts/
 ```
 
 核心测试检查六图模式组合、条件、楼层、区域、物资别名、房卡说明和所有物价条目，也核对出生点数量、去重、编号搜索和图层独立性。浏览器测试在不同屏宽下检查六图标记能否点击、物资总数、图层开关、筛选、选点、收藏、分享还原、手机触控、离线跳转及物价双向链接。默认拦截在线底图来检查网格降级。设置 `CHECK_TILES=1` 会检查六张图的在线底图响应，需要能访问腾讯地图图片服务。
+
+活动测试使用固定的历史时间和非北京时间的浏览器，覆盖跨期切换、结束前 72 小时、到期隐藏和旧链接恢复。浏览器检查六图三层叠加、12 档宽度下的标记点击区域、无坐标线索、档案、收藏、手机触摸与键盘选点、独立离线 HTML。投稿测试读取预填网址和剪贴板，拦截 GitHub 发帖地址，不会产生真实 Issue。
 
 ## 听声辨位测试
 

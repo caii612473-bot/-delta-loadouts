@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101215">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="三角洲行动国服烽火地带出生点与物资地图。可叠加或单独查看出生点、物资容器和物资线索，覆盖零号大坝、长弓溪谷、航天基地、巴克什、潮汐监狱和 AZ3 核电站。">
+  <meta name="description" content="三角洲行动国服烽火地带物资地图。可叠加活动物资、出生点、物资容器和搜索线索，查看限时活动倒计时与往期档案，覆盖零号大坝、长弓溪谷、航天基地、巴克什、潮汐监狱和 AZ3 核电站。">
   <title>物资点位 · 烽火码库</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
@@ -14,13 +14,17 @@
   <script defer src="./data/market/items.js"></script>
   <script defer src="./data/loot/points.js"></script>
   <script defer src="./data/loot/guides.js"></script>
+  <script defer src="./data/loot/events.js"></script>
   <script defer src="./loot-core.js"></script>
+  <script defer src="./loot-events.js"></script>
+  <script defer src="./loot-event-ui.js"></script>
   <script defer src="./loot-map.js"></script>
   <script defer src="./loot.js"></script>
 </head>
 <body class="loot">
   <a class="skip" href="#lootSearch">跳到物资搜索</a>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" width="0" height="0" aria-hidden="true">
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 5 1 9 4c1 .6 2 2 3 4Zm0 0c10 0 7-7 3-4-1 .6-2 2-3 4Z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.85 5.78 6.36.92-4.6 4.49 1.08 6.33L12 17.33l-5.69 2.99 1.08-6.33-4.6-4.49 6.36-.92Z"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3.7 8A9 9 0 1 1 3 14M3 3v5.5h5.4M12 7v5l3.4 2"/></symbol>
@@ -76,7 +80,7 @@
     <div class="search-line">
       <div class="loot-search">
         <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="lootSearch" type="search" autocomplete="off" spellcheck="false" maxlength="80" aria-label="跨地图搜索物资、容器、出生点或区域" placeholder="搜物资、容器、出生点或区域">
+        <input id="lootSearch" type="search" autocomplete="off" spellcheck="false" maxlength="80" aria-label="跨地图搜索物资、活动、容器、出生点或区域" placeholder="搜物资、活动、出生点或区域">
         <kbd>/</kbd>
         <button id="clearSearch" class="icon-btn" aria-label="清空搜索" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
@@ -90,7 +94,18 @@
       <div id="summary" role="status" class="loot-sr"></div>
       <div id="searchInfo" hidden></div>
     </section>
-    <div class="view-bar">
+    <section id="eventBar" aria-label="限时活动">
+      <button id="eventFocus" title="只看活动物资">
+        <svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg>
+        <strong id="eventName">活动物资</strong>
+        <span id="eventClock"></span><span id="eventAction"></span>
+      </button>
+      <div class="event-actions">
+        <button id="openArchive" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>活动档案</button>
+        <button id="openReport" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>提交活动物资</button>
+      </div>
+    </section>
+    <div id="viewBar" class="view-bar">
       <div id="views" role="group" aria-label="点位或线索">
         <button id="pointsView" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span id="pointLabel">容器点位</span><b id="pointCount"></b></button>
         <button id="tipsView" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>物资线索<b id="tipCount"></b></button>
@@ -114,8 +129,12 @@
           <button id="spawnLayer" aria-pressed="false" aria-controls="spawnMarkers" title="显示或隐藏本图的出生点">
             <i class="layer-check" aria-hidden="true"></i>出生点<b id="spawnCount"></b>
           </button>
+          <button id="eventLayer" aria-pressed="false" aria-controls="eventMarkers" title="叠加本图活动物资与文字线索">
+            <i class="layer-check" aria-hidden="true"></i>活动物资<b id="eventCount"></b>
+          </button>
           <span id="layerNote">图层可叠加</span>
         </div>
+        <div id="eventFilters" role="group" aria-label="筛选活动物资" hidden></div>
         <div id="scene">
           <div id="viewport" tabindex="0" role="group" aria-label="点位图，方向键平移，加减号缩放，Home 键复位">
             <div id="tiles" aria-hidden="true"></div>
@@ -123,6 +142,7 @@
             <div id="landmarks" aria-hidden="true"></div>
             <div id="markers"></div>
             <div id="spawnMarkers" role="group" aria-label="候选出生位置"></div>
+            <div id="eventMarkers" role="group" aria-label="活动物资参考点"></div>
           </div>
           <div class="map-stamp"><strong id="mapTitle"></strong><span id="layerStatus"></span></div>
           <div class="map-actions">
@@ -141,6 +161,7 @@
         <div class="list-head">
           <h2 id="listTitle">点位清单</h2>
           <button id="swapList" hidden></button>
+          <button id="swapEvents" hidden>看活动</button>
           <button id="clearGroup" hidden>返回全部</button>
           <span id="listCount"></span>
         </div>
@@ -175,6 +196,9 @@
       <h2 id="modalTitle">数据与使用说明</h2>
       <div id="details">
         <p id="asOf"></p>
+        <h3>活动物资如何更新</h3>
+        <p>「只看活动」会单独打开限时图层，也可以勾选「活动物资」与物资点、出生点叠加。图层计数包含无坐标的文字线索。紫标代表活动参考点，临近结束的 72 小时改为红标。标注位置和实际掉落均以本局为准。</p>
+        <p>活动时间按北京时间显示，倒计时使用设备时钟。已收录的活动到期后转入「活动档案」。新活动和玩家投稿须经人工核实并更新资料，离线版需重新下载才能获得新资料。难度未细分的线索在各难度下保留。</p>
         <h3>出生点怎么看</h3>
         <p>勾选「出生点」可在物资上叠加绿色编号，取消「物资点」勾选可单独查看。也可以搜「复活点」或「大坝 出生点 01」。绿色编号由本站按图编排，放大后不变。有引线时，小圆点指向实际标记坐标。</p>
         <p>图上标的是开局可能出现的位置。地标方位按地图画面估算，忽略楼层和墙体。只凭候选位置无法判断当局队伍数或实际分布。航天基地剔除了一处越界坐标，潮汐监狱一对坐标完全重合，按同一平面位置显示。</p>
@@ -188,6 +212,56 @@
         <h3>如何看图</h3>
         <p>点数字展开标记，拖动平移，用滚轮、双指或加减按钮缩放。点击清单中的条目可定位。键盘可用方向键、加减号和 Home 键。收藏保存在当前浏览器，分享链接不含个人收藏列表。</p>
         <p>在线底图由腾讯官方地图提供。点击右上角的底图按钮可切换为坐标网格。离线版及底图无法加载时仍可查标记和文字线索。</p>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="archiveDialog" aria-labelledby="archiveTitle">
+    <div class="dialog-inner">
+      <button type="button" class="icon-btn close" aria-label="关闭活动档案"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="overline">烽火地带 <span>/</span> 活动物资</p>
+      <h2 id="archiveTitle">活动档案</h2>
+      <p class="event-caption">均为北京时间。活动结束后，标记会从地图隐藏。</p>
+      <div id="archiveBody"></div>
+    </div>
+  </dialog>
+  <dialog id="pickDialog" aria-label="投稿地图选点">
+    <div id="pickNote"><span role="status" id="pickHint">点击地图选点，回车可选中心</span><button class="close" id="cancelPick">取消</button></div>
+  </dialog>
+  <dialog id="reportDialog" aria-labelledby="reportTitle">
+    <div class="dialog-inner">
+      <button type="button" class="icon-btn close" aria-label="关闭投稿"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="overline">烽火地带 <span>/</span> 玩家投稿</p>
+      <h2 id="reportTitle">提交活动物资</h2>
+      <p class="event-caption">发现新物资或点位有误都可以填。先在本页预览，公开提交前请遮挡个人信息。</p>
+      <form id="reportForm">
+        <label>物资名称<input id="reportItem" required maxlength="40" placeholder="例如 暖冬平安果"></label>
+        <label>活动名称（选填）<input id="reportEvent" maxlength="48" placeholder="例如 阿萨拉暖冬节"></label>
+        <label>地图<select id="reportMap"></select></label>
+        <label>模式 / 难度<select id="reportMode"></select></label>
+        <div class="wide">
+          <label for="reportLocation">刷新地点</label>
+          <div class="spot-field">
+            <input id="reportLocation" required maxlength="90" placeholder="区域、楼层或全图掉落">
+            <button class="loot-btn" type="button" id="pickPoint"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg>图上选点</button>
+          </div>
+          <div class="spot-field" id="spotField" hidden><span id="spotText"></span><button type="button" id="removeSpot">移除坐标</button></div>
+        </div>
+        <label class="wide">获取方式<select id="reportMethod">
+          <option>待核实</option><option>固定刷新</option><option>候选落点</option><option>概率掉落</option><option>交互兑换</option><option>其他</option>
+        </select></label>
+        <label class="wide">刷新条件或纠错说明<textarea id="reportDetails" rows="2" maxlength="300" required placeholder="写下对局时间、触发方式和实际看到的情况"></textarea></label>
+        <label class="wide">活动起止时间或公开出处（选填）<input id="reportEvidence" maxlength="240" placeholder="公告或攻略链接，截图可在 GitHub 添加"></label>
+        <button class="loot-btn event-primary wide" type="submit">预览投稿<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </form>
+      <div id="reportPreview" hidden>
+        <textarea id="reportText" aria-label="投稿预览" rows="10" readonly></textarea>
+        <p class="event-caption">点「去 GitHub 提交」会将以上文字带到 GitHub。登录后可粘贴或拖入局内截图，确认并创建公开 Issue。维护者核实后才会上图。</p>
+        <div class="report-actions">
+          <button class="loot-btn" type="button" id="editReport">返回修改</button>
+          <button class="loot-btn" type="button" id="copyReport">复制文字</button>
+          <a class="loot-btn event-primary" id="sendReport" target="_blank" rel="noopener noreferrer">去 GitHub 提交<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </div>
+        <p id="reportFeedback" role="status"></p>
       </div>
     </div>
   </dialog>
