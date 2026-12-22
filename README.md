@@ -1,6 +1,6 @@
 # 烽火码库
 
-[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
+[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [攻楼路线](https://caii612473-bot.github.io/-delta-loadouts/routes.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
 
 《三角洲行动》国服烽火地带的非官方游戏分享码索引。2026 年 12 月 16 日整理，共 1,094 条去重方案，覆盖 68 款游戏物品。资料来自玩家社区，未经游戏客户端逐条导入验证，价格和适用性请以游戏内预览为准。
 
@@ -63,6 +63,18 @@
 每张图的 `spawns` 单独保存出生点的横坐标、纵坐标和模式位掩码。来源中的「出生点」还需符合 `type=revive` 和 `icon=csd`，以免混入其他设施。按图合并同一平面坐标，剔除越界位置。本次航天基地有一处越界，潮汐监狱有两条记录坐标重合。收藏与分享使用按地图和坐标计算的标识。离线导出的 `烽火物资-点位与线索.csv` 可按「资料类型」筛选出生点。
 
 如需重建快照，在装有 Acorn 8 的 Node.js 环境下运行 `node tools/prepare-loot.cjs 资料目录 YYYY-MM-DD`。目录需包含[官方工具](https://df.qq.com/cp/a20240729directory/)所用的 `map_article.js`、`map_cgxg.js`、`map_htjd.js`、`map_bks.js`、`map_cxjy.js` 和 `map_az3.js` 公开数据文件。脚本只解析静态字面量，排除无效坐标、撤离点、任务接取站和鱼类范围。地图改版时应先核对模式对应关系、投影和地标，再检查变更。[物资线索](data/loot/guides.js)按地图和攻略出处独立维护，页面不会定时抓取。
+
+## 机密大坝 · 行政楼进攻路线
+
+[地图选出生点](https://caii612473-bot.github.io/-delta-loadouts/routes.html#spawn=05&view=spawns) · [05 军营东侧 → 西楼西门](https://caii612473-bot.github.io/-delta-loadouts/routes.html#spawn=05) · [08 主变北口 → 东楼正门](https://caii612473-bot.github.io/-delta-loadouts/routes.html#spawn=08) · [12 坝顶山腰 → 山脚公路](https://caii612473-bot.github.io/-delta-loadouts/routes.html#spawn=12&plan=alternate)
+
+覆盖机密难度的 14 个候选出生点。点编号或附近地标，查看主路线和备选路线的途经位置、改道时机和入口。也可以在物资图选中大坝出生点，点「机密 · 从这里攻行政楼」。路线页的「物资图」会带回同一个点并选中机密难度。
+
+- 点步骤或路线上的数字可放大对应路段，左右按钮依次换段。「入口放大」对准西楼西门、西楼正门或东楼正门。旗标有引线时以线端的小圆点为准，虚线表示滑索方向。
+- 「复制路线」生成适合发给队友的路线和提醒。「分享」保存当前出生点、走法和视角。例如 [08 号备选路线第二段](https://caii612473-bot.github.io/-delta-loadouts/routes.html#spawn=08&plan=alternate&step=2)。
+- 2026 年 12 月 22 日根据[腾讯地图工具](https://df.qq.com/cp/a20240729directory/?map=daba)、[大坝路线规划](https://www.taptap.cn/moment/573915867717305413)、[出生区走法](https://www.taptap.cn/moment/693858203456243301)和[行政楼结构](https://www.taptap.cn/moment/563388630949694595)手工标注。起点沿用物资图编号，地标简称、远近和路线为本站整理，尚未逐条实战验证。入口、转角和滑索仅供参考，请以当局地形、交互提示和交火情况为准。
+
+维护时改 [data/loot/routes.js](data/loot/routes.js)。每个出生点通过物资图 ID 与常驻数据关联。每段从上一段的终点接续，第一段从出生点开始，折点使用相同的 0–10000 坐标。调整后运行 `node tools/check.mjs` 和 `node tests/routes-core.cjs`，并在页面上复核墙口、桥面、转弯和一层入口。
 
 ## 自适应灵敏度测试
 
@@ -157,12 +169,12 @@ git diff --stat -- data/market
 
 ## 部署与维护
 
-本项目使用原生 HTML、CSS 和 JavaScript。运行时无需构建、后端或密钥。物资页的在线底图直接加载腾讯地图工具公开图片，可切换为坐标网格。离线打开时不加载外部图片。双击 `index.html` 可以离线浏览。也可在仓库根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，然后访问 [本地预览](http://127.0.0.1:8080/)。
+本项目使用原生 HTML、CSS 和 JavaScript。运行时无需构建、后端或密钥。物资页和路线页的在线底图直接加载腾讯地图工具公开图片，可分别切换为坐标网格和路线示意图。离线打开时不加载外部图片。双击 `index.html` 可以离线浏览。也可在仓库根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，然后访问 [本地预览](http://127.0.0.1:8080/)。
 
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
-- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火物资-离线版.html`、`烽火听力-离线版.html` 和 `烽火灵敏度-离线版.html`。五个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火物资-离线版.html`、`烽火物资-活动档案.csv`、`烽火路线-离线版.html`、`烽火听力-离线版.html` 和 `烽火灵敏度-离线版.html`。六个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
 
 ## 素材

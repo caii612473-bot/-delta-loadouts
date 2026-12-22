@@ -353,9 +353,12 @@
     ].filter(Boolean).join(' · ');
     const title = tip ? row.names.join(' / ') : row.kind;
     const location = row.x == null ? '文字线索' : tip ? '区域示意' : '网格 ' + db.gridRef(row);
+    const route = row.spawn && row.key === 'daba' && row.modes.includes('机密') &&
+      (!$('mode').value || $('mode').value === '机密');
     return `<div class="pin-info">
         <div><strong>${escape(title)}</strong><span>${escape(row.position || row.area)} · ${location}</span></div>
         <p>${escape(text)} ${tip ? escape([row.gate, row.mode].filter(Boolean).join(' · ')) : ''}</p>
+        ${route ? `<a class="route-open" href="${document.querySelector('.route-link').getAttribute('href')}#spawn=${row.number}">机密 · 从这里攻行政楼 ${icon('right')}</a>` : ''}
       </div>`;
   }
   function showCard() {

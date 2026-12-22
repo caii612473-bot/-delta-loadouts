@@ -320,3 +320,51 @@ for (const [, id] of sensitivityHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
   assert.ok(sensitivityHtml.includes('<symbol id="' + id + '"'), '未定义灵敏度页图标 ' + id);
 }
 console.log('灵敏度测试脚本、镜别设置、页面入口与静态资源通过校验。');
+
+const routeHtml = read('routes.html');
+export const routeScripts = [...routeHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
+const guideContext = { window: {}, URLSearchParams };
+assert.equal(routeScripts.at(-1), 'routes.js');
+for (const file of routeScripts) {
+  const script = new Script(read(file), { filename: file });
+  if (file !== 'routes.js') script.runInNewContext(guideContext, { timeout: 1500 });
+}
+const { DAM_GUIDE, RouteCore, RouteMap } = guideContext.window;
+assert.equal(typeof RouteMap, 'function');
+checkDate(DAM_GUIDE.checked);
+for (const [name, url] of DAM_GUIDE.sources) {
+  assert.ok(eventString(name));
+  assert.ok(new URL(url).protocol === 'https:' && !/["<>]/.test(url));
+}
+const starts = loot.maps.find(m => m.key === 'daba').spawns.filter(s => s.modes.includes('机密'));
+assert.equal(starts.length, 14, '大坝出生点变化，请重新核对攻楼路线');
+assert.deepEqual(Array.from(DAM_GUIDE.routes, r => r.id).sort(), Array.from(starts, s => s.id).sort(), '路线与出生点未一一对应');
+const gates = { west: '西楼西门', front: '西楼正门', east: '东楼正门' };
+const routePaths = new Set();
+for (const r of RouteCore.routes) {
+  assert.ok([r.name, r.short, r.pace].every(eventString), r.id);
+  assert.equal(r.plans.length, 2, '需要主路线和备选路线 ' + r.id);
+  for (const plan of r.plans) {
+    assert.ok([plan.via, plan.when].every(eventString) && plan.legs.length >= 2, r.id);
+    assert.ok(plan.goal.gate && plan.goal.title === gates[plan.goal.gate], '缺少行政楼入口 ' + r.id);
+    for (const leg of plan.legs) {
+      assert.ok([leg.title, leg.note].every(eventString), r.id);
+      assert.ok(leg.path.length && leg.path.length % 2 === 0 &&
+        leg.path.every(n => Number.isInteger(n) && n >= 0 && n <= 10000), '检查路线折点 ' + r.id);
+      if (leg !== plan.goal) assert.ok(!leg.gate, '入口应当放在最后 ' + r.id);
+    }
+    const key = JSON.stringify(plan.path);
+    assert.ok(!routePaths.has(key), '路线重复 ' + r.id);
+    routePaths.add(key);
+  }
+}
+for (const page of [html, marketHtml, hearingHtml, lootHtml, sensitivityHtml, routeHtml]) {
+  assert.equal((page.match(/class="route-link" href="\.\/routes\.html"/g) || []).length, 1);
+}
+for (const [, path] of (routeHtml + read('routes.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
+  assert.ok(existsSync(join(root, path.split('#')[0])), '路线页缺少 ' + path);
+}
+for (const [, id] of routeHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
+  assert.ok(routeHtml.includes('<symbol id="' + id + '"'), '未定义路线页图标 ' + id);
+}
+console.log(`机密大坝行政楼路线通过校验。${starts.length} 个出生点，${routePaths.size} 条路线。`);

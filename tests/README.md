@@ -58,6 +58,17 @@ CHECK_TILES=1 node tests/loot.cjs https://caii612473-bot.github.io/-delta-loadou
 
 活动测试使用固定的历史时间和非北京时间的浏览器，覆盖跨期切换、结束前 72 小时、到期隐藏和旧链接恢复。浏览器检查六图三层叠加、12 档宽度下的标记点击区域、无坐标线索、档案、收藏、手机触摸与键盘选点、独立离线 HTML。投稿测试读取预填网址和剪贴板，拦截 GitHub 发帖地址，不会产生真实 Issue。
 
+## 机密大坝攻楼路线
+
+```bash
+node tests/routes-core.cjs
+node tools/package.mjs
+node tests/routes.cjs
+CHECK_TILES=1 node tests/routes.cjs https://caii612473-bot.github.io/-delta-loadouts/
+```
+
+核心测试检查 14 个机密出生点与物资图一一对应、28 条主备路线的路径接续、三处入口和分享链接。浏览器检查出生点总览的 33 档宽度、全部分段定位、拖动缩放、手机点选、复制降级、分享恢复、物资图双向定位和离线版无联网请求。默认拦截地图图片来检查示意图，`CHECK_TILES=1` 会实际加载大坝底图和三处进楼口的一层平面图。浏览器和数据测试无法确认游戏内每条路线的实时通行情况。
+
 ## 听声辨位测试
 
 ```sh

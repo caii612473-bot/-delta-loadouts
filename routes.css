@@ -1,0 +1,217 @@
+.routes{
+  --panel:#171b20;--rule:#30363e;--light:#bdc6d1;--start:#82e8bc;--primary:#ff8548;--alternate:#5bdce6;--path:var(--primary);
+  font-variant-numeric:tabular-nums;
+  background:radial-gradient(ellipse 70% 330px at 52% 0%,#242a314a,transparent),var(--page)
+}
+.routes.alt{--path:var(--alternate)}
+.route-heading{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 12px;padding:24px 0 15px}
+.route-title,.route-actions,.map-title,.map-title h2,.steps-head,.route-note,#mapKey,#mapKey span{display:flex;align-items:center}
+.route-title{gap:13px}
+.route-title .stripes{height:21px;width:20px}
+.route-title h1{font:800 28px/1.3 var(--sans);letter-spacing:.03em;transform:none;margin:0}
+.route-tag{font-size:12px;color:#d1d8e1;padding:3px 8px;background:#20242a;border:1px solid #363d45;border-radius:4px;white-space:nowrap}
+.route-actions{grid-area:1/2/3/3;gap:10px}
+.route-actions .secondary{min-width:0;background:#1c2026}
+.route-heading p,.route-note{color:#a9b4c0;font-size:13px;line-height:1.8}
+#pickStart{gap:5px;color:#ffc199;vertical-align:top;margin-left:6px}
+#pickStart .ic,#lootJump .ic,#references .ic{width:15px;height:15px}
+#spawnList{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;margin-bottom:16px;scroll-margin:12px}
+#spawnList button{flex-direction:column;gap:3px;min-height:63px;border-radius:6px;color:#c9d0d9;background:#1b1f24;border:1px solid var(--rule);font-size:13px}
+#spawnList b{font:700 22px/1 var(--number);color:#a7b7c3}
+#spawnList button[aria-pressed=true]{background:#163932;border-color:#67c49f;color:#c2ffdf;box-shadow:inset 0 -2px #63cfa6}
+#spawnList button[aria-pressed=true] b{color:var(--start)}
+.route-board{display:grid;grid-template-columns:minmax(0,1.93fr) minmax(348px,1fr);gap:14px 18px;grid-template-rows:auto 1fr;grid-template-areas:"map choice" "map steps";align-items:start}
+.route-chart,.instructions{border:1px solid var(--rule);border-radius:9px;background:var(--panel);min-width:0}
+.route-chart{grid-area:map;overflow:hidden;position:sticky;top:12px;scroll-margin:8px}
+.map-title{justify-content:space-between;padding:11px 16px;gap:9px;min-height:54px}
+.map-title h2{gap:10px;font-size:17px;line-height:1.4}
+.map-title b{font:700 19px/1.4 var(--number);color:var(--start);padding:0 7px;background:#234438;border-radius:4px}
+.map-title strong{color:var(--path)}
+.map-title h2 .ic{color:#8693a2;width:20px;height:20px}
+#lootJump{font-size:13px;color:#c6d0da;gap:4px;min-height:30px;white-space:nowrap}
+#scene{isolation:isolate;position:relative;overflow:hidden;height:clamp(370px,calc(100vh - 370px),565px);background:#101c21;user-select:none;-webkit-user-select:none;container-type:inline-size}
+#viewport,#sketch,#lines,#tiles,#labels,#markers{position:absolute;inset:0;width:100%;height:100%}
+#viewport{overflow:hidden;touch-action:none;cursor:grab;outline:none;background-image:linear-gradient(#c8edff0c 1px,transparent 1px),linear-gradient(90deg,#c8edff0c 1px,transparent 1px);background-size:36px 36px}
+#viewport:focus-visible{outline:2px solid #ffd09c;outline-offset:-3px}
+#viewport.dragging{cursor:grabbing}
+#sketch,#lines,#tiles,#labels,#markers,.north,#layerStatus{pointer-events:none}
+#geography{stroke-linecap:round;stroke-linejoin:round}
+.zones{fill:#26383e;stroke:#40545a;stroke-width:9}
+.structures{fill:#354349;stroke:#718286;stroke-width:6}
+.river{fill:none;stroke:#1e4355;stroke-width:136}
+#network{fill:none;stroke:#405058;stroke-width:23}
+#tiles img{display:block;position:absolute;filter:saturate(.82) brightness(.86)}
+#lines{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.trail .edge{stroke:#110e09e6;stroke-width:9}
+.trail .trace{stroke:var(--path);stroke-width:5}
+.trail.dim{opacity:.68}
+.trail.dim .trace{stroke:#d3d9dd;stroke-width:3.5}
+.trail.dim .edge{stroke-width:6.5}
+.trail.cable .trace,.trail.cable .edge{stroke-dasharray:10 10}
+.direction{stroke:#fff;stroke-width:2.7;filter:drop-shadow(0 1px 2px #341603)}
+.leader,.anchor{stroke:#f2fffa;stroke-width:1.6}
+.anchor{fill:#20282e}
+.waypoint,.mark-label,.area-name{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
+.waypoint{pointer-events:auto;width:27px;height:27px;border-radius:50%;background:#151a20;border:2px solid var(--path);box-shadow:0 0 0 1.5px #101315,0 2px 7px #0009;font:700 18px/1 var(--number);color:#fff}
+.waypoint.start-pin,.waypoint.door-pin{width:32px;height:32px;border:2px solid #131b1c;color:#10191a;box-shadow:0 0 0 1px #fffd,0 2px 9px #0008}
+.waypoint.start-pin{border-radius:8px;background:var(--start)}
+.waypoint.door-pin,.waypoint.leg-pin[aria-current=true]{background:var(--path);color:#15191c}
+.waypoint[aria-current=true]{outline:1px solid #fff9;outline-offset:4px}
+.waypoint:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.waypoint.door-pin .ic{width:19px;height:19px;stroke-width:2.3}
+.mark-label{color:#f0f3f8;font-size:12px;line-height:22px;padding:0 6px;font-weight:600;letter-spacing:.02em;background:#10171eef;border-radius:4px;box-shadow:0 1px 4px #0005}
+.mark-label.door-pin{color:var(--path)}
+.mark-label.start-pin{color:var(--start)}
+.area-name{font-size:13px;font-weight:600;letter-spacing:.08em;color:#f1f6fa;text-shadow:0 1px 3px #000,0 0 3px #000,0 0 6px #000}
+#views,.map-tools,#layerStatus{position:absolute;display:flex;gap:3px;background:#10151bef;padding:4px;border:1px solid #c4dbed33;border-radius:7px;box-shadow:0 2px 10px #0004}
+#views{left:13px;top:13px}
+#views button{font-size:13px;color:#d6dee7;border-radius:4px;min-height:30px;padding:0 12px}
+#views button[aria-pressed=true]{background:#3c4853;color:#fff;font-weight:600}
+.map-tools{flex-direction:column;gap:0;top:50%;transform:translateY(-50%);right:12px;padding:1px 3px}
+.map-tools button{width:32px;height:35px}
+.map-tools button+button{border-top:1px solid #ffffff20}
+#toggleTiles[aria-pressed=true]{color:#95ebbe}
+@container (width < 480px){
+  .overview .map-tools{top:auto;bottom:8px;right:8px;transform:none;flex-direction:row;padding:1px}
+  .overview .map-tools button+button{border-top:none;border-left:1px solid #ffffff20}
+  .overview .waypoint.start-pin{width:28px;height:28px;font-size:16px;border-radius:6px}
+}
+.north{position:absolute;top:12px;right:21px;display:grid;justify-items:center;color:#fff;fill:currentColor;filter:drop-shadow(0 1px 3px #070a0b);font:700 16px/1.2 var(--number)}
+.north svg{width:18px;height:18px}
+#layerStatus{bottom:10px;left:12px;font-size:11px;padding:3px 7px;border-radius:4px;background:#10151bd9;color:#d7e0eb}
+#mapKey{gap:19px;padding:13px 17px;min-height:46px}
+#mapKey span{font-size:12px;color:#c8d2dc;gap:6px;white-space:nowrap}
+#mapKey .map-hint{margin-left:auto;color:#a6b4c3}
+#mapKey .ic{width:15px;height:15px;color:var(--path)}
+.origin-key::before,.line-key::before,.cable-key::before{content:"";width:19px;border-top:3px solid var(--path)}
+.origin-key::before{width:10px;height:10px;border-radius:2px;background:var(--start);border:0}
+.cable-key::before{border-top-style:dashed}
+#stepNav{display:flex;align-items:center;gap:12px;padding:13px 14px}
+#stepNav button{background:#23292f;border:1px solid #3b444e;min-width:34px;height:40px;border-radius:6px}
+#prevStep svg{transform:rotate(180deg)}
+#segment{flex:1;display:grid;gap:3px;color:var(--light);font-size:13px;line-height:1.7}
+#segment strong{color:var(--path);font-size:14px}
+.plan-choice{grid-area:choice}
+#plans{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#plans button{--choice:var(--primary);display:grid;justify-content:stretch;justify-items:start;grid-template-columns:1fr auto;gap:4px 0;padding:11px 14px 12px;border-radius:7px;border:1px solid #383e47;background:var(--panel);color:#b8c4d2}
+#plans button+button{--choice:var(--alternate)}
+#plans span,#plans small{font-size:12px}
+#plans strong{font-size:16px;grid-column:1/-1;color:#e1e6ef}
+#plans svg{grid-area:1/2;opacity:0;width:16px;height:16px;stroke-width:2.5}
+#plans button[aria-pressed=true]{background:#30221d;border-color:#db753e;color:var(--choice)}
+#plans button+button[aria-pressed=true]{background:#142e33;border-color:#439faa}
+#plans button[aria-pressed=true] svg{opacity:1}
+#plans button[aria-pressed=true] strong{color:var(--choice)}
+#advice{margin:11px 3px 0;font-size:14px;line-height:1.7;color:#cbd3dd}
+.instructions{grid-area:steps;overflow:hidden}
+.steps-head{padding:8px 16px;min-height:48px;border-bottom:1px solid var(--rule);gap:10px}
+.steps-head h2{font-size:16px}
+#stepCount{font-size:12px;color:#a9b5c4}
+#startSteps{margin-left:auto;color:var(--path);font-size:12px;min-height:31px;gap:3px}
+#startSteps .ic{width:14px;height:14px}
+#directions{padding:3px 0;list-style:none}
+#directions button{position:relative;width:100%;padding:13px 16px;display:grid;align-items:start;gap:4px 11px;grid-template-columns:25px 1fr;white-space:normal;text-align:left}
+#directions li:not(:last-child) button::after{content:"";position:absolute;top:42px;bottom:-9px;left:28px;border-left:1px dashed #555d67}
+#directions button[aria-pressed=true]{background:#ffffff08;box-shadow:inset 3px 0 var(--path)}
+#directions button:focus-visible{outline-offset:-3px}
+.leg-number{position:relative;grid-row:1/3;font:700 17px/23px var(--number);border:1px solid #535e68;border-radius:50%;text-align:center;color:#e2e9f0}
+#directions button[aria-pressed=true] .leg-number,#directions li:last-child .leg-number{background:var(--path);color:#161a1b;border-color:var(--path)}
+.leg-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;line-height:25px}
+.leg-title small{font:12px var(--mono);color:#b3bdca;padding:2px 5px;border-radius:3px;background:#272d35}
+.leg-title .ic{margin-left:auto;color:#929eae;width:16px;height:16px}
+#directions li:last-child .leg-title .ic{color:var(--path)}
+.leg-note{color:#bcc7d3;font-size:13px;line-height:1.75}
+.route-note{gap:12px;justify-content:space-between;margin:17px 1px 0;font-size:12px}
+#references{gap:3px;min-height:30px;color:#d4dce4}
+.routes footer{margin-top:25px}
+.routes .foot-inner a{white-space:nowrap}
+@media(hover:hover){
+  #pickStart:hover,#lootJump:hover,#references:hover{color:#fff}
+  #spawnList button:hover,#plans button:hover{border-color:#86939f;background-color:#262d34}
+  .waypoint:hover{outline:3px solid #fff;outline-offset:1px;z-index:1}
+  #directions button:hover,.map-tools button:hover,#stepNav button:not(:disabled):hover,#views button:hover{background:#ffffff10}
+}
+@media(max-width:1100px){
+  .route-board{grid-template-columns:minmax(0,1.64fr) minmax(337px,1fr);gap:14px}
+  #spawnList{gap:4px}
+  #spawnList button{font-size:12px}
+  .map-title h2{font-size:15px;gap:7px}
+  #mapKey{gap:12px}
+}
+@media(max-width:920px){
+  .route-board{grid-template-columns:minmax(0,1fr);grid-template-areas:"choice" "map" "steps";grid-template-rows:auto auto auto;gap:12px}
+  .route-chart{position:relative;top:auto}
+  #spawnList{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:12px}
+  #spawnList button{flex-direction:row;min-height:43px;gap:6px}
+  #spawnList b{font-size:19px}
+  #scene{height:clamp(350px,50vw,440px)}
+  #plans button{grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+  #plans strong,#plans svg{grid-area:auto}
+  #plans strong{font-size:15px}
+  #advice{font-size:13px;margin-top:8px}
+  .route-note{align-items:start}
+}
+@media(max-width:660px){
+  .route-heading{padding:17px 0 12px;gap:6px}
+  .route-title{gap:9px}
+  .route-title h1{font-size:21px;letter-spacing:0}
+  .route-title .stripes{width:12px;height:16px}
+  .route-actions{grid-area:1/2;gap:6px}
+  .route-actions button{height:33px;padding:0 10px;font-size:12px;min-width:0}
+  .route-actions .secondary{padding:0;width:34px}
+  .route-actions .secondary span{display:none}
+  .route-heading p{grid-column:1/-1;font-size:12px}
+  #plans button{grid-template-columns:1fr auto;gap:2px;padding:7px 11px}
+  #plans svg{grid-area:1/2}
+  #plans strong{grid-column:1/-1;font-size:14px}
+  #spawnList button{flex-direction:column;gap:2px;min-height:52px}
+  #spawnList b{font-size:18px}
+  .map-title{padding:8px 12px;min-height:46px}
+  #scene{height:clamp(325px,45svh,390px)}
+  #mapKey{padding:10px 12px;min-height:41px}
+  #views{top:9px;left:9px;gap:1px;padding:3px}
+  #views button{padding:0 9px;min-height:28px;font-size:12px}
+  .north{right:18px;top:9px}
+  .map-tools{right:8px}
+  #stepNav{padding:10px;gap:8px}
+  #segment{font-size:12px;line-height:1.6}
+  #segment strong{font-size:13px}
+  .route-note{display:block}
+  .routes .foot-inner{flex-wrap:wrap;gap:6px}
+}
+@media(max-width:490px){
+  .route-heading{grid-template-columns:1fr auto}
+  .route-title{display:block}
+  .route-title .stripes{display:none}
+  .route-title h1{font-size:20px}
+  .route-tag{display:block;background:none;padding:0;border:0;color:#a7b6c1;margin-top:2px}
+  .route-heading p{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  #pickStart{margin:0;min-height:24px}
+  #spawnList{gap:4px}
+  #spawnList button{font-size:11.5px;letter-spacing:-.3px}
+  #advice{line-height:1.6}
+  .map-title{gap:5px;padding:7px 10px}
+  .map-title h2{gap:5px;font-size:14px}
+  .map-title b{font-size:17px;padding:0 5px}
+  #lootJump{font-size:12px}
+  #lootJump .ic{display:none}
+  #mapKey{gap:10px}
+  #mapKey span{font-size:11.5px;gap:4px}
+  #mapKey:has(#cableKey:not([hidden])) .map-hint{display:none}
+}
+@media(max-width:377px){
+  #plans svg{display:none}
+  #plans button[aria-pressed=true] strong::before{content:"✓ ";font-size:12px}
+  #plans button{padding-inline:7px}
+}
+@media(max-width:365px){
+  #spawnList{gap:3px}
+  #spawnList button{font-size:11px;letter-spacing:-.6px}
+  .map-title h2{font-size:13px;gap:4px;flex-wrap:wrap}
+  .map-title h2 .ic{width:15px}
+  #mapKey .map-hint{display:none}
+  .route-actions .copy{font-size:12px;padding-inline:8px;gap:4px}
+  .steps-head{padding-inline:11px;gap:7px}
+  .steps-head h2{font-size:15px}
+}
+@media(max-height:650px) and (min-width:921px){.route-chart{position:relative;top:auto}#scene{height:350px}}

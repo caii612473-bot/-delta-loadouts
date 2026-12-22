@@ -27,14 +27,15 @@
       this.view = { x: 5000, y: 5000, scale: 0.1 };
       this.pending = 0;
       this.bind();
-      this.observer = new ResizeObserver(() => {
-        if (!this.map) return;
-        const factor = this.view.scale / this.minScale;
-        this.measure();
-        if (factor <= 1.02) this.fit();
-        else { this.view.scale = this.minScale * factor; this.schedule(); }
-      });
+      this.observer = new ResizeObserver(() => this.resize());
       this.observer.observe(this.viewport);
+    }
+    resize() {
+      if (!this.map) return;
+      const factor = this.view.scale / this.minScale;
+      this.measure();
+      if (factor <= 1.02) this.fit();
+      else { this.view.scale = this.minScale * factor; this.schedule(); }
     }
     measure() {
       this.w = this.viewport.clientWidth;
@@ -166,6 +167,9 @@
         this.useArt && loading ? '读取底图' : this.online ? '坐标网格' : '离线网格';
       get('scene').classList.toggle('has-map', !!ok);
     }
+    tilePath(z, i, j) {
+      return `${this.layer}/${z}_${i}_${j}.jpg`;
+    }
     drawTiles() {
       const large = 10000 * this.view.scale;
       const z = clamp(Math.ceil(Math.log2(large / 256)), 2, 4);
@@ -177,7 +181,7 @@
         const lastX = Math.min(columns - 1, Math.floor((this.w - x0) / edge));
         const lastY = Math.min(columns - 1, Math.floor((this.h - y0) / edge));
         for (let i = firstX; i <= lastX; i++) for (let j = firstY; j <= lastY; j++) {
-          const path = `${this.layer}/${z}_${i}_${j}.jpg`;
+          const path = this.tilePath(z, i, j);
           wanted.add(path);
           let img = this.tiles.get(path);
           if (!img) {
