@@ -20,7 +20,7 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
     const param=k=>new URLSearchParams(new URL(page.url()).hash.slice(1)).get(k);
     const choose=async k=>{
       await click('#choose');await click('[data-category="自动精校"]');
-      assert.equal(await $('#gunList [data-precision]').count(),17);
+      assert.equal(await $('#gunList [data-precision]').count(),67);
       await click('[data-weapon="'+k+'"]');await click('#confirmGun');
     };
     watch(page);
@@ -105,8 +105,37 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
     assert.match(await $('[data-slot="11"]').innerText(),/原厂 3\/7 倍镜/);
     await click('#choose');await $('#findGun').fill('SMG-45');await click('#confirmGun');
     assert.equal(await $('#optic option[value="不用"]').textContent(),'不用');
-    assert.ok(await $('#akPanel').isHidden());assert.ok(await $('#akAutoOption').isHidden());
+    assert.ok(await $('#akPanel').isVisible());assert.ok(await $('#akAutoOption').isVisible());
+    assert.ok(param('tune'));
+    await page.goto(base+'#gun=fuhegong&mode=build');
+    await page.waitForFunction(()=>document.getElementById('gunMeta').textContent.includes('箭'));
+    assert.ok(await $('#akPanel').isVisible());assert.ok(await $('#akAutoOption').isHidden());
     assert.equal(param('tune'),null);
+    assert.match(await $('#akAmmo').innerText(),/玻纤柳叶箭矢/);
+    await page.setViewportSize({width:320,height:880});
+    const issues=await page.evaluate(rows=>{
+      const bad=[],C=window.SmartBuilder,$=s=>document.querySelector(s);
+      for(const {k,set,tune} of rows){
+        const args=new URLSearchParams({gun:k,mode:'build',parts:C.signature(set),tune:JSON.stringify(tune)});
+        history.replaceState(null,'','#'+args);
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+        if($('#gunName').textContent!==window.DELTA_CATALOG.guns[k].name||$('#akPanel').hidden||
+          $('#akAutoOption').hidden!==!window.Precision.canTune(k))bad.push(k+' panel');
+        const ammo=$('#akAmmo');
+        ammo.selectedIndex=ammo.options.length-1;
+        ammo.dispatchEvent(new Event('change',{bubbles:true}));
+        [...document.querySelectorAll('[data-band]')].at(-1)?.click();
+        for(let i=0;i<5;i++){
+          $('[data-ak-tab="'+i+'"]').click();
+          const panel=$('#akPanel');
+          if(/undefined|NaN|Infinity/.test(panel.innerText)||panel.scrollWidth>panel.clientWidth+1)bad.push(k+' tab '+i);
+        }
+        $('#akJump').click();
+        if(document.documentElement.scrollWidth>innerWidth)bad.push(k+' sliders');
+      }
+      return bad;
+    },require('./precision-more.json'));
+    assert.deepEqual(issues,[]);
     if(!url){
       const offline=await browser.newContext({offline:true,viewport:{width:360,height:850},isMobile:true,hasTouch:true});
       const p=await offline.newPage();watch(p);
@@ -120,7 +149,7 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
       await offline.close();
     }
     assert.deepEqual(errors,[]);
-    console.log('十六款扩展武器、换枪筛选、自动精校、撤销、弹药和距离、收藏、分享、限制与窄屏检查通过。');
+    console.log('67 款扩展武器、换枪筛选、自动精校、撤销、弹药和距离、收藏、分享、限制与窄屏检查通过。');
   }finally{
     await browser.close();
     server?.server.close();

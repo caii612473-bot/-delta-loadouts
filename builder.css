@@ -397,7 +397,9 @@
 .ak-caption{justify-content:space-between;font-size:12px;margin:10px 0 7px}
 .ak-caption span{color:var(--faint);font-size:11px}
 .ak-bands{display:grid;grid-template-columns:repeat(var(--bands,3),minmax(0,1fr));gap:6px}
-.ak-bands[style*="--bands:4"] b{font-size:14px}
+.ak-bands[style*="--bands:4"] b,.ak-bands[style*="--bands:5"] b{font-size:14px}
+.ak-bands[style*="--bands:5"] button{padding-inline:1px}
+.ak-body>.hint:only-child{grid-column:1/-1;padding:20px 0}
 #akBare{border:1px solid var(--stroke);border-radius:5px;padding:4px 10px;color:#dce2ea}
 .gun[data-precision]::after{content:"精校";position:absolute;top:6px;right:6px;padding:2px 5px;border-radius:4px;color:#ffad7e;background:#36271f;font-size:10px}
 .gun[data-precision]{position:relative}
@@ -504,4 +506,61 @@
   .ak-review button{font-size:11px}
   .ak-review [data-optimize]{padding-inline:5px}
   .ak-review strong{font-size:12px}
+}
+
+/* Paired comparison, with the same cost options for both builds. */
+#cmpBar,.cmp-filter,.cmp-footer,#cmpOpen,.cmp-filter label{display:flex;align-items:center;gap:8px}
+#cmpBar{margin:0 20px;padding:9px 0 12px;border-top:1px solid var(--stroke);font-size:13px}
+#cmpStatus{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--faint)}
+#cmpBar button,#cmpSwap{height:32px;padding:0 11px;background:#232932;border:1px solid #39414d;color:#dee5ee;border-radius:5px;flex-shrink:0}
+#cmpBar #cmpPin{margin-left:auto}
+#cmpBar #cmpClear{border:0;padding:0 6px;background:none;color:var(--faint);font-size:20px}
+#cmpBar #cmpOpen{color:#ffb27e;border-color:#694831;background:#322720}
+#cmpOpen .ic{width:15px;height:15px}
+#cmpBar button:hover:not(:disabled),#cmpSwap:hover{border-color:var(--accent);color:var(--accent)}
+#pop[data-type=compare]{width:min(780px,calc(100% - 20px))}
+.cmp-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.cmp-select{display:block;position:relative;min-width:0;background:radial-gradient(ellipse,#333b45,#181c22);border:1px solid var(--stroke);border-radius:7px;overflow:hidden}
+.cmp-select b{position:absolute;top:6px;left:8px;font:700 17px var(--number);color:#ffae78}
+.cmp-select:last-child b{color:#83c8ff}
+.cmp-select img{width:100%;height:84px;display:block;object-fit:contain;padding:0 15px}
+.cmp-select select{display:block;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;height:36px;font-size:13px;padding:0 6px;background:#262d36;color:#f2f5f8;border:0;border-top:1px solid var(--stroke)}
+#cmpSwap{display:grid;place-items:center;padding:0;width:34px}
+#cmpSwap svg{height:17px;width:17px}
+.cmp-filter{justify-content:space-between;flex-wrap:wrap;padding-top:14px;font-size:13px}
+.cmp-filter label{cursor:pointer;color:#e3eaf3}
+.cmp-filter input{accent-color:var(--accent)}
+#cmpNote{margin:7px 0 12px;font-size:12px;line-height:1.55;color:var(--faint)}
+.cmp-view table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px}
+.cmp-view th,.cmp-view td{padding:8px 6px;border-bottom:1px solid var(--stroke);text-align:right;overflow-wrap:anywhere}
+.cmp-view th{font-weight:500;color:#ced7e1}
+.cmp-view th:first-child{text-align:left;width:34%}
+.cmp-view th:nth-child(2){color:#ffae78}
+.cmp-view th:nth-child(3){color:#83c8ff}
+.cmp-view thead{background:#242a32}
+.cmp-view .cmp-group th{font-size:12px;color:#abbacd;background:#1e242b}
+.cmp-view small{display:inline-block;margin-left:5px;color:var(--faint);font-size:11px}
+#cmpNumbers td{font:700 16px/1.3 var(--number);font-variant-numeric:tabular-nums}
+#cmpParts table{margin-top:15px}
+#cmpParts th:first-child{width:24%}
+#cmpParts th,#cmpParts td{text-align:left}
+#cmpParts small{display:block;margin:3px 0 0}
+.cmp-footer{position:sticky;bottom:0;justify-content:flex-end;padding:12px 0 5px;background:#191d22}
+@media(max-width:620px){
+  #cmpBar{gap:5px;margin:0 11px;font-size:12px}
+  #cmpBar button{padding:0 8px}
+  .cmp-pair{gap:5px}
+  .cmp-select img{height:61px;padding:0 5px}
+  .cmp-select select{padding:0 1px;font-size:12px}
+  .cmp-select b{top:1px;left:4px;font-size:13px}
+  #cmpSwap{width:28px}
+  .cmp-view th,.cmp-view td{padding:7px 2px;font-size:12px}
+  .cmp-view small{display:block;margin:0}
+  .cmp-filter{font-size:12px}
+  #cmpNumbers td{font-size:14px}
+  #cmpNumbers th:first-child{width:30%}
+}
+@media(max-width:360px){
+  #cmpNumbers td{font-size:12px}
+  #cmpOpen svg{display:none}
 }

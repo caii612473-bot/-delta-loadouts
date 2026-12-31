@@ -126,9 +126,10 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
     await click('#akAuto');assert.ok(await val(20)>=820);
     await click('#reset');
     await click('#choose');await $('#findGun').fill('SMG-45');await click('#confirmGun');
-    assert.ok(await $('#akPanel').isHidden());assert.ok(await $('#akLimits').isHidden());
-    assert.ok(await $('#akAutoOption').isHidden());
-    assert.ok(!page.url().includes('tune='));
+    assert.ok(await $('#akPanel').isVisible());assert.ok(await $('#akLimits').isVisible());
+    assert.ok(await $('#akAutoOption').isVisible());
+    assert.equal(await $('[data-limit]').count(),0);
+    assert.ok(param('tune'));
     const file=path.join(root,'dist','烽火改枪-离线版.html');
     if(!url&&fs.existsSync(file)){
       const offline=await browser.newContext({offline:true,viewport:{width:390,height:844},isMobile:true,hasTouch:true});

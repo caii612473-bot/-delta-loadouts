@@ -462,16 +462,17 @@ const {PRECISION_DATA:precision,Precision:panels}=builderEnv.window;
 checkDate(precision.date);
 assert.ok(!read('data/precision.js').toLowerCase().includes('</script'));
 const withPanels=panels.rules(builder);
+assert.ok(Object.keys(builder.guns).every(panels.has));
 for(const [key,g] of Object.entries(precision.guns)){
   const kit=optimizer.compile(withPanels,key),{model}=panels.forGun(key,kit);
   assert.equal(g.base.length,akm.metrics.length);
-  assert.ok(g.base.every(n=>Number.isFinite(n)&&n>0));
+  assert.ok(g.base.every((n,i)=>Number.isFinite(n)&&(n>0||g.noRecoil&&i<5&&n===0)));
   assert.deepEqual(model.analyze({},g.stats).v,g.base);
   const ids=new Set([...kit.w.slots,...kit.w.adds].flatMap(row=>row.at(-1)));
   assert.deepEqual(new Set(Object.keys(g.sampled)),ids,'请同步更新配件数据 '+key);
   for(const row of [g,...Object.values(g.variants)]){
     assert.equal(row.ammo.length,g.labels.length);
-    for(const ammo of row.ammo)assert.equal(ammo.length,g.bands.length||1);
+    for(const ammo of row.ammo)assert.equal(ammo.length,row.bands.length||1);
   }
 }
 checkDate(builder.date);

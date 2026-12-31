@@ -38,6 +38,7 @@
     say,onSearch:()=>compute(),getWeights:()=>weights,
     onChange:()=>{
       drawSave();
+      compare.update();
       if(!current)return;
       updateAddress();
       const card=$('choices').querySelector('[aria-pressed=true] .ak-result');
@@ -51,6 +52,18 @@
     }
   });
   const tuneKey=()=>detailed&&mode==='build'?ak.encode():'';
+  const compare=window.BuildCompare.init({
+    data,cat,ids,escape,price,gunURL,read,write,say,popup,options:readOptions,
+    snapshots(){
+      const snapshot=row=>mode==='code'?row&&{key,code:row.id}:
+        {key,parts:C.signature(row===current?set:row.set),tune:row===current?tuneKey():row.tune||''};
+      return {
+        current:snapshot(current),
+        candidates:solutions.filter(row=>row!==current).map(row=>({...snapshot(row),label:row.label})),
+        saved:[...library,...favorites.map(code=>({code}))]
+      };
+    }
+  });
   const tab=(label,k,selected)=>`<button type="button" data-preset="${k}" aria-pressed="${selected}">${label}</button>`;
   function say(text) {
     clearTimeout(timer);
@@ -201,8 +214,9 @@
     $('subline').textContent=empty?'':code?'收录于 '+r.ref.date:'整套 '+price(displayed.price)+' · 战备 '+price(displayed.gear);
     $('akOpen').hidden=!detailed||!code;
     if(detailed&&code)$('akOpen').innerHTML=key==='akm'?'试用 AKM 压枪十件套 <span>查看属性与精校 →</span>':
-      `${escape(cat.guns[key].short)} 支持自动精校 <span>生成配装 →</span>`;
+      `${escape(cat.guns[key].short)} ${window.Precision.canTune(key)?'支持自动精校':'查看详细属性'} <span>生成配装 →</span>`;
     ak.render(!code&&detailed,set,displayed?.stats);
+    compare.update();
     drawStats(empty?kit.w.base:displayed.stats,empty);
     $('copy').innerHTML=icon('copy')+(code?'复制改枪码':'复制配件清单');
     for (const btn of ['saveSet','share','copy'])$(btn).disabled=!r;
@@ -251,7 +265,7 @@
     $('tuning').hidden=!tuning;
     ak.showTuning(tuning&&detailed);
     $('partHint').textContent=tuning?'按所选偏好给出调整方向，数值由你在游戏中试调后记录。笔记仅保存在本机。':'点击槽位更换或禁用配件。锁定后重新配装会保留该配件及其前置部件。';
-    if(tuning&&detailed)$('partHint').textContent='可直接微调滑块，或按当前偏好重新精校。收藏和分享保留精校值，文字笔记仅存本机。';
+    if(tuning&&window.Precision.canTune(key))$('partHint').textContent='可直接微调滑块，或按当前偏好重新精校。收藏和分享保留精校值，文字笔记仅存本机。';
     const active=kit.order.filter(k=>kit.slotsFor(set,k).length);
     $('slots').innerHTML=active.map(k=>{
       const p=kit.parts[set[k]],name=escape(kit.names.get(k));
@@ -375,16 +389,16 @@
   }
   function showGuns(scroll) {
     const types=['全部','自动精校','步枪','冲锋枪','射手步枪','狙击枪','轻机枪','霰弹枪','手枪','特殊'];
-    $('types').innerHTML=types.map(v=>`<button data-category="${v}" aria-pressed="${v===filterCat}">${v}${v==='自动精校'?' · '+index.filter(window.Precision.has).length:''}</button>`).join('');
+    $('types').innerHTML=types.map(v=>`<button data-category="${v}" aria-pressed="${v===filterCat}">${v}${v==='自动精校'?' · '+index.filter(window.Precision.canTune).length:''}</button>`).join('');
     const matches=index.filter(k=>{
       const g=cat.guns[k];
-      return (filterCat==='全部'||g.category===filterCat||filterCat==='自动精校'&&window.Precision.has(k))&&C.tidy([k,g.name,g.aliases,g.short].join(' ')).includes(C.tidy(searchText));
+      return (filterCat==='全部'||g.category===filterCat||filterCat==='自动精校'&&window.Precision.canTune(k))&&C.tidy([k,g.name,g.aliases,g.short].join(' ')).includes(C.tidy(searchText));
     });
     matches.sort((a,b)=>(b===key)-(a===key));
     if(!matches.includes(focusGun))focusGun=matches[0];
     $('gunList').innerHTML=matches.map(k=>{
       const g=cat.guns[k];
-      return `<button class="gun" data-weapon="${k}" ${window.Precision.has(k)?'data-precision':''} aria-pressed="${k===focusGun}"><img alt="" src="${gunURL(k)}"><span>${escape(g.short)}</span><b>${price(data.guns[k].price)}</b></button>`;
+      return `<button class="gun" data-weapon="${k}" ${window.Precision.canTune(k)?'data-precision':''} aria-pressed="${k===focusGun}"><img alt="" src="${gunURL(k)}"><span>${escape(g.short)}</span><b>${price(data.guns[k].price)}</b></button>`;
     }).join('')||'<p class="hint">没有匹配的武器。</p>';
     $('confirmGun').disabled=!focusGun;
     $('selectedName').textContent=matches.length+' 款'+(focusGun?' · '+cat.guns[focusGun].name:'');
@@ -469,7 +483,8 @@
       <h3>生成配装</h3><p>按可用槽位、前置配件和冲突规则搜索组合。每次保留多组高分、省钱、接近目标战备的候选，不能保证全局最优。属性为裸枪面板加配件变动，战备按武器与配件数值相加。自定义清单请手动装配，不能当作游戏导入码。</p>
       <h3>权重与取舍</h3><p>用五项面板相对裸枪的变化量评分，先按各项的数值范围换算，再按权重比例加总。高增益逐渐降权。普通模式略偏向低价，性价比模式增加价格影响。满改取消预算限制并侧重属性。瞄具按场景与倍数偏好加分，可手动更换并锁定。</p>
       <p>改枪码的面板按来源原值展示，可能出现负值或超过 100 的属性。每个「已有」标记最多抵扣一件，裸枪和已有配件仍计入整套参考价和战备。</p>
-      <h3>详细属性</h3><p>在「切换武器」中选「自动精校」，可查看支持的武器。数据来自 ${window.PRECISION_DATA.date} 的 <a href="https://moligod.com/gunsmith/" target="_blank" rel="noopener noreferrer">Moligod 网页面板</a>。标注「网页对照」的方案取自网页读数。其他组合依据各枪的裸枪数据、配件效果和属性曲线估算，配件叠加与精校可能有偏差。未在游戏客户端核验。图形只示意相对变化。</p>
+      <h3>方案对比</h3><p>点「固定当前」把方案记为 A，换枪、换配件或微调滑块，再点「方案对比」。也可直接从下拉框选择推荐、裸枪或收藏。差值按 B 减 A 计算。两套方案共用当前的裸枪计价和库存抵扣设置。固定方案保存在本机，比较不会改动正在编辑的配装。</p>
+      <h3>详细属性</h3><p>全部 ${index.length} 款武器可查看详细属性。「切换武器 → 自动精校」可筛选有可调属性的武器。数据来自 ${window.PRECISION_DATA.date} 的 <a href="https://moligod.com/gunsmith/" target="_blank" rel="noopener noreferrer">Moligod 网页面板</a>。标注「网页对照」的方案取自网页读数。其他组合依据各枪的裸枪数据、配件效果和属性曲线估算，配件叠加与精校可能有偏差。未在游戏客户端核验。图形只示意相对变化。</p>
       <h3>自动精校</h3><p>先按预算和配件规则筛选，再尝试多组滑块值。按精校后的估算值检查限制，在后坐、举镜、移动、稳定性和初速间按权重取舍。精校不改变五项综合分。没有可测收益时保留默认值，瞳距和倍率由你决定。搜索范围有限，结果可能有误差。</p>
       <p>重新生成会替换手动精校、收起脚架并关闭镭指。锁定只保留配件和前置部件。「只精校当前配装」保留配件、瞄具设置与设备开关。分享链接含滑块值和开关，不含笔记。</p>
       <h3>数据与隐私</h3><p>按 ${data.date} 整理的 <a href="${data.source}" target="_blank" rel="noopener noreferrer">云码库改枪模拟器</a> 公开资料计算。原码取自本站码库，方案面板来自 <a href="https://sjz.u79.cn/" target="_blank" rel="noopener noreferrer">三角洲行动数据库</a>。报价为各来源快照，实际价格、战备和兼容性请在游戏内核实。</p>

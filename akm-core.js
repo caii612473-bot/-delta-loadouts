@@ -175,13 +175,14 @@
     function gap(values,limits){
       // A zero pair represents unavailable full-auto readings, not zero recoil.
       if((d.singleOnly||!values[0])&&limits.some(({i})=>i<2))return Infinity;
+      if(d.noRecoil&&limits.some(({i})=>i<5))return Infinity;
       return limits.reduce((total,{i,sign,value})=>total+Math.max(0,sign*(values[i]-value))/d.base[i],0);
     }
     // Compare with the same parts at neutral settings. Normalize changes by
     // their useful range, with diminishing returns for very large changes.
     function gain(base,v,weights){
       const ratio=i=>(larger(i)?1:-1)*(v[i]-base[i])/Math.max(.1,base[i]);
-      const recoil=(d.singleOnly||base[0]===0)
+      const recoil=d.noRecoil?0:(d.singleOnly||base[0]===0)
         ? .47*ratio(2)+.35*ratio(3)+.18*ratio(4)
         :.36*ratio(0)+.27*ratio(1)+.11*ratio(2)+.08*ratio(3)+.18*ratio(4);
       const handling=.48*ratio(5)+.3*ratio(6)+.22*ratio(7);

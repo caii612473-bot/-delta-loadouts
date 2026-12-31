@@ -2,7 +2,7 @@
   'use strict';
   function init({onChange,onDemo,onSearch,onTune,say,getWeights}) {
     const A=scope.SolAKM;
-    let kit,d,model;
+    let kit,d,model,autoAvailable;
     const $=id=>document.getElementById(id);
     const panel=$('akPanel'),tuning=$('akTuning');
     const tabs=['基础属性','后坐力控制','操控速度','据枪稳定性','腰射精度'];
@@ -17,7 +17,7 @@
       return spec&&spec[0][0]!=='瞳距';
     });
     function updateHint(){
-      const enabled=$('akAuto').checked;
+      const enabled=autoAvailable&&$('akAuto').checked;
       $('akLimitHint').textContent=`按${enabled?'自动精校后':'默认精校下'}的估算值筛选，脚架收起、镭指关闭。可添加多个条件。`;
     }
     function tuneSummary(){
@@ -62,7 +62,9 @@
     };
     const rows=indices=>indices.map(i=>metric(i)).join('');
     function damage(){
-      const values=(reading.ammo||(reading.short?d.short:d.ammo))[ammo][band];
+      const hits=(reading.ammo||(reading.short?d.short:d.ammo))[ammo];
+      if(!hits[band])band=0;
+      const values=hits[band];
       const names=['头部','上胸','下胸','双臂','大腿','小腿'];
       const paths=[
         'M45 11Q60 -1 75 11L74 29L68 37H52L46 29Z',
@@ -94,6 +96,7 @@
       ${pts.map(([x,y],n)=>`<circle cx="${x}" cy="${y}" r="${n===shots-1?4:base?1.9:2.4}"/>`).join('')}</g>`;
     }
     function recoil() {
+      if(d.noRecoil)return '<p class="hint">暂无可核对的后坐力读数。自动精校和细分限制会跳过这些指标。</p>';
       return `<div class="ak-graph"><svg viewBox="0 0 250 180" role="img" aria-label="后坐变化示意图">
         <path d="M125 8V175 M5 163H245" stroke="#596575" stroke-dasharray="4 4"/>
         ${path(d.base,true)}${path(reading.v,false)}</svg>${legend}</div>
@@ -212,7 +215,8 @@
     function updateLive(){
       if(!$('akLive'))return;
       const v=reading.v;
-      $('akLive').textContent=`${vertical(v)}×　水平 ${v[reading.singleOnly?3:1]}×　举镜 ${v[5]} ms　呼吸 ${v[12]}°`;
+      const control=d.noRecoil?'':`${vertical(v)}×　水平 ${v[reading.singleOnly?3:1]}×　`;
+      $('akLive').textContent=control+`举镜 ${v[5]} ms　呼吸 ${v[12]}°`;
     }
     tuning.oninput=e=>{
       const el=e.target,k=el.dataset.dial,i=Number(el.dataset.index);
@@ -237,7 +241,7 @@
     const fields=$('akFields');
     function showLimits(){
       $('akCount').textContent=limits.length?'· '+limits.length+' 项':'';
-      fields.innerHTML=`<select id="akMetric" aria-label="限制属性">${A.metrics.map((_,i)=>d?.singleOnly&&i<2?'':`<option value="${i}">${metricName(i)} (${unit(i)})</option>`).join('')}</select>
+      fields.innerHTML=`<select id="akMetric" aria-label="限制属性">${A.metrics.map((_,i)=>(d?.noRecoil&&i<5||d?.singleOnly&&i<2)?'':`<option value="${i}">${metricName(i)} (${unit(i)})</option>`).join('')}</select>
         <div class="ak-add"><select id="akSign" aria-label="限制方向"><option value="1">≤</option><option value="-1">≥</option></select>
         <input id="akValue" aria-label="属性限值" inputmode="decimal" maxlength="10" placeholder="例如 0.5"><button type="button" id="akAdd">添加</button></div>`+
         limits.map(({i,sign,value},j)=>`<button type="button" data-limit="${j}" title="移除此限制">${metricName(i)} ${sign>0?'≤':'≥'} ${value} ${unit(i)}　×</button>`).join('');
@@ -262,6 +266,7 @@
     return {
       select(key,next){
         kit=next;
+        autoAvailable=scope.Precision.canTune(key);
         ({d,model}=scope.Precision.forGun(key,kit));
         panel.replaceChildren();tuning.replaceChildren();
         return !!model;
@@ -271,7 +276,7 @@
         if(!row.adjustable)return '';
         const v=live?reading.v:model.analyze(row.set,row.stats,model.decode(row.set,row.tune)).v;
         const label=live?'当前':row.tune?'精校后':'默认';
-        return `<div class="ak-result"><span>${label} · ${vertical(v)}×</span><span>举镜 ${v[5]} ms</span></div>`;
+        return `<div class="ak-result"><span>${label}${d.noRecoil?'':' · '+vertical(v)+'×'}</span><span>举镜 ${v[5]} ms</span></div>`;
       },
       reset(){tab=ammo=band=moving=single=0;shots=30;set={};state={};limits=[];automatic=false;undo=null;showLimits();$('akLimits').open=false;},
       load(parts,text,auto=false){
@@ -279,7 +284,8 @@
         undo=auto&&text?{tune:'',automatic:false}:null;
       },
       render(active,parts,scores){
-        panel.hidden=$('akLimits').hidden=$('akAutoOption').hidden=!active;
+        panel.hidden=$('akLimits').hidden=!active;
+        $('akAutoOption').hidden=!active||!autoAvailable;
         document.body.classList.toggle('ak-active',active);
         if(!active){tuning.hidden=true;return;}
         updateHint();
@@ -289,7 +295,7 @@
       updateHint,
       configure(opts){
         if(limits.length)opts.assess=row=>model.gap(model.analyze(row.set,row.stats).v,limits);
-        if($('akAuto').checked)opts.refine=row=>model.optimize(row.set,row.stats,{weights:opts.weights,limits});
+        if(autoAvailable&&$('akAuto').checked)opts.refine=row=>model.optimize(row.set,row.stats,{weights:opts.weights,limits});
       }
     };
   }

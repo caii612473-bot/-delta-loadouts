@@ -3,6 +3,15 @@
   'use strict';
   const A=scope.SolAKM,src=scope.PRECISION_DATA,ak=scope.AKM_DATA;
   const has=k=>k==='akm'||Object.hasOwn(src.guns,k);
+  const profiles=ak.profiles.concat(src.profiles),tunes={...ak.tunes,...src.tunes};
+  const tunable=new Set(['akm']);
+  for(const [key,g] of Object.entries(src.guns)){
+    if(Object.keys(g.sampled).some(id=>{
+      const spec=profiles[tunes[id]];
+      return spec&&spec[0][0]!=='瞳距';
+    }))tunable.add(key);
+  }
+  const canTune=key=>tunable.has(key);
   // M4A1 readings with several attachments. Preserve the measured bend in
   // the high-handling range instead of drawing a straight line across it.
   const handlingSamples=[
@@ -42,6 +51,16 @@
       exclude('13020000518','17',panels);
     }
     if(k==='kc17')exclude('13020000554','2>6',['']);
+    if(k==='aug')exclude('13020000365','20',panels);
+    if(k==='p90')exclude('13020000473','2>19',['']);
+    if(k==='uzi'){
+      for(const slot of ['4>8','4>19','4>20'])blocks.push(['4','13050000280',slot,'']);
+    }
+    if(k==='mdr'){
+      exclude('13020000615','8',['']);
+      exclude('13020000615','17',['']);
+      for(const slot of ['34','35'])exclude('13020000615',slot,['']);
+    }
     if(k==='kc17'||k==='mk47')exclude(k==='kc17'?'13020000553':'13020000560','8',
       [...longGrips,'13140000024','13140000030','13140000028']);
     if(k==='scar-h')exclude('13020000392','8',longGrips);
@@ -76,18 +95,21 @@
     const data=A.rules(input);
     for(const [k,row] of Object.entries(src.guns)){
       const gun=data.guns[k];
-      data.guns[k]={...gun,...slotsFor(k,gun),base:row.stats,caliber:row.caliber,mods:{...gun.mods,...row.changes}};
+      data.guns[k]={...gun,...slotsFor(k,gun),scoreOnly:!row.bands.length,base:row.stats,caliber:row.caliber,mods:{...gun.mods,...row.changes}};
     }
     return data;
   }
-  function previewFor(d,kit){
+  function previewFor(d,kit,key){
     // ADS time depends on handling score. The other curves describe changes
     // relative to each weapon's own unmodified handling, stability and spread.
     const zero=[0,0,0,0,0],stock=kit.parts[kit.w.factoryOptic]?.mods||zero;
     const mainOptics=new Set(kit.slotsFor({},'11'));
     // Score changes on a replacement optic are relative to the empty slot.
     // The starting detail panel includes the factory optic's own modifiers.
-    const anchor=[0,54+stock[1],55+stock[2],53,0],handling=d.stats[1]+stock[1];
+    // On SV-98 and R93 the stock and barrel ADS times follow the curve
+    // five points below the displayed score. Keep that score for ranking.
+    const adsOffset=key==='sv-98'||key==='r93'?-5:stock[1];
+    const anchor=[0,54+stock[1],55+stock[2],53,0],handling=d.stats[1]+adsOffset;
     const ref=A.interpolate([],anchor,curves),ads=adsTime(handling);
     const curveIndices=[6,12,13,14,15,17,18,19];
     function project(offset){
@@ -121,7 +143,7 @@
         }
       }
       const prev=project(before),solo=project(after);
-      residuals[id]=ratios.map((ratio,i)=>ratio*prev[i]/solo[i]);
+      residuals[id]=ratios.map((ratio,i)=>solo[i]?ratio*prev[i]/solo[i]:1);
       movement[id]=prev[7]*ratios[7]-solo[7];
       residuals[id][7]=1;
     }
@@ -143,7 +165,7 @@
       if(set[11])offset[2]-=stock[2];
       for(const id of ids)offset[1]+=offsets[id]||0;
       const v=project(offset),variant=ids.map(id=>d.variants[id]).find(Boolean)||d;
-      const thresholds=d.bands.map(row=>row[0]);
+      const thresholds=variant.bands.map(row=>row[0]);
       let rpm=d.rpm,walk=d.walk,sprint=d.sprint;
       const positiveControl=ids.reduce((sum,id)=>sum+Math.max(0,kit.parts[id].mods[0]),0);
       const positiveSway=ids.reduce((sum,id)=>sum+(residuals[id]?.[4]<1?Math.max(0,kit.parts[id].mods[0]):0),0);
@@ -164,7 +186,10 @@
         const extra=d.extra[id];
         if(extra){
           rpm+=extra[0];walk+=extra[1];sprint+=extra[2];v[20]+=extra[3];
-          for(let i=1;i<thresholds.length;i++)thresholds[i]+=extra[3+i];
+          // A variant's damage table already includes its own range change.
+          if(d.variants[id]!==variant){
+            for(let i=1;i<thresholds.length;i++)thresholds[i]+=extra[3+i]||0;
+          }
         }
       }
       if(state.pod){for(let i=0;i<5;i++)v[i]*=.5;v[12]*=.2;}
@@ -172,16 +197,16 @@
       v[21]=thresholds[1]??stats[4];
       const reference=!state.laser&&!state.pod&&(!ids.length||
         ids.length===1&&!!d.sampled[ids[0]]&&!d.parents[ids[0]]);
-      return {v,reference,sample:-1,rpm,singleOnly:d.singleOnly||v[0]===0,walk:+walk.toFixed(3),sprint:+sprint.toFixed(3),
+      return {v,reference,sample:-1,rpm,noRecoil:d.noRecoil,singleOnly:d.singleOnly||v[0]===0,walk:+walk.toFixed(3),sprint:+sprint.toFixed(3),
         thresholds:thresholds.map(n=>+n.toFixed(2)),ammo:variant.ammo,bands:variant.bands,damage:variant.damage};
     };
   }
   function forGun(key,kit){
     if(key==='akm')return {d:ak,model:A.create(ak,kit)};
     if(!has(key))return {};
-    const d={...src.guns[key],singleOnly:kit.w.mode==='栓动',profiles:ak.profiles.concat(src.profiles),tunes:{...ak.tunes,...src.tunes},
+    const d={...src.guns[key],singleOnly:!kit.w.mode.includes('全自动'),profiles,tunes,
       examples:[{name:'裸枪',set:{}}]};
-    return {d,model:A.create(d,kit,previewFor(d,kit))};
+    return {d,model:A.create(d,kit,previewFor(d,kit,key))};
   }
-  scope.Precision={has,rules,forGun};
+  scope.Precision={has,canTune,rules,forGun};
 })(window);
