@@ -99,7 +99,7 @@ function build(pages, extra = gaps, additional = []) {
   items.forEach(i => { i.icon = icons.indexOf(i.icon); });
   const list = [...rows.values()].sort((a,b) => byId(a.out,b.out));
   pricesAt.sort();
-  return { source, supplement:extra.source, checked:extra.checked, from:pricesAt[0], to:pricesAt.at(-1),
+  return { source, checked:extra.checked, from:pricesAt[0], to:pricesAt.at(-1),
     icons, items:Object.fromEntries([...items].sort((a,b)=>byId(a[0],b[0]))), recipes:list };
 }
 

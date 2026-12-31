@@ -19,24 +19,13 @@
 默认选用 AKM、零号大坝行政楼和 30 万哈夫币预算。按 `/` 切换武器。选择地图或改装偏好，或分别调整后坐、操控、稳定、腰射、射程的权重。方案卡最多显示三种选择，点击可对比相对裸枪的变化。
 
 - **匹配改枪码**按收录时的整套价格筛选 1,094 条原码。其中 735 条按完整码匹配了[三角洲行动数据库](https://sjz.u79.cn/weapon/akm/)的面板，按属性相对裸枪的变化和预算排序。其余按价格列在后面。点「查看全部」可以浏览预算内的所有原码，点「查改枪码」可粘贴完整码或尾码反查。
-- **生成配装**使用[云码库改枪模拟器](https://www.yunmaku.com/gunsmith)的公开资料，覆盖 68 款武器和 578 件有参考价、战备值的配件。按槽位、前置条件和冲突筛选，每一步保留部分高分、低价或接近战备要求的组合，结果不保证全局最优。可以手动选装、锁定或禁用配件。「扣除已有配件」对每种已标记的配件最多抵扣一件。可复制清单手动装配，也可通过电脑浏览器助手带入模拟器。
+- **生成配装**使用[云码库改枪模拟器](https://www.yunmaku.com/gunsmith)的公开资料，覆盖 68 款武器和 578 件有参考价、战备值的配件。按槽位、前置条件和冲突筛选，每一步保留部分高分、低价或接近战备要求的组合，结果不保证全局最优。可以手动选装、锁定或禁用配件。「扣除已有配件」对每种已标记的配件最多抵扣一件。配件和精校在浏览器内计算，可复制清单手动装配。自定义方案和站内链接不能直接导入游戏。需要完整游戏码时请选择「匹配改枪码」。
 - **方案对比**可直接比较推荐方案、收藏和裸枪。点「固定当前」保存 A，换枪、装配或手调后点「方案对比」，查看 B 相对 A 的价格、战备、五项分数、细分属性和配件差异。可交换两边，或选择「同配件 · 默认精校」单独核对滑块效果。收录码只比较参考价和已有面板分数。
 - **自动精校**覆盖 67 款武器，包含 [SMG-45](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=smg-45&mode=build)、P90、M4A1 和 [M700](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=m700&mode=build)。在「切换武器 → 自动精校」中筛选支持的武器。[生成配装](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build)默认开启自动精校。点「配件精校」查看滑块值，点「只精校当前配装」保留配件和开关。可以撤销、微调或关闭自动精校。复合弓暂未找到能影响属性的精校项。
 - **详细属性**覆盖 68 款武器，包含基础属性、后坐力控制、操控速度、据枪稳定性和腰射精度。可切换弹药和衰减距离，比较精校前后的变化。M700 的原厂瞄准镜已计入裸枪，未提供分段伤害时仅显示射程分。SR9 缺少后坐细分读数，精校与比较会跳过这些指标。详见[扩展武器的数据与误差](tools/precision.md)。AKM 可以直接打开[压枪十件套](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=control)或[脚架与镭指](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=state)。详见[AKM 对照方法](tools/akm.md)。
 - 分享链接含原码编号或配件组合。支持精校的武器还会保存精校滑块和设备开关。收藏、已有、禁用和文字笔记保存在当前浏览器。笔记不参与计算。价格取自资料快照，属性与战备为估算，最终以游戏内预览为准。
 
 维护时运行 `node tools/prepare-builder.cjs <本地资料目录> YYYY-MM-DD` 更新[配装资料](data/builder.js)。目录中 `facts.txt` 是公开武器表的 `window.__GW_DATA__=` 赋值文本，`cards/<武器键>.html` 是码库中对应武器的数据库详情页。图标列表有变化时，另需 Playwright、Chromium 和 `art/<原图网址的 SHA-256 十六进制摘要>.png`。工具只读取本地资料，运行后请执行 `node tools/check.mjs` 和 `node tests/builder-core.cjs`。
-
-### 生成游戏改枪码
-
-1. 在电脑上[下载配装助手](https://caii612473-bot.github.io/-delta-loadouts/game-helper.zip)并解压。在 Chrome 的 `chrome://extensions` 或 Edge 的 `edge://extensions` 打开开发者模式，选择「加载已解压的扩展程序」，选中包含 `manifest.json` 的目录。安装后刷新改枪页。
-2. 选择「生成配装」，装好配件后点击「生成改枪码 → 打开 Moligod」。可直接用 [AKM 压枪十件套](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=control)试用。
-3. 在 [Moligod 改枪模拟器](https://moligod.com/gunsmith/) 登录，关闭公告，保存原有方案后点击左下角「确认带入」。这会替换模拟器当前配装。如果登录后面板消失，回到本站重新打开。
-4. 助手会核对武器、模式、已装配件、五项分数和指定的精校值。核对战术设备位置后，点击「核对并生成改枪码」。复制对方返回的完整码，尽快在游戏改枪台的「方案导入」使用。生成权限、有效期及结果以对方提示和游戏预览为准。
-
-本站没有直接签发游戏码的接口。[助手源码](tools/game-helper)只用两个页面的可见控件，传递武器、配件和精校滑块，不传笔记、预算、库存、设备开关或登录信息。核对失败会停止，已装配的部分不会自动撤销。手机或未安装助手时可复制手动清单，分享链接和清单均无法直接导入游戏。
-
-更新助手、配装数据或计算脚本后，运行 `python3 tools/build-helper.py` 重建下载包，再用 `python3 tools/build-helper.py --check` 检查。已安装的本地扩展需要更新解压目录并重新加载。
 
 ## 六图物资、出生点与限时活动
 
@@ -116,7 +105,7 @@
 
 ### 手动更新制造行情
 
-参考 [moligod 特勤处制造](https://moligod.com/crafting) 的分类和清单。[云码库制造页](https://www.yunmaku.com/crafting) 提供完整配方、用量、等级、耗时和行情快照，[公开物品详情](https://www.yunmaku.com/market-detail?id=37260500001&source=trade) 提供历史走势。页面显示的哈夫币价格随站点发布，实际买卖前请核对游戏内交易行。
+[云码库制造页](https://www.yunmaku.com/crafting) 提供完整配方、用量、等级、耗时和行情快照，[公开物品详情](https://www.yunmaku.com/market-detail?id=37260500001&source=trade) 提供历史走势。页面显示的哈夫币价格随站点发布，实际买卖前请核对游戏内交易行。
 
 按[浏览器测试说明](tests/README.md)准备 Playwright 和 Chromium。在仓库根目录执行以下命令，更新快照与历史走势可各自单独运行。
 
@@ -127,7 +116,7 @@ node tools/update-crafting-history.cjs --check
 node tools/check.mjs
 ```
 
-更新工具逐页核对公开数据，验证成本和利润后将快照写入 [data/crafting.js](data/crafting.js)。图标清单变化时会重建缩略图。缺价项单独维护在 [tools/crafting-gaps.json](tools/crafting-gaps.json)，同一产物出现完整报价时优先使用完整配方。缺价配方独有的高性能燃油和电子干扰器取公开交易市场的同名、同编号报价。走势图更新逐件读取公开的 7 天图表，压缩连续相同的报价后写入 [data/crafting-history.js](data/crafting-history.js)。历史更新会复用已完成的整点记录，缓存位于 `dist/crafting-cache/`。来源限流时停止访问，待恢复后可重新运行命令续传。访问失败、数据倒退或校验失败时保留相应的旧文件。检查变更后按「部署与维护」发布。
+更新工具逐页核对公开数据，验证成本和利润后将快照写入 [data/crafting.js](data/crafting.js)。图标清单变化时会重建缩略图。缺价项单独维护在 [tools/crafting-gaps.json](tools/crafting-gaps.json)，初始用料参考 Moligod 历史清单。更新时直接读取本地文件，同一产物出现完整报价时优先使用完整配方。缺价配方独有的高性能燃油和电子干扰器取公开交易市场的同名、同编号报价。走势图更新逐件读取公开的 7 天图表，压缩连续相同的报价后写入 [data/crafting-history.js](data/crafting-history.js)。历史更新会复用已完成的整点记录，缓存位于 `dist/crafting-cache/`。来源限流时停止访问，待恢复后可重新运行命令续传。访问失败、数据倒退或校验失败时保留相应的旧文件。检查变更后按「部署与维护」发布。
 
 首版历史共 279 件物品，包含云码库的 261 件和物价页来源的 18 件，覆盖 211 项配方的利润走势。可用 `node tools/update-crafting-history.cjs --from-dir 目录` 只读取本地档案。每个已报价物品对应一个 `物品ID.json` 文件，可使用云码库 7 天图表的原始数据对象，或包含 `source`（值为 `aitags`）、`id`、`item`（精确名称）、`labels` 和 `values` 的已核对小时记录。后一种格式沿用物价页的北京时间整点，保留原始来源，不插值。
 
@@ -169,7 +158,7 @@ git diff --stat -- data/market
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
-- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码和物资 CSV，以及码库、改枪、制造、物资与路线五个独立离线页面。页面放在同一目录时可相互跳转。离线改枪页内含助手安装包，登录模拟器和生成游戏码需要联网。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码和物资 CSV，以及码库、改枪、制造、物资与路线五个独立离线页面。页面放在同一目录时可相互跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
 
 ## 素材

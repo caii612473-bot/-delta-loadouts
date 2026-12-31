@@ -20,12 +20,10 @@ node tests/browser.cjs
 node tests/builder-core.cjs
 node tools/package.mjs
 node tests/builder.cjs
-python3 tools/build-helper.py --check
 node tests/game-code.cjs
-node tests/game-helper.cjs
 ```
 
-`game-code.cjs` 检查 68 款武器的传递参数、精校范围、下载包与三处已关闭入口。可加线上根地址检查部署。`game-helper.cjs` 需要 Python 3 和完整的 Playwright Chromium，用独立临时配置加载实际 ZIP，在本地模拟页面验证带入、复核、停止和确认提交。测试不访问登录账户，不请求真实游戏码。
+`game-code.cjs` 检查游戏原码、自定义清单、精校分享、改枪及制造页在阻止跨站请求时的使用情况，以及三处已关闭入口。可加线上根地址检查部署。
 
 第一项逐枪检查原码对应关系、预算、战备、属性、瞄具偏好、锁定、冲突、重复配件抵扣和分享数据还原。浏览器测试覆盖十档屏宽、原码复制与反查、配装调整、精校笔记、收藏、分享和断网触控。用 `node tests/builder.cjs https://caii612473-bot.github.io/-delta-loadouts/` 可对发布版本执行在线部分。
 

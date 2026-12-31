@@ -6,7 +6,7 @@ import { root, read, guns, entries, names, collected, market,
 const output = join(root, 'dist');
 mkdirSync(output, { recursive: true });
 const site = mkdtempSync(join(output, 'site-'));
-const files = new Set(['index.html', 'app.js', 'style.css', '.nojekyll', 'assets', 'game-helper.zip',
+const files = new Set(['index.html', 'app.js', 'style.css', '.nojekyll', 'assets',
   'market.html', 'hearing.html', 'sensitivity.html',
   'builder.html', 'builder.css', ...builderScripts,
   'crafting.html', 'crafting.css', ...craftScripts,
@@ -31,7 +31,7 @@ for (const target of [join(output, '烽火地带改枪码.csv'), join(site, 'dat
 }
 
 function dataURI(name) {
-  const mime = { svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', zip: 'application/zip' }[name.split('.').pop()];
+  const mime = { svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp' }[name.split('.').pop()];
   if (!mime) throw new Error('未知格式 ' + name);
   return 'data:' + mime + ';base64,' + readFileSync(join(root, name)).toString('base64');
 }
@@ -84,8 +84,7 @@ for (const [name, label, scripts] of [['builder','改枪',builderScripts], ['cra
     .replace('</body>', () => '<script type="text/plain" id="font-licenses">' + licenses +
       '</script>\n<script>' + localScripts.join('\n') + '</script>\n</body>');
   if (offline.includes('./assets/') || offline.includes('./data/')) throw new Error(label + '离线 HTML 中还有外部资源');
-  writeFileSync(join(output, '烽火' + label + '-离线版.html'),
-    name==='builder'?offline.replace('./game-helper.zip',()=>dataURI('game-helper.zip')):offline);
+  writeFileSync(join(output, '烽火' + label + '-离线版.html'), offline);
 }
 const lootCsv = [
   ['地图', '资料类型', '名称', '区域', '楼层', '条件', '模式或事件', '网格', '线索', '来源', '整理日期'],

@@ -222,7 +222,7 @@
     updateAddress();
     const showChart=trends.load(r);
     const inner=`<form id="trial" novalidate>
-      ${r.price==null?`<p class="no-price fineprint">这项<a href="${data.supplement}" target="_blank" rel="noopener noreferrer">补充配方 ${icon('ext')}</a>缺少公开报价。可直接复制用料清单，或填齐单价试算。请在游戏内确认能否交易。</p>`:''}
+      ${r.price==null?`<p class="no-price fineprint">这项补充配方缺少公开报价。可直接复制用料清单，或填齐单价试算。请在游戏内确认能否交易。</p>`:''}
       <div class="calc-hero">
         <div><small>预估净利润</small><div id="net"></div></div>
         <div><small>每小时利润</small><div id="perHour"></div></div>
@@ -314,7 +314,7 @@
       <h3>历史最高与缺价</h3>
       <p>当日最高和 7 日最高均为截至 ${date} 的来源单批净利润峰值，不随自定价或费率变动。缺少报价用「—」表示，点「价格完整」即可隐藏。补齐缺失单价并保存后，这项配方才会参与利润排行。</p>
       <h3>数据来源与保存</h3>
-      <p><a href="${data.source}" target="_blank" rel="noopener noreferrer">云码库 ${icon('ext')}</a> 提供配方、用量、分级耗时、报价、小时走势和峰值。部分材料的整点报价来自 <a href="https://g.aitags.cn/price2" target="_blank" rel="noopener noreferrer">三角洲改枪码大全 ${icon('ext')}</a>，具体来源见曲线下方。参考 <a href="${data.supplement}" target="_blank" rel="noopener noreferrer">moligod ${icon('ext')}</a> 的制造清单补充缺价项和材料用量，核对日期为 ${data.checked}。物品图标来自《三角洲行动》公开物品图鉴，权利归原权利人所有。</p>
+      <p><a href="${data.source}" target="_blank" rel="noopener noreferrer">云码库 ${icon('ext')}</a> 提供配方、用量、分级耗时、报价、小时走势和峰值。部分材料的整点报价来自 <a href="https://g.aitags.cn/price2" target="_blank" rel="noopener noreferrer">三角洲改枪码大全 ${icon('ext')}</a>，具体来源见曲线下方。缺价配方及其用料保存在本地清单中，最后核对日期为 ${data.checked}。物品图标来自《三角洲行动》公开物品图鉴，权利归原权利人所有。</p>
       <p>收藏会置顶。等级、费率、收藏和手动价格只保存在此浏览器。分享链接不含自定价。导出 CSV 包含当前筛选结果的全部页。</p>
     </div>`);
   }
