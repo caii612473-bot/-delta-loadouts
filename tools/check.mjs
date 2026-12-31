@@ -476,6 +476,21 @@ checkDate(precision.date);
 assert.ok(!read('data/precision.js').toLowerCase().includes('</script'));
 const withPanels=panels.rules(builder);
 assert.ok(Object.keys(builder.guns).every(panels.has));
+const {CODE_PARTS:partCodes,PartCodes:match}=builderEnv.window;
+checkDate(partCodes.date);
+const associations=new Set();
+for(const row of partCodes.rows){
+  assert.ok(match.checkCode({guns},row.gun,row.code),row.code);
+  const tail=row.code.slice(-21);
+  assert.ok(!associations.has(tail));
+  if(ids.has(tail))assert.ok(entries.some(e=>e.code===row.code&&e.gun===row.gun));
+  associations.add(tail);
+  if(row.provider==='orzice')checkDate(row.collected);
+  else assert.match(row.slug,/^[a-z0-9-]+$/);
+  assert.ok(row.parts.length&&row.parts.every(id=>Object.hasOwn(withPanels.guns[row.gun].mods,id)));
+}
+assert.ok(associations.size);
+console.log('原码配件清单通过校验。'+associations.size+' 条，覆盖 '+new Set(partCodes.rows.map(r=>r.gun)).size+' 款武器。');
 for(const [key,g] of Object.entries(precision.guns)){
   const kit=optimizer.compile(withPanels,key),{model}=panels.forGun(key,kit);
   assert.equal(g.base.length,akm.metrics.length);

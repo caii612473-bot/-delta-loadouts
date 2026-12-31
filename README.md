@@ -27,6 +27,18 @@
 
 维护时运行 `node tools/prepare-builder.cjs <本地资料目录> YYYY-MM-DD` 更新[配装资料](data/builder.js)。目录中 `facts.txt` 是公开武器表的 `window.__GW_DATA__=` 赋值文本，`cards/<武器键>.html` 是码库中对应武器的数据库详情页。图标列表有变化时，另需 Playwright、Chromium 和 `art/<原图网址的 SHA-256 十六进制摘要>.png`。工具只读取本地资料，运行后请执行 `node tools/check.mjs` 和 `node tests/builder-core.cjs`。
 
+### 按配件找游戏原码
+
+打开 [AKM 配件对照](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=control)，在「配装对比」下点「配件找码」。切换推荐方案或手动换件时自动重算。重合率按每种配件在两边的较小数量之和除以较大数量之和计算。若两边有三片和两片相同的护木片，会计入两片相同和一片差异。候选限定为同款武器的烽火地带原码，查找时不设预算上限。
+
+首批[配件清单](data/code-parts.js)按 [Delta Game Hub 公开资料](https://deltagamehub.com/weapons/build-codes/akm)核对了 31 款武器、44 条原码。其中 19 条已在主码库，另 25 条可在智能改枪页反查。卡片附各枪资料链接。公开清单没有逐槽位置和精校值，即使配件全部相同也要在游戏内核对。可完整放入本站槽位的清单支持「试装配件」，在新标签中打开一种兼容排列，精校使用默认值。其余只展示清单。缺少清单时，可单独参考已有面板的同枪原码，按五项数值绝对差之和从小到大显示最多三条，不推断配件。
+
+在「关联我的改枪码」中粘贴游戏生成的完整原码，核对当前槽位及配件，实际核对过滑块才勾选精校。此功能在本机保存关联，无法验证游戏码有效性。再次改动滑块时可查看数值差异。脚架与镭指开关只影响预览。点「解除关联」并确认即可删除本机记录。
+
+更新时用 `node tools/prepare-code-parts.cjs 本地目录 YYYY-MM-DD` 读取已保存的公开武器页，文件名为对应网址最后一段加 `.html`。使用完整目录，添加 `--check` 可在不写入的情况下核对当前版本。工具只取国服烽火地带完整清单，逐项在对应武器中匹配唯一的配件名称并保留重复数量。
+
+也可用 `node tools/prepare-code-parts.cjs --add-v2 YYYY-MM-DD 文件1.json 文件2.json` 预览已获授权并允许发布的[三角洲数据帝 V2](https://orzice.com/work/llms.txt)响应文件，确认后追加 `--write` 合并。仅处理 `solutionType=gun`、武器编号及名称一致、`pjID` 清单非空且各项适配的记录。同码不同清单会报错。原始文件放在仓库之外，工具无需密钥，不会发出请求。更新后按下方部署说明刷新资源版本并运行回归测试。
+
 ## 六图物资、出生点与限时活动
 
 [跨图搜索](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [显卡](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15030050001) · [海洋之泪](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15080050142) · [核电站冷却核心](https://caii612473-bot.github.io/-delta-loadouts/loot.html#item=15080050221)

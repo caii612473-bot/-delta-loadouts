@@ -40,6 +40,7 @@
     onChange:()=>{
       drawSave();
       compare.update();
+      linked.summary();
       if(!current)return;
       updateAddress();
       const card=$('choices').querySelector('[aria-pressed=true] .ak-result');
@@ -65,6 +66,11 @@
       };
     }
   });
+  // Older cached pages may not include the optional parts index yet.
+  const linked=$('partCodeBar')&&window.PartCodes&&window.CODE_PARTS?window.PartCodes.init({
+    cat,data,ids,escape,read,write,popup,say,copy,price,
+    state:()=>({key,mode,current,set,tune:window.PartCodes.cleanTune(tuneKey())})
+  }):{summary(){},lookup(){return null;}};
   const tab=(label,k,selected)=>`<button type="button" data-preset="${k}" aria-pressed="${selected}">${label}</button>`;
   function say(text) {
     clearTimeout(timer);
@@ -218,6 +224,7 @@
       `${escape(cat.guns[key].short)} ${window.Precision.canTune(key)?'支持自动精校':'查看详细属性'} <span>生成配装 →</span>`;
     ak.render(!code&&detailed,set,displayed?.stats);
     compare.update();
+    linked.summary();
     drawStats(empty?kit.w.base:displayed.stats,empty);
     $('copy').innerHTML=icon('copy')+(code?'复制改枪码':'复制配件清单');
     for (const btn of ['saveSet','share','copy'])$(btn).disabled=!r;
@@ -238,7 +245,7 @@
     $('explain').innerHTML=reason?`<p class="warning">${escape(reason)}</p>`:explanation(code);
     if (!code)drawParts();
     $('notice').textContent=code?'码库参考价来自收录日。面板为社区记录，部分方案未收录属性，导入效果以游戏预览为准。':
-      '配件资料整理于 '+data.date+'。属性和战备均为估算。请按清单手动装配，或切换到「匹配改枪码」复制已有游戏码。';
+      '配件资料整理于 '+data.date+'。属性和战备均为估算。可复制清单手动装配，或在「配装对比」下查找配件接近的游戏原码。';
     if(current)updateAddress();
     else replaceHash('gun='+key+'&mode='+mode+(detailed&&!code&&manual&&!Object.keys(set).length?'&demo=base':''));
   }
@@ -412,14 +419,19 @@
   }
   function lookup(){
     popup('lookup','查询改枪码',`<label class="finder">${icon('search')}<input id="paste" type="search" placeholder="粘贴完整改枪码或 21 位尾码" maxlength="165" aria-label="已有改枪码"></label>
-      <div id="found" class="rows"><p class="hint">在本地 ${cat.entries.length.toLocaleString('zh-CN')} 条烽火方案中查找。可查看已收录的价格与属性。</p></div>`);
+      <div id="found" class="rows"><p class="hint">在本地 ${cat.entries.length.toLocaleString('zh-CN')} 条烽火方案和关联清单中查找。可查看已收录的价格、属性或配件。</p></div>`);
   }
   function findCode(v){
     const term=v.trim().toUpperCase();
     const row=cat.entries.find(e=>e.code.toUpperCase()===term||e.code.split('-烽火地带-')[1]===term);
-    if(!row){$('found').textContent='未匹配到完整收录码，请确认模式及尾码。';return;}
+    const association=linked.lookup(term);
+    if(!row){
+      if(association)$('found').innerHTML=linked.standalone(association);
+      else $('found').textContent='未匹配到完整收录码，请确认模式及尾码。';
+      return;
+    }
     const id=row.code.split('-烽火地带-')[1];
-    $('found').innerHTML=codeCard({id,ref:row.refs[0],stats:data.codes[id]},cat.guns[row.gun].name);
+    $('found').innerHTML=codeCard({id,ref:row.refs[0],stats:data.codes[id]},cat.guns[row.gun].name)+(association?linked.standalone(association):"");
   }
   function collection() {
     const generated=library.map((x,i)=>{
@@ -482,6 +494,7 @@
   function help() {
     popup('help','数据与推荐规则',`<div class="notes"><h3>匹配改枪码</h3><p>从本站 ${cat.entries.length} 条已收录的烽火地带原码中选取。整套参考价不得超过预算。${Object.keys(data.codes).length} 条按完整码匹配到社区面板。没有面板的方案排在后面，缺数据时只比较价格。收录不代表已在游戏内验证。</p>
       <h3>生成配装</h3><p>按可用槽位、前置配件和冲突规则搜索组合。每次保留多组高分、省钱、接近目标战备的候选，不能保证全局最优。属性为裸枪面板加配件变动，战备按武器与配件数值相加。自定义清单请手动装配，不能当作游戏导入码。</p>
+      <h3>配件找码</h3><p>生成配装后，按同枪的配件种类和数量查找原码。首批清单来自 <a href="https://deltagamehub.com/weapons/build-codes" target="_blank" rel="noopener noreferrer">Delta Game Hub</a>，${window.CODE_PARTS?.date||data.date} 整理 ${window.CODE_PARTS?.rows.length||0} 条带清单的烽火方案。重复配件各算一件，同一配件取两边较少的数量计入相同件数，取较多的数量计入合并件数。重合率不代表精校、安装位置或价格相同。关联原码只保存在本机，不写入分享链接。</p>
       <h3>权重与取舍</h3><p>用五项面板相对裸枪的变化量评分，先按各项的数值范围换算，再按权重比例加总。高增益逐渐降权。普通模式略偏向低价，性价比模式增加价格影响。满改取消预算限制并侧重属性。瞄具按场景与倍数偏好加分，可手动更换并锁定。</p>
       <p>改枪码的面板按来源原值展示，可能出现负值或超过 100 的属性。每个「已有」标记最多抵扣一件，裸枪和已有配件仍计入整套参考价和战备。</p>
       <h3>方案对比</h3><p>点「固定当前」把方案记为 A，换枪、换配件或微调滑块，再点「方案对比」。也可直接从下拉框选择推荐、裸枪或收藏。差值按 B 减 A 计算。两套方案共用当前的裸枪计价和库存抵扣设置。固定方案保存在本机，比较不会改动正在编辑的配装。</p>

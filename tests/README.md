@@ -21,8 +21,11 @@ node tests/builder-core.cjs
 node tools/package.mjs
 node tests/builder.cjs
 node tests/builder-startup.cjs
+node tests/builder-links.cjs
 node tests/game-code.cjs
 ```
+
+`builder-links.cjs` 校验配件清单、可行槽位、重复数量、同枪筛选、精校差异及本机记录，并模拟已授权 V2 文件合并和冲突处理。浏览器测试使用临时上下文，覆盖原码反查、试装、解除、窄屏和独立离线版。可添加线上根地址复测。
 
 `builder-startup.cjs` 在手机视口中拦截未标记版本的脚本与样式，模拟主脚本首次下载失败及旧浏览器缺少部分方法的情况，再检查重试、保留配装和切换武器。
 
