@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const $=id=>document.getElementById(id), C=window.SmartBuilder, data=window.BUILDER_DATA, cat=window.DELTA_CATALOG;
+  const $=id=>document.getElementById(id), C=window.SmartBuilder, data=window.SolAKM.rules(window.BUILDER_DATA), cat=window.DELTA_CATALOG;
   const escape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const price=n=>n==null?'—':n.toLocaleString('zh-CN');
@@ -34,6 +34,17 @@
   const textNotes=read(extra+'notes',{});
   const notes=textNotes && typeof textNotes==='object'&&!Array.isArray(textNotes)?textNotes:{};
   const defaultMap=Object.keys(C.maps)[0];
+  const ak=window.AkmUI.init(C.compile(data,'akm'),{
+    say,onSearch:()=>compute(),
+    onChange:()=>{drawSave();if(current)updateAddress();},
+    onTune:()=>{toolTab='tuning';drawParts();$('workbench').scrollIntoView({block:'start'});},
+    onDemo:(next,name)=>{
+      mode='build';locks.clear();manualSet(next,name);
+      if(Object.values(next).some(id=>banned.has(id)))say('对照方案含禁用项，自动配装时会排除。');
+      else if(current?.cost>readOptions().budget)say('对照方案超出当前预算，可调整配件或重新生成。');
+    }
+  });
+  const tuneKey=()=>key==='akm'&&mode==='build'?ak.encode():'';
   const tab=(label,k,selected)=>`<button type="button" data-preset="${k}" aria-pressed="${selected}">${label}</button>`;
   function say(text) {
     clearTimeout(timer);
@@ -61,6 +72,7 @@
     };
   }
   function useWeapon(k) {
+    ak.reset();
     key=k;kit=C.compile(data,k);set={};locks.clear();manual=false;resumeManual=false;toolTab='parts';
     const g=cat.guns[k];
     $('weapon').src=gunURL(k);
@@ -92,7 +104,7 @@
     $('minimum').disabled=code;
     $('generate').innerHTML=icon('spark')+(code?'智能匹配改枪码':'一键智能配装');
     $('manageParts').innerHTML=icon('ban')+`管理配件 · 禁用 ${banned.size} / 已有 ${owned.size}`+icon('right');
-    $('modeHint').textContent=code?'按收录整套价格筛选，复制后在游戏内预览。':'按槽位和冲突规则组合，提供手动安装清单。';
+    $('modeHint').textContent=code?'按收录整套价格筛选，复制后在游戏内预览。':key==='akm'?'重新生成会重置精校和开关，请先收藏要保留的方案。':'按槽位和冲突规则组合，提供手动安装清单。';
     $('workbench').hidden=code;
   }
   function sampleCodes() {
@@ -130,13 +142,17 @@
         reason='预算内暂无收录码，本枪最低参考价为 '+price(low)+'。可提高预算，或切换到「生成配装」。';
       }
     } else {
+      if(key==='akm')opts.assess=ak.assess();
       const result=kit.solve(set,opts);
       solutions=result.rows;
       reason=result.reason;
     }
     current=solutions[0]||null;
     manual=false;
-    if(mode==='build'&&current)set={...current.set};
+    if(mode==='build'&&current){
+      set={...current.set};
+      if(key==='akm')ak.load(set,'');
+    }
     render(reason);
     if(focus){
       if(innerWidth<=800)$('results').scrollIntoView({block:'start'});
@@ -154,7 +170,7 @@
     }).join('');
   }
   function isSaved() {
-    return current && (mode==='code'?favorites.includes(current.id):library.some(x=>x.key===key&&x.parts===C.signature(set)));
+    return current && (mode==='code'?favorites.includes(current.id):library.some(x=>x.key===key&&x.parts===C.signature(set)&&(x.tune||'')===tuneKey()));
   }
   function drawSave(){
     $('savedNum').textContent=favorites.length+library.length;
@@ -173,6 +189,8 @@
     $('priceText').textContent=empty?'裸枪参考价':code?'整套参考价':'预计花费';
     $('estimate').innerHTML=icon('coin')+price(empty?kit.w.price:code?r.ref.price:displayed.cost);
     $('subline').textContent=empty?'':code?'收录于 '+r.ref.date:'整套 '+price(displayed.price)+' · 战备 '+price(displayed.gear);
+    $('akOpen').hidden=key!=='akm'||!code;
+    ak.render(!code&&key==='akm',set,displayed?.stats);
     drawStats(empty?kit.w.base:displayed.stats,empty);
     $('copy').innerHTML=icon('copy')+(code?'复制改枪码':'复制配件清单');
     for (const btn of ['saveSet','share','copy'])$(btn).disabled=!r;
@@ -194,7 +212,7 @@
     $('notice').textContent=code?'码库参考价来自收录日。面板为社区记录，部分方案未收录属性，导入效果以游戏预览为准。':
       '配件资料整理于 '+data.date+'。属性和战备均为估算，生成的清单需要在游戏中手动装配。';
     if(current)updateAddress();
-    else replaceHash('gun='+key+'&mode='+mode);
+    else replaceHash('gun='+key+'&mode='+mode+(key==='akm'&&!code&&manual&&!Object.keys(set).length?'&demo=base':''));
   }
   function explanation(code) {
     if(!current)return '';
@@ -218,7 +236,9 @@
     $('clearParts').disabled=!selected.length;
     $('slots').hidden=tuning;
     $('tuning').hidden=!tuning;
+    ak.showTuning(tuning&&key==='akm');
     $('partHint').textContent=tuning?'按所选偏好给出调整方向，数值由你在游戏中试调后记录。笔记仅保存在本机。':'点击槽位更换或禁用配件。锁定后重新配装会保留该配件及其前置部件。';
+    if(tuning&&key==='akm')$('partHint').textContent='滑块会更新细分属性，分享和收藏会保留精校值。重新生成将恢复默认精校和开关。文字笔记仅存本机。';
     const active=kit.order.filter(k=>kit.slotsFor(set,k).length);
     $('slots').innerHTML=active.map(k=>{
       const p=kit.parts[set[k]],name=escape(kit.names.get(k));
@@ -240,6 +260,7 @@
     const p=new URLSearchParams({gun:key,mode});
     if(mode==='code')p.set('code',current.id);
     else p.set('parts',C.signature(set));
+    if(tuneKey())p.set('tune',tuneKey());
     return p.toString();
   }
   function replaceHash(value){
@@ -269,11 +290,12 @@
     }
     render();
   }
-  function loadBuild(gun,parts) {
+  function loadBuild(gun,parts,tune) {
     if(!Object.hasOwn(data.guns,gun))return false;
     const saved=C.restore(parts);
     if(!saved||!Object.keys(saved).length||C.compile(data,gun).problem(saved))return false;
     useWeapon(gun);
+    if(gun==='akm')ak.load(saved,tune);
     mode='build';
     manualSet(saved,'已载入配装');
     if(Object.values(set).some(id=>banned.has(id)))say('此方案含本机禁用项，重新配装时将排除。');
@@ -284,8 +306,10 @@
     mode=p.get('mode')==='build'?'build':'code';
     useWeapon(Object.hasOwn(data.guns,p.get('gun'))?p.get('gun'):'akm');
     if(p.has('parts')) {
-      if(loadBuild(key,p.get('parts')))return;
+      if(loadBuild(key,p.get('parts'),p.get('tune')))return;
       say('配装链接不可用，已恢复默认推荐');
+    } else if(key==='akm'&&p.has('demo')&&ak.useDemo(p.get('demo'))) {
+      return;
     } else if(p.has('code')&&ids.has(p.get('code')))return viewCode(p.get('code'));
     compute();
   }
@@ -298,7 +322,8 @@
       ok=write('saved',favorites);
     }else{
       const parts=C.signature(set);
-      library=exists?library.filter(x=>x.key!==key||x.parts!==parts):[{key,parts},...library];
+      const tune=tuneKey();
+      library=exists?library.filter(x=>x.key!==key||x.parts!==parts||(x.tune||'')!==tune):[{key,parts,tune},...library];
       ok=write(extra+'library',library);
     }
     drawSave();
@@ -309,7 +334,7 @@
       const p=kit.parts[set[k]],n=notes[key+'.'+k+'.'+p.id];
       return kit.names.get(k)+' · '+p.name+'  '+price(p.price)+(n?'  精校记录 '+n:'');
     });
-    return [cat.guns[key].name+' · 烽火地带 · 手动配件清单',...lines,
+    return [cat.guns[key].name+' · 烽火地带 · 手动配件清单',...lines,...(tuneKey()?['精校与状态',...ak.lines()]:[]),
       '整套参考价 '+price(current.price)+' · 预计花费 '+price(current.cost)+' · 估算战备 '+price(current.gear),
       C.labels.map((n,i)=>n+' '+current.stats[i]).join(' / '),'资料整理于 '+data.date+'，实际属性与价格以游戏内为准。'].join('\n');
   }
@@ -373,7 +398,7 @@
       const cfg=C.compile(data,x.key),sel=C.restore(x.parts);
       if(!sel||cfg.problem(sel))return '';
       return `<div class="saved-row"><button data-load="${i}"><strong>${escape(cat.guns[x.key].name)} · ${price(cfg.measure(sel,readOptions()).price)}</strong>
-        <small>${Object.values(sel).map(id=>escape(cfg.parts[id].name)).join(' · ')}</small></button><button class="ctrl" data-remove="${i}">移除</button></div>`;
+        <small>${x.tune?'含精校或状态 · ':''}${Object.values(sel).map(id=>escape(cfg.parts[id].name)).join(' · ')}</small></button><button class="ctrl" data-remove="${i}">移除</button></div>`;
     }).join('');
     const codes=favorites.map(id=>{const e=ids.get(id);return codeCard({id,ref:e.refs[0],stats:data.codes[id]},cat.guns[e.gun].name);}).join('');
     popup('library','我的配装',`<div class="rows"><h3>手动配装 · ${library.length}</h3>${generated||'<p class="hint">点击预览区的星标保存自定义清单。</p>'}
@@ -428,11 +453,14 @@
     popup('help','数据与推荐规则',`<div class="notes"><h3>匹配改枪码</h3><p>从本站 ${cat.entries.length} 条已收录的烽火地带原码中选取。整套参考价不得超过预算。${Object.keys(data.codes).length} 条按完整码匹配到社区面板。没有面板的方案排在后面，缺数据时只比较价格。收录不代表已在游戏内验证。</p>
       <h3>生成配装</h3><p>按可用槽位、前置配件和冲突规则搜索组合。每次保留多组高分、省钱、接近目标战备的候选，不能保证全局最优。属性为裸枪面板加配件变动，战备按武器与配件数值相加。自定义清单请手动装配，不能当作游戏导入码。</p>
       <h3>权重与取舍</h3><p>用五项面板相对裸枪的变化量评分，先按各项的数值范围换算，再按权重比例加总。高增益逐渐降权。普通模式略偏向低价，性价比模式增加价格影响。满改取消预算限制并侧重属性。瞄具按场景与倍数偏好加分，可手动更换并锁定。</p>
-      <p>改枪码的面板按来源原值展示，可能出现负值或超过 100 的属性。每个「已有」标记最多抵扣一件，裸枪和已有配件仍计入整套参考价和战备。精校栏供记录游戏内的实际调整，不参与估算。</p>
+      <p>改枪码的面板按来源原值展示，可能出现负值或超过 100 的属性。每个「已有」标记最多抵扣一件，裸枪和已有配件仍计入整套参考价和战备。</p>
+      <h3>AKM 详细属性</h3><p>来自 ${window.AKM_DATA.date} 的 <a href="https://moligod.com/gunsmith/" target="_blank" rel="noopener noreferrer">Moligod 网页面板</a>。裸枪、单件和指定对照方案使用网页读数，其余组合按单件效果和分数插值估算。性能枪管以该网页的 30 米射程为准。未在游戏客户端核验。图形只示意相对变化。</p>
+      <p>精校和开关只改变细分属性。调整瞄具的瞳距和倍率只在清单中记录。自动配装按默认精校、脚架收起、镭指关闭时的细分值筛选。分享链接含滑块值和开关，不含笔记。</p>
       <h3>数据与隐私</h3><p>按 ${data.date} 整理的 <a href="${data.source}" target="_blank" rel="noopener noreferrer">云码库改枪模拟器</a> 公开资料计算。原码取自本站码库，方案面板来自 <a href="https://sjz.u79.cn/" target="_blank" rel="noopener noreferrer">三角洲行动数据库</a>。报价为各来源快照，实际价格、战备和兼容性请在游戏内核实。</p>
       <p>收藏、禁用、已有和精校笔记仅存本机浏览器。分享链接只包含武器与方案，不包含个人记录。</p></div>`);
   }
   function reset(){
+    ak.reset();
     $('conditions').reset();$('scene').value=defaultMap;locks.clear();set={};toolTab='parts';resumeManual=false;
     selectPreset('地图推荐');compute();
   }
@@ -440,7 +468,7 @@
     const item=solutions[Number(index)];
     if(!item)return;
     current=item;manual=false;
-    if(mode==='build')set={...current.set};
+    if(mode==='build'){set={...current.set};if(key==='akm')ak.load(set,'');}
     render();
   }
   function install(id) {
@@ -476,6 +504,7 @@
     $('reset').onclick=reset;
     $('lookup').onclick=lookup;
     $('choose').onclick=picker;
+    $('akOpen').onclick=()=>ak.useDemo('control');
     $('collection').onclick=collection;
     $('help').onclick=$('method').onclick=help;
     $('copy').onclick=()=>mode==='code'?copy(current.code,'已复制完整改枪码',current.id):copy(buildText(),'已复制手动配件清单');
@@ -526,7 +555,7 @@
       else if(d.view){dialog.close();viewCode(d.view);}
       else if(d.load!=null){
         const item=library[Number(d.load)];dialog.close();
-        if(!loadBuild(item.key,item.parts))say('配件清单已无法使用');
+        if(!loadBuild(item.key,item.parts,item.tune))say('配件清单已无法使用');
       }
       else if(d.remove!=null){library.splice(Number(d.remove),1);write(extra+'library',library);drawSave();collection();}
       else if(d.ban)mark(d.ban,'ban');
@@ -538,7 +567,7 @@
       const btn=e.target.closest('button');if(!btn||btn.disabled)return;
       const d=btn.dataset;
       if(d.mode&&d.mode!==mode){
-        if(mode==='build')resumeManual=manual;
+        if(mode==='build')resumeManual=manual||!!tuneKey();
         mode=d.mode;
         if(mode==='code'&&preset==='卡战备')selectPreset('地图推荐');
         if(mode==='build'&&resumeManual)manualSet(set);

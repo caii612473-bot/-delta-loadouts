@@ -447,6 +447,17 @@ for(const file of builderScripts) {
   if(file!=='builder.js')script.runInNewContext(builderEnv,{timeout:1800});
 }
 const {BUILDER_DATA:builder,SmartBuilder:optimizer}=builderEnv.window;
+const {SolAKM:akm,AKM_DATA:samples}=builderEnv.window;
+checkDate(samples.date);
+const akmKit=optimizer.compile(akm.rules(builder),'akm');
+assert.deepEqual(Object.keys(akmKit.parts).sort(),Object.keys(samples.parts).sort(),'请同步更新 AKM 配件数据');
+assert.equal(samples.base.length,akm.metrics.length);
+for(const vector of Object.values(samples.parts)){
+  assert.ok(vector.length===samples.base.length&&vector.every(n=>Number.isFinite(n)&&n>0));
+}
+for(const [id,index] of Object.entries(samples.tunes))assert.ok(akmKit.parts[id]&&samples.profiles[index]);
+for(const row of samples.examples)assert.equal(akmKit.problem(row.set),'');
+assert.ok(!read('data/akm.js').toLowerCase().includes('</script'));
 checkDate(builder.date);
 assert.equal(builder.source,'https://www.yunmaku.com/gunsmith');
 assert.ok(existsSync(join(root,'assets/builder.webp')));

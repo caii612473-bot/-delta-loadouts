@@ -14,6 +14,9 @@
   <script defer src="./data/catalog.js"></script>
   <script defer src="./data/builder.js"></script>
   <script defer src="./builder-core.js"></script>
+  <script defer src="./data/akm.js"></script>
+  <script defer src="./akm-core.js"></script>
+  <script defer src="./akm-ui.js"></script>
   <script defer src="./builder.js"></script>
 </head>
 <body class="builder">
@@ -90,6 +93,8 @@
           <img id="weapon" alt="">
           <div class="stage-foot"><span id="kind"></span><span>原枪示意</span></div>
         </div>
+        <button id="akOpen" hidden>试用 AKM 压枪十件套 <span>查看属性与精校 →</span></button>
+        <section id="akPanel" hidden aria-label="AKM 详细属性"></section>
         <div id="meters"></div>
         <div class="summary">
           <div class="amount"><span id="priceText"></span><b id="estimate"></b></div>
@@ -121,6 +126,11 @@
             </div>
             <div class="checks"><label><input id="includeGun" type="checkbox" checked>预算含裸枪</label><label><input id="deduct" type="checkbox">扣除已有配件</label></div>
             <button type="button" id="manageParts"></button>
+            <details id="akLimits" hidden>
+              <summary>细分属性限制 <span id="akCount"></span></summary>
+              <div id="akFields"></div>
+              <p class="hint">按默认精校、收起脚架、关闭镭指时的估算值筛选。可添加多个条件。</p>
+            </details>
           </div>
           <p id="error" role="alert" hidden></p>
           <button id="generate" class="primary ctrl" type="submit"></button>
@@ -139,6 +149,7 @@
         </div>
         <p class="hint" id="partHint"></p>
         <div id="slots"></div>
+        <div id="akTuning" hidden></div>
         <div id="tuning" hidden></div>
       </section>
     </div>
