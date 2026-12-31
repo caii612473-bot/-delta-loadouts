@@ -125,7 +125,7 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
     await click('#akAuto');assert.ok(await $('#copy').isDisabled());
     await click('#akAuto');assert.ok(await val(20)>=820);
     await click('#reset');
-    await click('#choose');await $('#findGun').fill('M4A1');await click('#confirmGun');
+    await click('#choose');await $('#findGun').fill('M700');await click('#confirmGun');
     assert.ok(await $('#akPanel').isHidden());assert.ok(await $('#akLimits').isHidden());
     assert.ok(await $('#akAutoOption').isHidden());
     assert.ok(!page.url().includes('tune='));

@@ -1,4 +1,4 @@
-// AKM only. Numbers describe game UI observations, not real ballistics.
+// AKM observations and shared game panel tuning. All values describe the game UI.
 (function(scope) {
   'use strict';
   const performanceBarrel='13020000355', quiet='13130000169';
@@ -57,7 +57,7 @@
     }
     return out;
   }
-  function create(d,kit) {
+  function create(d,kit,preview) {
     const profile=id=>d.profiles[d.tunes[id]];
     const idsFor=set=>Object.values(set);
     const supports=set=>({
@@ -81,7 +81,7 @@
     }
     function encode(state) {return Object.keys(state).length?JSON.stringify(state):'';}
     const residuals={},handlingOffsets={},movementOffsets={};
-    for(const [id,p] of Object.entries(kit.parts)){
+    for(const [id,p] of Object.entries(preview?{}:kit.parts)){
       const stats=p.mods.map((v,i)=>v+kit.w.base[i]);
       // Normalize dependent attachments against the parent used for the observation.
       const parent=d.parents[id],a=parent?kit.parts[parent].mods:[0,0,0,0,0];
@@ -97,7 +97,7 @@
       residuals[id]=d.parts[id].map((v,i)=>v/d.base[i]*ref[i]/solo[i]);
       if(knot)residuals[id][7]=1;
     }
-    function tune(v,set,state,pod) {
+    function tune(v,set,state,pod,walk=set[2]===performanceBarrel?4.2:3.52) {
       const totals={};
       for(const k of Object.keys(set)){
         if(!state[k])continue;
@@ -110,7 +110,7 @@
       for(let i=0;i<4;i++)v[i]=Math.max(.05,v[i]-val('额外后坐力控制')*.61*(pod ? .5 : 1));
       v[4]/=1+val('开火时武器稳定性');
       v[5]/=ads;v[6]/=ads;
-      v[7]=Math.max(.1,v[7]+(set[2]===performanceBarrel?4.2:3.52)*val('瞄准时移动速度'));
+      v[7]=Math.max(.1,v[7]+walk*val('瞄准时移动速度'));
       v[12]/=Math.max(.2,1+val('瞄准时呼吸稳定性'));v[13]*=Math.max(.2,1+val('瞄准时呼吸稳定性'));
       v[14]/=1+val('移动时据枪稳定性');v[20]*=1+val('枪口初速');
     }
@@ -122,6 +122,15 @@
       return v;
     }
     function analyze(set,stats,state={}) {
+      if(preview){
+        const result=preview(set,stats,state);
+        if(Object.keys(set).some(k=>state[k])){
+          tune(result.v,set,state,state.pod,result.walk);
+          result.reference=false;
+        }
+        result.v=result.v.map((v,i)=>i>=20?+v.toFixed(2):round(v,i));
+        return result;
+      }
       const ids=idsFor(set),short=set[2]===performanceBarrel,silent=set['2>6']===quiet;
       const sample=d.examples.findIndex(row=>Object.keys(row.set).length===ids.length&&Object.keys(row.set).every(k=>row.set[k]===set[k]));
       const active=stats.slice();
@@ -233,5 +242,5 @@
     }
     return {analyze,clean,encode,decode,profile,supports,gap,optimize};
   }
-  scope.SolAKM={create,rules,ammo,metrics,units,larger,round,control,initial,effects};
+  scope.SolAKM={create,rules,ammo,metrics,units,larger,round,control,initial,effects,interpolate};
 })(typeof window==='undefined'?module.exports:window);

@@ -396,7 +396,11 @@
 .ak-info b{display:block;font-size:22px;margin-top:3px}
 .ak-caption{justify-content:space-between;font-size:12px;margin:10px 0 7px}
 .ak-caption span{color:var(--faint);font-size:11px}
-.ak-bands{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ak-bands{display:grid;grid-template-columns:repeat(var(--bands,3),minmax(0,1fr));gap:6px}
+.ak-bands[style*="--bands:4"] b{font-size:14px}
+#akBare{border:1px solid var(--stroke);border-radius:5px;padding:4px 10px;color:#dce2ea}
+.gun[data-precision]::after{content:"精校";position:absolute;top:6px;right:6px;padding:2px 5px;border-radius:4px;color:#ffad7e;background:#36271f;font-size:10px}
+.gun[data-precision]{position:relative}
 .ak-bands button{flex-direction:column;padding:5px;gap:1px}
 .ak-bands b{font-size:16px}
 .ak-timing{gap:9px;font-size:12px;color:#bbc7d6}
@@ -436,7 +440,7 @@
   .ak-body{grid-template-columns:1fr;gap:9px}
   .ak-list{min-height:0}
   .ak-bar{display:grid;grid-template-columns:auto auto 1fr;padding-block:9px;gap:6px 9px}
-  #akDemo{grid-column:1/3}
+  #akDemo,#akBare{grid-column:1/3}
   .ak-bar [data-flag]{grid-row:2;justify-content:start}
   #akCompare{grid-column:3;grid-row:2;justify-self:end}
   #akJump{grid-column:3;grid-row:1}

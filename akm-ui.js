@@ -1,7 +1,8 @@
 (function(scope) {
   'use strict';
-  function init(kit,{onChange,onDemo,onSearch,onTune,say,getWeights}) {
-    const d=scope.AKM_DATA,A=scope.SolAKM,model=A.create(d,kit);
+  function init({onChange,onDemo,onSearch,onTune,say,getWeights}) {
+    const A=scope.SolAKM;
+    let kit,d,model;
     const $=id=>document.getElementById(id);
     const panel=$('akPanel'),tuning=$('akTuning');
     const tabs=['基础属性','后坐力控制','操控速度','据枪稳定性','腰射精度'];
@@ -9,7 +10,7 @@
     const signed=n=>n>0?'+'+n:String(n);
     const buttons=(values,which,key)=>values.map((v,i)=>`<button type="button" data-${key}="${i}" aria-pressed="${i===which}">${v}</button>`).join('');
     const options=(values,which)=>values.map((v,i)=>`<option value="${i}" ${i===which?'selected':''}>${v}</option>`).join('');
-    let tab=0,ammo=0,band=0,moving=0,single=0,shots=30,limits=[],state={},set={},stats=kit.w.base,reading;
+    let tab=0,ammo=0,band=0,moving=0,single=0,shots=30,limits=[],state={},set={},stats,reading;
     let automatic=false,undo=null;
     const canTune=()=>Object.values(set).some(id=>{
       const spec=model.profile(id);
@@ -59,7 +60,7 @@
     };
     const rows=indices=>indices.map(i=>metric(i)).join('');
     function damage(){
-      const values=(reading.short?d.short:d.ammo)[ammo][band];
+      const values=(reading.ammo||(reading.short?d.short:d.ammo))[ammo][band];
       const names=['头部','上胸','下胸','双臂','大腿','小腿'];
       const paths=[
         'M45 11Q60 -1 75 11L74 29L68 37H52L46 29Z',
@@ -71,13 +72,13 @@
       ];
       return `<div class="ak-damage">
         <svg role="img" aria-label="分部位伤害" viewBox="0 0 120 211">${paths.map((p,i)=>`<path d="${p}" fill="${i===0?'#ff995a':i<=2?'#dd7545':'#93a2b5'}" opacity="${i===2?.77:.96}"/>`).join('')}</svg>
-        <div><select id="akAmmo" aria-label="选择弹药">${options(A.ammo,ammo)}</select>
-        ${names.map((name,i)=>`<div class="ak-hit"><span>${name}</span><i style="width:${values[i]/1.1}%"></i><b>${values[i]}</b></div>`).join('')}</div>
+        <div><select id="akAmmo" aria-label="选择弹药">${options(d.labels||A.ammo,ammo)}</select>
+        ${names.map((name,i)=>`<div class="ak-hit"><span>${name}</span><i style="width:${Math.min(100,values[i]/1.1)}%"></i><b>${values[i]}</b></div>`).join('')}</div>
       </div>
-      <div class="ak-list"><div class="ak-info"><span>基础伤害<b>40</b></span><span>护甲伤害<b>${ammo===6?39.9:42}</b></span><span>理论射速<b>${reading.rpm} <small>RPM</small></b></span></div>
+      <div class="ak-list"><div class="ak-info"><span>基础伤害<b>${reading.damage??40}</b></span><span>护甲伤害<b>${values[6]??(ammo===6?39.9:42)}</b></span><span>理论射速<b>${reading.rpm} <small>RPM</small></b></span></div>
       ${rows([20,21])}
       <div class="ak-caption">伤害衰减 <span>选择距离查看部位伤害</span></div>
-      <div class="ak-bands">${buttons(reading.thresholds.map((v,i)=>`<b>${v} m</b>×${[1,.85,.7][i]}`),band,'band')}</div></div>`;
+      <div class="ak-bands" style="--bands:${reading.thresholds.length}">${buttons(reading.thresholds.map((v,i)=>`<b>${v} m</b>×${reading.bands?.[i]?.[1]??[1,.85,.7][i]}`),band,'band')}</div></div>`;
     }
     const legend='<div class="ak-legend"><span>裸枪</span><span>当前配装</span></div>';
     function path(v,base) {
@@ -104,17 +105,17 @@
         const time=n=>Math.min(100,n/(i<7?700:4)*100);
         return `<div>${A.metrics[i]}<strong>${v[i]} ${unit(i)}</strong><i style="width:${time(d.base[i])}%"></i><i style="width:${time(v[i])}%"></i></div>`;
       }).join('')}${legend}</div>
-      <div class="ak-list">${rows([5,6,7,8,9,10,11])}<small>行走 ${reading.walk} m/s　·　冲刺 5.9 m/s</small></div>`;
+      <div class="ak-list">${rows([5,6,7,8,9,10,11])}<small>行走 ${reading.walk} m/s　·　冲刺 ${reading.sprint??5.9} m/s</small></div>`;
     }
     function rings(hip) {
-      const factor=hip&&moving?1.25:1,v=reading.v;
+      const factor=hip&&moving?(d.hip||1.25):1,v=reading.v;
       const scale=hip?8:93;
       const circle=(r,col,dashed)=>`<circle cx="125" cy="90" r="${Math.min(87,scale*r*factor)}" fill="${col}0c" stroke="${col}" stroke-width="1.5" ${dashed?'stroke-dasharray="4 3"':''}/>`;
       const ring=(values,col)=>hip?circle(values[19],col,true)+circle(values[18],col):circle(values[12],col);
       return `<div class="ak-graph"><svg role="img" aria-label="${hip?'腰射散布':'呼吸晃动'}示意图" viewBox="0 0 250 180">
         <path d="M125 0V180 M15 90H235" stroke="#485362"/>
         ${ring(d.base,'#8593a9')}${ring(v,'#ff975a')}<circle cx="125" cy="90" r="2" fill="#fff"/></svg>${legend}</div>
-        <div class="ak-list">${hip?`<div class="ak-mode">${buttons(['站姿','移动 ×1.25'],moving,'walk')}</div>
+        <div class="ak-list">${hip?`<div class="ak-mode">${buttons(['站姿','移动 ×'+(d.hip||1.25)],moving,'walk')}</div>
           ${[18,19].map(i=>metric(i,A.round(v[i]*factor,i),i===18?'初始散布':'最大开火散布',A.round(d.base[i]*factor,i))).join('')}
           <small>实线为初始散布，虚线为连续开火的最大范围。圆圈仅示意相对大小。</small>`:
           rows([12,13,14,15,16,17])+`<small>屏息时水平和垂直后坐均减少 ${Math.round((1-v[17])*100)}%。圆圈为呼吸晃动示意。</small>`}</div>`;
@@ -126,8 +127,8 @@
       const flag=(key,label,need)=>`<button type="button" data-flag="${key}" ${flags[key]?'':'disabled'} aria-pressed="${!!state[key]}" title="${flags[key]?label:'需安装'+need}"><i></i>${label}</button>`;
       const known=reading.reference,warning=limits.length&&model.gap(reading.v,limits)>0;
       panel.innerHTML=`<div class="ak-tabs">${buttons(tabs,tab,'ak-tab')}</div>
-        <div class="ak-bar"><select id="akDemo" aria-label="载入 AKM 对照方案">
-          <option value="">试用对照方案</option>${d.examples.map((x,i)=>`<option value="${demos[i]}">${x.name}${i>=3?' · 已精校':''}</option>`).join('')}</select>
+        <div class="ak-bar">${d.examples.length===1?'<button type="button" id="akBare">恢复裸枪</button>':`<select id="akDemo" aria-label="载入 AKM 对照方案">
+          <option value="">试用对照方案</option>${d.examples.map((x,i)=>`<option value="${demos[i]}">${x.name}${i>=3?' · 已精校':''}</option>`).join('')}</select>`}
           ${flag('laser','开镭指','镭指')}${flag('pod','展开脚架','脚架')}
           ${reading.sample>=3?`<button id="akCompare">${isControl?'查看精校前':'应用示例精校'}</button>`:''}
           <button id="akJump">配件精校 ↓</button></div>
@@ -141,6 +142,7 @@
     panel.onclick=e=>{
       const btn=e.target.closest('button');if(!btn||btn.disabled)return;
       const b=btn.dataset;
+      if(btn.id==='akBare')return useDemo('base');
       if(b.optimize!=null)return optimize();
       if(b.undo!=null)return undoTuning();
       if(b.flag){state[b.flag]=!state[b.flag];change();updateLive();return;}
@@ -164,7 +166,7 @@
     function useDemo(name){
       const n=demos.indexOf(name);if(n<0)return false;
       const x=d.examples[n];
-      if(kit.problem(x.set))return false;
+      if(!x||kit.problem(x.set))return false;
       tab=n>=3?1:0;
       automatic=false;undo=null;
       state=n>=3?model.clean(x.set,A.control):{};
@@ -252,6 +254,12 @@
       showLimits();onSearch();
     };
     return {
+      select(key,next){
+        kit=next;
+        ({d,model}=scope.Precision.forGun(key,kit));
+        panel.replaceChildren();tuning.replaceChildren();
+        return !!model;
+      },
       encode:()=>model.encode(state),lines:tuneLines,useDemo,showTuning,
       proposal(row,live=false){
         if(!row.adjustable)return '';
