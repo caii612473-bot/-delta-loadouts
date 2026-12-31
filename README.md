@@ -1,6 +1,6 @@
 # 烽火码库
 
-[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [攻楼路线](https://caii612473-bot.github.io/-delta-loadouts/routes.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
+[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [特勤制造](https://caii612473-bot.github.io/-delta-loadouts/crafting.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [攻楼路线](https://caii612473-bot.github.io/-delta-loadouts/routes.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
 
 《三角洲行动》国服烽火地带的非官方游戏分享码索引。2026 年 12 月 16 日整理，共 1,094 条去重方案，覆盖 68 款游戏物品。资料来自玩家社区，未经游戏客户端逐条导入验证，价格和适用性请以游戏内预览为准。
 
@@ -125,6 +125,35 @@ PC 模式使用 [Pointer Lock API](https://developer.mozilla.org/en-US/docs/Web/
 
 内置声音使用独立素材模拟脚步和大坝声场，没有提取游戏音轨。两类身份由练习脚本设定。实战中真人也可能匀速移动，人机也会停步或变速，单凭节奏无法可靠确认身份。近、中、远是相对距离，与游戏中的米数没有固定换算关系。网页不需要麦克风。声音由 Kenney 的两组 CC0 素材混合，空间数据来自 Bill Gardner 和 Keith Martin 的 [MIT KEMAR 测量](https://sound.media.mit.edu/resources/KEMAR.html)。详见[音频素材与处理说明](tools/hearing-audio.md)。
 
+## 特勤处制造
+
+[制造收益表](https://caii612473-bot.github.io/-delta-loadouts/crafting.html) · [四台时薪排行](https://caii612473-bot.github.io/-delta-loadouts/crafting.html#station=all&level=3&sort=hourly) · [试算 4.6×30mm AP SX](https://caii612473-bot.github.io/-delta-loadouts/crafting.html#recipe=37260500001&level=3)
+
+2026 年 12 月 31 日核对了工作台 71 项、技术中心 103 项、制药台 13 项和防具台 42 项。共 229 项，全部可查材料和用量。其中 211 项有完整报价，其余 18 项缺价用「—」表示。可直接复制用料清单，或在详情中补齐单价后试算。请在游戏内确认能否交易。
+
+- 选择制造台的实际等级，列表只显示该等级已解锁的配方。上方四张卡片分别列出各台每小时利润最高的产物。再点一次选中的卡片可查看全部制造台。
+- 按产物、材料、物品等级（如 `5级`）或配方 ID 搜索，按净利润、每小时利润、耗时、成本或历史最高排序。收藏的条目会置顶。导出 CSV 包含筛选结果的全部页。
+- 点「详情」查看产量和用料。修改单价、批次可立即试算，点「保存单价」才会将新价格应用到使用同种物品的其他配方。可复制材料清单或分享配方链接。等级、收藏、手续费和自定价保存在本机浏览器，分享链接不含个人报价。
+- 单批净利润 = 产量 × 成品单价 − 全部材料成本 − 出售手续费。默认费率 13%，手续费按每批出售总额计算，四舍五入到整数。每小时利润按实际制造分钟数折算。保本单价为扣费后不亏的最低整数单价。
+- 详情的「历史走势」可选 24 小时或近 7 个自然日，查看成品和各项材料的单价、总成本或单批净利润。云码库的数据取每个北京时间整点前半小时的收盘价，未结束的时段不计入。部分材料采用[三角洲改枪码大全](https://g.aitags.cn/price2)的整点报价，具体来源见各条曲线。材料与成品在同一整点都有报价时才计算利润，缺失时段断开。历史利润按 13% 估算，列表的当日和 7 日最高取来源公布的单批峰值，可能高于小时图的峰值。二者均不使用本机改价。
+
+### 手动更新制造行情
+
+参考 [moligod 特勤处制造](https://moligod.com/crafting) 的分类和清单。[云码库制造页](https://www.yunmaku.com/crafting) 提供完整配方、用量、等级、耗时和行情快照，[公开物品详情](https://www.yunmaku.com/market-detail?id=37260500001&source=trade) 提供历史走势。页面显示的哈夫币价格随站点发布，实际买卖前请核对游戏内交易行。
+
+按[浏览器测试说明](tests/README.md)准备 Playwright 和 Chromium。在仓库根目录执行以下命令，更新快照与历史走势可各自单独运行。
+
+```sh
+node tools/update-crafting.cjs
+node tools/update-crafting-history.cjs
+node tools/update-crafting-history.cjs --check
+node tools/check.mjs
+```
+
+更新工具逐页核对公开数据，验证成本和利润后将快照写入 [data/crafting.js](data/crafting.js)。图标清单变化时会重建缩略图。缺价项单独维护在 [tools/crafting-gaps.json](tools/crafting-gaps.json)，同一产物出现完整报价时优先使用完整配方。缺价配方独有的高性能燃油和电子干扰器取公开交易市场的同名、同编号报价。走势图更新逐件读取公开的 7 天图表，压缩连续相同的报价后写入 [data/crafting-history.js](data/crafting-history.js)。历史更新会复用已完成的整点记录，缓存位于 `dist/crafting-cache/`。来源限流时停止访问，待恢复后可重新运行命令续传。访问失败、数据倒退或校验失败时保留相应的旧文件。检查变更后按「部署与维护」发布。
+
+首版历史共 279 件物品，包含云码库的 261 件和物价页来源的 18 件，覆盖 211 项配方的利润走势。可用 `node tools/update-crafting-history.cjs --from-dir 目录` 只读取本地档案。每个已报价物品对应一个 `物品ID.json` 文件，可使用云码库 7 天图表的原始数据对象，或包含 `source`（值为 `aitags`）、`id`、`item`（精确名称）、`labels` 和 `values` 的已核对小时记录。后一种格式沿用物价页的北京时间整点，保留原始来源，不插值。
+
 ## 热门物品价格曲线
 
 [打开物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html)可查看 84 件常用物品，包括[海洋之泪与非洲之心的 7 天对比](https://caii612473-bot.github.io/-delta-loadouts/market.html#item=15080050142&period=168&grain=hour&compare=15080050006)和[笔记本电脑的 30 天日均价](https://caii612473-bot.github.io/-delta-loadouts/market.html#item=15030050007&period=720&grain=day)。选集覆盖珍藏、电子、材料、消耗品、钥匙卡和装备，按常用物品整理，来源未披露成交量。
@@ -174,7 +203,7 @@ git diff --stat -- data/market
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
-- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火物资-离线版.html`、`烽火物资-活动档案.csv`、`烽火路线-离线版.html`、`烽火听力-离线版.html` 和 `烽火灵敏度-离线版.html`。六个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火制造-离线版.html`、`烽火物资-离线版.html`、`烽火物资-活动档案.csv`、`烽火路线-离线版.html`、`烽火听力-离线版.html` 和 `烽火灵敏度-离线版.html`。七个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
 
 ## 素材

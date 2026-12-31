@@ -1,0 +1,56 @@
+{
+  "source": "https://moligod.com/crafting",
+  "checked": "2026-12-31",
+  "materials": {
+    "15080050169": {
+      "name": "高性能燃油",
+      "grade": 5,
+      "quoted": true
+    },
+    "15030040014": {
+      "name": "电子干扰器",
+      "grade": 4,
+      "quoted": true
+    },
+    "15080050025": {
+      "name": "高级子弹生产零件",
+      "grade": 5,
+      "quoted": false
+    },
+    "15090010040": {
+      "name": "机械工蜂模型",
+      "grade": 5,
+      "quoted": false
+    },
+    "15080050063": {
+      "name": "哈夫克机密档案",
+      "grade": 5,
+      "quoted": false
+    },
+    "15080050130": {
+      "name": "电动马达",
+      "grade": 4,
+      "quoted": false
+    }
+  },
+  "rows": [
+    {"station":"workbench","out":"37240700001","name":".338 Lap Mag AP","qty":10,"grade":6,"icon":"gun/ammo/338.png","minutes":[null,null,240],"needs":[["15020050001",3],["15080050025",2],["15040010017",1],["15080050023",1]]},
+    {"station":"workbench","out":"37150600001","name":"6.8x51mm AP","qty":60,"grade":6,"icon":"gun/ammo/6.8x51.png","minutes":[null,null,240],"needs":[["15020010034",4],["15040010017",4],["15080050025",2]]},
+    {"station":"workbench","out":"37170600001","name":"7.62x51mm M61","qty":60,"grade":6,"icon":"gun/ammo/7.62x51mm.png","minutes":[null,null,240],"needs":[["15020050002",4],["15020050001",3],["15080050025",2]]},
+    {"station":"workbench","out":"37180600001","name":"7.62x54R SNB","qty":60,"grade":6,"icon":"gun/ammo/7.62x54mm.png","minutes":[null,null,240],"needs":[["15080050023",6],["15020050001",3],["15040010017",3],["15080050025",2]]},
+    {"station":"workbench","out":"37300600001","name":".50 BMG M10 RAZOR","qty":15,"grade":6,"icon":"37300600001.png","minutes":[null,null,240],"needs":[["15040010017",3],["15080050025",1]]},
+    {"station":"workbench","out":"37300600002","name":".50 BMG M3 K-0","qty":15,"grade":6,"icon":"37300600002.png","minutes":[null,null,240],"needs":[["15040010017",3],["15080050025",1]]},
+    {"station":"workbench","out":"37300700001","name":".50 BMG M903 SLAP","qty":10,"grade":6,"icon":"37300700001.png","minutes":[null,null,240],"needs":[["15040010017",1],["15080050025",1],["15080050169",1]]},
+    {"station":"armory","out":"11070005001","name":"飓风战术胸挂","qty":1,"grade":5,"icon":"11070005001.png","minutes":[null,1080,720],"needs":[["15020010008",2],["15020050003",2]]},
+    {"station":"armory","out":"11070005003","name":"黑鹰野战胸挂","qty":1,"grade":5,"icon":"11070005003.png","minutes":[null,1080,720],"needs":[["15020010005",3],["15020010008",3],["15020050003",2]]},
+    {"station":"armory","out":"11070005004","name":"DAR突击手胸挂","qty":1,"grade":5,"icon":"11070005004.png","minutes":[null,1080,720],"needs":[["15020010008",3],["15020050003",3],["15020010005",2],["15020010023",1]]},
+    {"station":"armory","out":"11080006003","name":"D7战术背包","qty":1,"grade":6,"icon":"11080006003.png","minutes":[null,null,720],"needs":[["15020010003",1],["15020040002",1],["15080050063",1]]},
+    {"station":"armory","out":"11080006004","name":"GTO重型战术包","qty":1,"grade":6,"icon":"11080006004.png","minutes":[null,null,720],"needs":[["15020010008",2],["15020010023",2],["15080050063",2],["15020040002",1]]},
+    {"station":"armory","out":"11050006003-1","name":"特里克MAS2.0装甲（全新）","qty":1,"grade":6,"icon":"11050006003.png","minutes":[null,null,720],"needs":[["15090010040",2],["15020010023",1],["15020010024",1],["15070040001",1]]},
+    {"station":"armory","out":"11050006001-1","name":"金刚防弹衣（全新）","qty":1,"grade":6,"icon":"11050006001.png","minutes":[null,null,720],"needs":[["15090010040",2],["15020010023",1],["15020010024",1],["15070040001",1]]},
+    {"station":"armory","out":"11050006004-1","name":"泰坦防弹装甲（全新）","qty":1,"grade":6,"icon":"11050006004.png","minutes":[null,null,720],"needs":[["15070040001",2],["15090010040",2]]},
+    {"station":"armory","out":"11010006004-1","name":"GT5 指挥官头盔（全新）","qty":1,"grade":6,"icon":"11010006004.png","minutes":[null,null,720],"needs":[["15020010024",2],["15090010040",2],["15020040002",1]]},
+    {"station":"armory","out":"11010006003-1","name":"DICH-9重型头盔（全新）","qty":1,"grade":6,"icon":"11010006003.png","minutes":[null,null,720],"needs":[["15020040002",3],["15090010040",2],["15020010024",1],["15030040014",1]]},
+    {"station":"armory","out":"11010006007-1","name":"H70 夜视精英头盔（全新）","qty":1,"grade":6,"icon":"11010006007.png","minutes":[null,null,720],"needs":[["15020010008",3],["15020010024",3],["15020040002",3],["15080050130",1]]}
+  ]
+}

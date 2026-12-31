@@ -368,3 +368,72 @@ for (const [, id] of routeHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
   assert.ok(routeHtml.includes('<symbol id="' + id + '"'), '未定义路线页图标 ' + id);
 }
 console.log(`机密大坝行政楼路线通过校验。${starts.length} 个出生点，${routePaths.size} 条路线。`);
+
+const craftHtml = read('crafting.html');
+export const craftScripts = [...craftHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m=>m[1]);
+const craftContext = {window:{}};
+assert.equal(craftScripts.at(-1),'crafting.js');
+for (const script of craftScripts) {
+  const parsed = new Script(read(script),{filename:script});
+  if (script!=='crafting.js') parsed.runInNewContext(craftContext,{timeout:1500});
+}
+const { CRAFT_DATA:craftData, CraftCore:craftCore } = craftContext.window;
+const recipes = craftCore.catalogue(craftData);
+const historySeries = craftContext.window.CRAFT_HISTORY;
+for (const [id, series] of Object.entries(historySeries)) {
+  assert.ok(craftData.items[id] && series.hours<=169, '未匹配制造报价 '+id);
+  const rows = craftContext.window.DeltaPrices.unpack(series);
+  assert.equal(rows.length,series.samples);
+}
+assert.ok(Object.keys(historySeries).length>=Object.values(craftData.items).filter(i=>i.price!=null).length*.9);
+const coverage = recipes.filter(r=>{
+  if (!historySeries[r.out] || !r.needs.every(([id])=>historySeries[id])) return false;
+  const series = {};
+  for (const id of [r.out,...r.needs.map(([id])=>id)]) series[id]=craftContext.window.DeltaPrices.unpack(historySeries[id]);
+  const {profits} = craftCore.historical(r,series);
+  assert.ok(profits.every(p=>Number.isSafeInteger(p.price)));
+  return profits.length>0;
+});
+assert.ok(coverage.length>0);
+checkDate(craftData.checked);
+checkDate(craftData.from.slice(0,10));
+checkDate(craftData.to.slice(0,10));
+assert.ok(craftData.from<=craftData.to);
+for (const src of ['data/crafting.js','data/crafting-history.js']) assert.ok(!read(src).toLowerCase().includes('</script'));
+assert.equal(new Set(recipes.map(r=>r.out)).size,recipes.length);
+assert.equal(new Set(craftData.icons).size,craftData.icons.length);
+const stationNames = Object.keys(craftCore.stations);
+assert.ok(stationNames.every(k=>recipes.some(r=>r.station===k && r.needs.length)));
+for (const [id,i] of Object.entries(craftData.items)) {
+  assert.match(id,/^\d{11}(?:-\d)?$/);
+  assert.ok(i.name.length && !/[<>\n\r]/.test(i.name));
+  assert.ok(i.price===null || craftCore.validPrice(i.price,1));
+  assert.ok(Number.isInteger(i.icon) && craftData.icons[i.icon]);
+}
+const formulas = new Set();
+for (const r of recipes) {
+  assert.ok(stationNames.includes(r.station) && r.qty>0 && r.unlock>0 && r.levels.length===3);
+  assert.ok(r.needs.length && new Set(r.needs.map(([id])=>id)).size===r.needs.length);
+  for (const m of r.materials) assert.ok(m.name && m.qty>0 && (r.price===null || m.price>0));
+  for (const lv of [1,2,3]) {
+    const calc=craftCore.calculate(r,lv,craftCore.defaultFee);
+    if (lv<r.unlock) {assert.equal(calc,null);continue;}
+    assert.ok(Number.isInteger(calc.minutes) && calc.minutes>0);
+    if (r.price==null) {assert.equal(calc.profit,null);assert.equal(calc.hourly,null);continue;}
+    assert.ok(Number.isSafeInteger(calc.formula) && Number.isSafeInteger(calc.profit));
+    assert.ok(calc.total>0 && calc.sale>0 && Number.isFinite(calc.hourly));
+  }
+  for (const code of r.codes) {
+    assert.ok(!formulas.has(code),'配方 ID 冲突 '+code);
+    formulas.add(code);
+  }
+}
+for (const page of [html,marketHtml,hearingHtml,lootHtml,sensitivityHtml,routeHtml,craftHtml]) {
+  assert.equal((page.match(/class="crafting-link" href="\.\/crafting\.html"/g)||[]).length,1);
+}
+for (const [,file] of (craftHtml+read('crafting.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
+  assert.ok(existsSync(join(root,file.split('#')[0])),'制造页缺少 '+file);
+}
+for (const [,id] of craftHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) assert.ok(craftHtml.includes('<symbol id="'+id+'"'));
+assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(craftHtml));
+console.log('特勤处制造校验通过。'+recipes.length+' 项，'+recipes.filter(r=>r.price!=null).length+' 项可估价，'+formulas.size+' 个分级配方 ID，'+coverage.length+' 项有全套小时报价。');

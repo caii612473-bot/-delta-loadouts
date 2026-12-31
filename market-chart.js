@@ -11,14 +11,14 @@ window.PriceChart = function PriceChart(format) {
   function scale(low, high, compare) {
     // Use uniform tick spacing and keep a constant series in the middle of the plot.
     if (low === high) {
-      const padding = compare ? 1 : Math.max(1, high * .03);
+      const padding = compare ? 1 : Math.max(1, Math.abs(high) * .03);
       low -= padding; high += padding;
     }
     const span = high - low, power = 10 ** Math.floor(Math.log10(span / 4));
     let best = null;
     for (const multiple of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12]) {
       const step = multiple * power;
-      const min = Math.floor(Math.max(compare ? -Infinity : 0, low - span * .03) / step);
+      const min = Math.floor(Math.max(compare || format.allowNegative ? -Infinity : 0, low - span * .03) / step);
       const max = Math.ceil((high + span * .03) / step);
       const n = max - min;
       const score = Math.abs(n - 5) * .25 + (n * step - span) / span;
@@ -75,7 +75,7 @@ window.PriceChart = function PriceChart(format) {
     let html = `<defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff762f" stop-opacity=".3"/><stop offset="1" stop-color="#ff762f" stop-opacity=".017"/></linearGradient></defs>`;
     for (const tick of ticks) {
       const yy = y(tick.value);
-      html += `<path class="gridline${comparing && Math.abs(tick.value) < 1e-8 ? ' zero' : ''}" d="M${left} ${yy}H${right}"/><text x="${left - 10}" y="${yy + 4}" text-anchor="end">${tick.text}</text>`;
+      html += `<path class="gridline${(comparing || format.allowNegative) && Math.abs(tick.value) < 1e-8 ? ' zero' : ''}" d="M${left} ${yy}H${right}"/><text x="${left - 10}" y="${yy + 4}" text-anchor="end">${tick.text}</text>`;
     }
     const useTime = span <= M.DAY && grain === 'hour';
     const room = right - left;

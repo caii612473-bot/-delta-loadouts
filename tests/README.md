@@ -14,6 +14,17 @@ node tests/browser.cjs
 
 如需针对已发布站点复测，可运行 `node tests/browser.cjs https://caii612473-bot.github.io/-delta-loadouts/`。测试不会向仓库写入数据，也不会登录游戏。
 
+## 特勤处制造
+
+```sh
+node tools/update-crafting-history.cjs --check
+node tests/crafting-core.cjs
+node tools/package.mjs
+node tests/crafting.cjs
+```
+
+本地校验无需更新行情。单元测试覆盖分级耗时、费率取整、保本边界、缺价、同一小时的材料与成品报价匹配、历史断档及异常来源数据。浏览器测试覆盖制造台切换、筛选排序、收藏、分享、批次试算、历史曲线、清单复制、CSV、窄屏和离线浏览。可用 `node tests/crafting.cjs https://caii612473-bot.github.io/-delta-loadouts/` 复测发布站点。
+
 ## 物价档案与页面
 
 ```sh

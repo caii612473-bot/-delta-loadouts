@@ -418,17 +418,17 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .results-head{padding-block:7px}
   .card-top{height:154px}
 }
-/* Keep all six pages, saved count and history on one navigation row. */
+/* Keep all seven pages, saved count and history on one navigation row. */
 @media(min-width:761px){
   .top-inner{gap:clamp(16px,2.5vw,34px)}
-  .tabs{gap:clamp(12px,1.6vw,23px)}
+  .tabs{gap:clamp(11px,1.1vw,16px)}
 }
-@media(min-width:761px) and (max-width:1250px){
+@media(min-width:761px) and (max-width:1290px){
   .top-inner{gap:18px}
   .tabs .ic{display:none}
   .utilities{gap:12px}
 }
-@media(min-width:761px) and (max-width:1000px){
+@media(min-width:761px) and (max-width:1050px){
   .brand{gap:7px}
   .brand span{font-size:19px}
   .tabs{gap:12px}
@@ -436,7 +436,7 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .utilities{font-size:12px;gap:8px}
   .top-inner{gap:15px}
 }
-@media(max-width:915px) and (min-width:761px){
+@media(max-width:968px) and (min-width:761px){
   .tabs .nav-extra{display:none}
   .tabs{gap:10px}
 }
@@ -445,12 +445,12 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .tabs a[aria-current=page]::after{height:2px}
   .tabs .ic{display:none}
 }
-@media(max-width:535px){
+@media(max-width:590px){
   .tabs .nav-extra{display:none}
   .tabs{gap:3px}
   .tabs a,.tabs button{padding-inline:0;font-size:12px}
 }
-@media(max-width:450px), (min-width:761px) and (max-width:818px){
+@media(max-width:498px), (min-width:761px) and (max-width:881px){
   .tabs .nav-wide{display:none}
   .tabs .badge{position:absolute;right:-6px;top:0;line-height:13px;font-size:11px;min-width:13px;padding-inline:2px}
 }
