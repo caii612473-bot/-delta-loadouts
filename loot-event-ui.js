@@ -97,7 +97,7 @@
     return open;
   }
 
-  window.createLootEventUI = ({ viewer, context, focus, change, expire, escape, linkOut, linkPrice, icon, save }) => {
+  window.createLootEventUI = ({ viewer, context, focus, change, expire, escape, linkOut, icon, save }) => {
     const openReport = reports(viewer, context);
     const archive = $('archiveDialog');
     const urgent = event => events.urgent(event, Date.now()) ? ' urgent' : '';
@@ -196,13 +196,12 @@
       const { item, event } = row;
       const ref = row.x == null ? '文字线索' : '参考网格 ' + gridRef(row);
       const evidence = item.evidence === '玩家标注' ? '玩家标注，待实测' : item.evidence;
-      const price = linkPrice(row.price) || '<span>本站暂无报价</span>';
       return `<div class="pin-info">
         <div><strong>${escape(row.kind)}</strong><span>${escape(item.method)}</span>${clock(event)}</div>
         <p>${escape(row.area)} · ${ref} · ${escape(events.modeLabel(row))}</p>
         <p>${escape(item.rule)}${escape(item.use)}</p>
         <p class="event-source" title="${escape(event.name)}">${escape(evidence)} · 北京时间 ${events.stamp(event.end)} 结束</p>
-        <div class="event-links">${sources(event)}${price}<button id="correctEvent">补充 / 纠错</button></div>
+        <div class="event-links">${sources(event)}<button id="correctEvent">补充 / 纠错</button></div>
       </div>`;
     }
     // Rebuild results only when a start, end or warning boundary is crossed.

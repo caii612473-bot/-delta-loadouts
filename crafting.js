@@ -3,7 +3,6 @@
   const $ = id=>document.getElementById(id);
   const C = window.CraftCore, data = window.CRAFT_DATA;
   const catalog = C.catalogue(data), byId = new Map(catalog.map(r=>[r.out,r]));
-  const market = new Set(window.DELTA_MARKET.items.map(m=>m.id));
   const trends = window.CraftingTrend();
   const storeKey = 'fenghuo.crafting.v1';
   const editor = $('editor'), body = $('dialogBody');
@@ -206,14 +205,10 @@
     editor.showModal();
     editor.scrollTop=0;
   }
-  function marketLink(id) {
-    if (!market.has(id)) return '';
-    return `<a class="price-link" href="${escape(document.querySelector('.market-link').getAttribute('href'))}#item=${id}" title="查看历史物价" aria-label="查看${escape(data.items[id].name)}历史物价">${icon('trend')}</a>`;
-  }
   function itemField(id,qty,output=false) {
     const item = data.items[id];
     return `<div class="item-line">
-      ${thumb(item)}<div class="mat-text"><b>${escape(item.name)}</b>${marketLink(id)}
+      ${thumb(item)}<div class="mat-text"><b>${escape(item.name)}</b>
       <small>${output?'产出':'需要'} <span data-qty="${qty}">×${qty}</span> · 参考 ${number(item.price)}</small></div>
       <input data-unit="${id}" aria-label="${escape(item.name)}${output?'出售':'材料'}单价" type="number" inputmode="numeric" min="${output?'1':'0'}" max="${C.maxPrice}" step="1" ${item.price==null?'placeholder="待填"':'required'} value="${config.prices[id] ?? item.price ?? ''}">
       <b data-amount="${id}"></b>

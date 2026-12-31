@@ -99,7 +99,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 console.log(`通过校验。${ids.size} 条完整游戏分享码，${used.size} 款物品，${origins.size} 个出处页面，${allPrices.length} 份来源记录。`);
 
-const marketHtml = read('market.html');
+const marketHtml = read('tools/retired/market.html.txt');
 const marketContext = { window: {} };
 const priceScripts = [...marketHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
 for (const file of priceScripts) {
@@ -118,7 +118,6 @@ assert.equal(new Set(market.items.map(i => i.name)).size, market.items.length);
 assert.equal(Object.keys(market.series).length, market.items.length);
 assert.equal(Object.keys(imageSources).length, market.items.length);
 assert.equal(readdirSync(join(root, 'assets/market')).length, market.items.length);
-assert.ok(html.includes('href="./market.html"') && marketHtml.includes('href="./index.html"'));
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(marketHtml), '物价页静态资源仅可使用本地文件');
 for (const [, path] of (marketHtml + read('market.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
   assert.ok(existsSync(join(root, path.split('#')[0])), '物价页缺少 ' + path);
@@ -143,7 +142,7 @@ for (const { name, id, group } of market.items) {
 }
 console.log(`物价档案通过校验。${market.items.length} 件物品，${quotes.toLocaleString('zh-CN')} 个小时报价。`);
 
-const hearingHtml = read('hearing.html');
+const hearingHtml = read('tools/retired/hearing.html.txt');
 export const hearingScripts = [...hearingHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
 const audio = { atob };
 for (const file of hearingScripts) {
@@ -151,7 +150,6 @@ for (const file of hearingScripts) {
   if (file !== 'hearing.js') script.runInNewContext(audio, { timeout: 1500 });
 }
 assert.equal(hearingScripts.at(-1), 'hearing.js');
-assert.ok([html, marketHtml, hearingHtml].every(page => page.includes('href="./hearing.html"')));
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(hearingHtml));
 for (const [, path] of (hearingHtml + read('hearing.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
   assert.ok(existsSync(join(root, path.split('#')[0])), '听力页缺少 ' + path);
@@ -190,7 +188,7 @@ export const loot = lootContext.window.LootCore;
 export const lootData = lootContext.window.DELTA_LOOT;
 export const lootGuides = lootContext.window.LOOT_GUIDES;
 assert.equal(typeof lootContext.window.LootMap, 'function');
-assert.ok([html, marketHtml, hearingHtml, lootHtml].every(page => page.includes('href="./loot.html"')));
+assert.ok([html, lootHtml].every(page => page.includes('href="./loot.html"')));
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(lootHtml));
 assert.equal(lootScripts.at(-1), 'loot.js');
 assert.equal(lootData.source, 'https://df.qq.com/cp/a20240729directory/');
@@ -299,7 +297,7 @@ for (const [, id] of lootHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
 }
 console.log(`活动资料通过校验。${seenEvents.size} 期，${lootEvents.rows.filter(r => r.x != null).length} 个参考点，${lootEvents.rows.filter(r => r.x == null).length} 条地图文字线索（含往期）。`);
 
-const sensitivityHtml = read('sensitivity.html');
+const sensitivityHtml = read('tools/retired/sensitivity.html.txt');
 export const sensitivityScripts = [...sensitivityHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
 assert.deepEqual(sensitivityScripts, ['sensitivity-core.js','sensitivity-axes.js','sensitivity-range.js','sensitivity-run.js','sensitivity.js']);
 const aim = { window: {} };
@@ -311,7 +309,6 @@ assert.equal(typeof aim.window.SensitivityRange, 'function');
 assert.equal(typeof aim.window.SensitivityRun, 'function');
 assert.equal(typeof aim.window.SensitivityAxes.targets, 'function');
 assert.equal(aim.window.SensitivityCore.optics.length, 6);
-assert.ok([html, marketHtml, hearingHtml, lootHtml, sensitivityHtml].every(page => page.includes('href="./sensitivity.html"')));
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(sensitivityHtml));
 for (const [, path] of (sensitivityHtml + read('sensitivity.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
   assert.ok(existsSync(join(root, path.split('#')[0])), '灵敏度页缺少 ' + path);
@@ -319,7 +316,7 @@ for (const [, path] of (sensitivityHtml + read('sensitivity.css')).matchAll(/(?:
 for (const [, id] of sensitivityHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) {
   assert.ok(sensitivityHtml.includes('<symbol id="' + id + '"'), '未定义灵敏度页图标 ' + id);
 }
-console.log('灵敏度测试脚本、镜别设置、页面入口与静态资源通过校验。');
+console.log('灵敏度归档资料通过校验。');
 
 const routeHtml = read('routes.html');
 export const routeScripts = [...routeHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
@@ -358,7 +355,7 @@ for (const r of RouteCore.routes) {
     routePaths.add(key);
   }
 }
-for (const page of [html, marketHtml, hearingHtml, lootHtml, sensitivityHtml, routeHtml]) {
+for (const page of [html, lootHtml, routeHtml]) {
   assert.equal((page.match(/class="route-link" href="\.\/routes\.html"/g) || []).length, 1);
 }
 for (const [, path] of (routeHtml + read('routes.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
@@ -428,7 +425,7 @@ for (const r of recipes) {
     formulas.add(code);
   }
 }
-for (const page of [html,marketHtml,hearingHtml,lootHtml,sensitivityHtml,routeHtml,craftHtml]) {
+for (const page of [html,lootHtml,routeHtml,craftHtml]) {
   assert.equal((page.match(/class="crafting-link" href="\.\/crafting\.html"/g)||[]).length,1);
 }
 for (const [,file] of (craftHtml+read('crafting.css')).matchAll(/(?:src="|href="|url\(")\.\/([^"]+)"/g)) {
@@ -439,6 +436,13 @@ assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(craftHtml));
 console.log('特勤处制造校验通过。'+recipes.length+' 项，'+recipes.filter(r=>r.price!=null).length+' 项可估价，'+formulas.size+' 个分级配方 ID，'+coverage.length+' 项有全套小时报价。');
 
 const builderHtml=read('builder.html');
+for(const key of ['market','hearing','sensitivity']){
+  const notice=read(key+'.html');
+  assert.ok(notice.includes('已关闭')&&notice.includes('href="./index.html"')&&!notice.includes('<script'));
+  for(const page of [html,craftHtml,builderHtml,lootHtml,routeHtml]){
+    assert.ok(!page.includes('href="./'+key+'.html"'),'发现已关闭的入口 '+key);
+  }
+}
 export const builderScripts = [...builderHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m=>m[1]);
 const builderEnv={window:{}};
 assert.equal(builderScripts.at(-1),'builder.js');
@@ -498,7 +502,7 @@ for(const key of Object.keys(guns)) {
   }
   assert.equal(model.problem({}),'');
 }
-for(const page of [html,marketHtml,craftHtml,builderHtml,hearingHtml,lootHtml,sensitivityHtml,routeHtml]) {
+for(const page of [html,craftHtml,builderHtml,lootHtml,routeHtml]) {
   assert.equal((page.match(/class="builder-link" href="\.\/builder\.html"/g)||[]).length,1);
 }
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(builderHtml));

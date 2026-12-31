@@ -17,7 +17,6 @@
   const storageKey = 'delta-loot-saved-v1';
   const pageSize = 24;
   const filterIds = ['kind', 'area', 'mode', 'floor', 'gate'];
-  const marketHref = $('marketLink').getAttribute('href');
   const symbols = {
     daba: 'M3 5h26v3H3zM7 8 5 24m11-16v15m9-15 2 16M11 9l-1 10m11-10 1 10M3 27l4-2 4 2 5-2 5 2 4-2 4 2',
     cgxg: 'M2 25 12 7l6 10m-5 8L23 5l7 20H2Zm6-10 4 2 3-3m4 0 4 2 3-3',
@@ -28,8 +27,6 @@
   };
   const linkOut = (url, label) =>
     `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}${icon('ext')}</a>`;
-  const linkPrice = item => item?.id ?
-    `<a class="price-return" href="${marketHref}#item=${item.id}">${icon('trend')}物价走势</a>` : '';
   const toggle = (el, on) => el.setAttribute('aria-pressed', String(!!on));
   function loadSaved() {
     try {
@@ -46,7 +43,7 @@
   const viewer = new window.LootMap(row => selectRow(row, true), showGroup);
   const eventUI = window.createLootEventUI({
     viewer, context: () => current, focus: focusEvents, change: filterEvents,
-    expire: refreshEvents, escape, linkOut, linkPrice, icon, save: row => saveBtn(row)
+    expire: refreshEvents, escape, linkOut, icon, save: row => saveBtn(row)
   });
   const total = maps.reduce((n, map) => n + map.points.length, 0);
   const spawnTotal = maps.reduce((n, map) => n + map.spawns.length, 0);
@@ -263,7 +260,7 @@
     else if (onlySaved) explanation = '仅显示这台设备上收藏的点位和线索。';
     else if (state.q) explanation = '找到 ' + all.filter(r => r.points.length + r.tips.length).length + ' 张相关地图。';
     info.innerHTML = (item ? `<strong>${escape(item.name)}</strong>` : '') +
-      `<span>${escape(explanation)}</span>${linkPrice(item)}`;
+      `<span>${escape(explanation)}</span>`;
     $('pointLabel').textContent = item ? '同类容器' : '容器点位';
     $('tipCount').textContent = tips.length;
     $('caveat').textContent = (map.key === 'cgxg' ? '长弓溪谷改版后，部分旧线索可能有变。' : '') +
@@ -378,7 +375,6 @@
     const name = row.names.join(' / ');
     const gate = [row.gate, row.mode && !row.gate.includes(row.mode) ? row.mode : ''].filter(Boolean).join(' · ');
     const area = row.x == null ? '仅文字' : '看区域';
-    const item = row.names.map(n => db.byName.get(n)).find(i => i.id);
     return `<article class="result-row tip-row" data-row="${row.id}">
       <div class="tip-top"><h3>${escape(name)}</h3>${saveBtn(row)}</div>
       <button class="tip-detail" data-jump="${row.id}" aria-pressed="${row === selected}">
@@ -386,7 +382,7 @@
         <span class="tip-text">${escape(row.text)}</span>
       </button>
       <div class="tip-bottom"><button data-jump="${row.id}">${icon(row.x == null ? 'note' : 'crosshair')}${area}</button>
-      ${row.names.length === 1 && !state.item ? linkPrice(item) : ''}${source(row)}</div>
+      ${source(row)}</div>
     </article>`;
   }
   function pointRow(p) {

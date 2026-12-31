@@ -74,7 +74,7 @@ async function test() {
     const pin = await $('#pinCard [data-save]').getAttribute('data-save');
     assert.match(pin, /^event-winter26-tree-daba-/);
     assert.match(await $('#pinCard').innerText(), /玩家标注，待实测/);
-    assert.match(await $('#pinCard').innerText(), /本站暂无报价/);
+    assert.doesNotMatch(await $('#pinCard').innerText(), /本站暂无报价|物价走势/);
     assert.equal(await $('#pinCard .price-return').count(), 0);
     assert.equal(await $('#pinCard a').count(), 2);
     await click('#pinCard [data-save]');

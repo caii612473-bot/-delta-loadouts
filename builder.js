@@ -213,6 +213,7 @@
     $('estimate').innerHTML=icon('coin')+price(empty?kit.w.price:code?r.ref.price:displayed.cost);
     $('subline').textContent=empty?'':code?'收录于 '+r.ref.date:'整套 '+price(displayed.price)+' · 战备 '+price(displayed.gear);
     $('akOpen').hidden=!detailed||!code;
+    $('gameBar').hidden=code||!r||!Object.keys(set).length;
     if(detailed&&code)$('akOpen').innerHTML=key==='akm'?'试用 AKM 压枪十件套 <span>查看属性与精校 →</span>':
       `${escape(cat.guns[key].short)} ${window.Precision.canTune(key)?'支持自动精校':'查看详细属性'} <span>生成配装 →</span>`;
     ak.render(!code&&detailed,set,displayed?.stats);
@@ -237,7 +238,7 @@
     $('explain').innerHTML=reason?`<p class="warning">${escape(reason)}</p>`:explanation(code);
     if (!code)drawParts();
     $('notice').textContent=code?'码库参考价来自收录日。面板为社区记录，部分方案未收录属性，导入效果以游戏预览为准。':
-      '配件资料整理于 '+data.date+'。属性和战备均为估算，生成的清单需要在游戏中手动装配。';
+      '配件资料整理于 '+data.date+'。属性和战备均为估算。可复制清单手动装配，或通过 Moligod 生成游戏码。';
     if(current)updateAddress();
     else replaceHash('gun='+key+'&mode='+mode+(detailed&&!code&&manual&&!Object.keys(set).length?'&demo=base':''));
   }
@@ -365,6 +366,34 @@
       '整套参考价 '+price(current.price)+' · 预计花费 '+price(current.cost)+' · 估算战备 '+price(current.gear),
       C.labels.map((n,i)=>n+' '+current.stats[i]).join(' / '),'资料整理于 '+data.date+'，实际属性与价格以游戏内为准。'].join('\n');
   }
+  function gameCode(){
+    if(mode!=='build'||!current||!Object.keys(set).length||kit.problem(set))return say('请先完成一套有效配装');
+    const changes=JSON.parse(tuneKey()||'{}');
+    // Preview switches are not part of a gunsmith solution. Use only structured slider values.
+    delete changes.pod;delete changes.laser;
+    const params=new URLSearchParams({gun:key,parts:C.signature(set)});
+    const tuned=Object.keys(changes).length;
+    if(tuned)params.set('tune',JSON.stringify(changes));
+    const url='https://moligod.com/gunsmith/#fh1&'+params;
+    const installed=document.documentElement.dataset.fhHelper==='1';
+    const gear=kit.order.filter(k=>set[k]).map(k=>`<li><span>${escape(kit.names.get(k))}</span>${escape(kit.parts[set[k]].name)}${changes[k]?'<b>精校</b>':''}</li>`).join('');
+    popup('game','生成改枪码',`<div class="game-flow">
+      <details class="game-parts"><summary>${escape(cat.guns[key].short)} · ${Object.keys(set).length} 件配件 · ${tuned} 件精校</summary><ul>${gear}</ul></details>
+      <p>游戏码由 <strong>Moligod</strong> 生成。配装助手只填写公开页面上的配件和精校值，需在对方页面登录并确认。</p>
+      <details class="game-install" ${installed?'':'open'}><summary>${installed?'已检测到配装助手':'首次使用 · 安装电脑浏览器助手'}</summary>
+        <ol><li><a id="helperDownload" download="game-helper.zip" href="./game-helper.zip">下载配装助手 ZIP</a> 并解压。</li>
+        <li>在 Chrome 打开 <code>chrome://extensions</code>，或在 Edge 打开 <code>edge://extensions</code>。</li>
+        <li>开启开发者模式，选择「加载已解压的扩展程序」，选中含 manifest.json 的文件夹。</li></ol>
+        <p>只需安装一次。<a href="https://github.com/caii612473-bot/-delta-loadouts/tree/main/tools/game-helper" target="_blank" rel="noopener noreferrer">查看助手源码</a></p>
+      </details>
+      <ol><li>打开模拟器，登录并关闭公告，点击左下角「确认带入」。会替换该页当前配装。</li>
+        <li>核对配件及战术设备位置，点击「核对并生成改枪码」。复制模拟器返回的完整码，在游戏的「改枪台 → 方案导入」中使用。</li></ol>
+      <p class="hint">按模拟器提示，码约 20 分钟有效。仅传递武器、配件和滑块，不含笔记、库存、设备开关或账号。未安装助手时，可复制清单手动装配。</p>
+      <div class="game-go"><button type="button" class="ctrl" id="gameList">复制清单</button>
+        <a class="ctrl primary" id="gameTarget" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="${escape(url)}">打开 Moligod ↗</a></div>
+    </div>`);
+    $('gameList').onclick=()=>copy(buildText(),'已复制当前配件与精校清单');
+  }
   async function copy(text,notice,codeID) {
     let ok=false;
     try{await navigator.clipboard.writeText(text);ok=true;}catch{
@@ -480,7 +509,7 @@
   }
   function help() {
     popup('help','数据与推荐规则',`<div class="notes"><h3>匹配改枪码</h3><p>从本站 ${cat.entries.length} 条已收录的烽火地带原码中选取。整套参考价不得超过预算。${Object.keys(data.codes).length} 条按完整码匹配到社区面板。没有面板的方案排在后面，缺数据时只比较价格。收录不代表已在游戏内验证。</p>
-      <h3>生成配装</h3><p>按可用槽位、前置配件和冲突规则搜索组合。每次保留多组高分、省钱、接近目标战备的候选，不能保证全局最优。属性为裸枪面板加配件变动，战备按武器与配件数值相加。自定义清单请手动装配，不能当作游戏导入码。</p>
+      <h3>生成配装</h3><p>按可用槽位、前置配件和冲突规则搜索组合。每次保留多组高分、省钱、接近目标战备的候选，不能保证全局最优。属性为裸枪面板加配件变动，战备按武器与配件数值相加。电脑端可用「生成改枪码」将配装带入 Moligod，登录后核对生成。复制清单只用于手动装配。</p>
       <h3>权重与取舍</h3><p>用五项面板相对裸枪的变化量评分，先按各项的数值范围换算，再按权重比例加总。高增益逐渐降权。普通模式略偏向低价，性价比模式增加价格影响。满改取消预算限制并侧重属性。瞄具按场景与倍数偏好加分，可手动更换并锁定。</p>
       <p>改枪码的面板按来源原值展示，可能出现负值或超过 100 的属性。每个「已有」标记最多抵扣一件，裸枪和已有配件仍计入整套参考价和战备。</p>
       <h3>方案对比</h3><p>点「固定当前」把方案记为 A，换枪、换配件或微调滑块，再点「方案对比」。也可直接从下拉框选择推荐、裸枪或收藏。差值按 B 减 A 计算。两套方案共用当前的裸枪计价和库存抵扣设置。固定方案保存在本机，比较不会改动正在编辑的配装。</p>
@@ -545,6 +574,7 @@
     $('copy').onclick=()=>mode==='code'?copy(current.code,'已复制完整改枪码',current.id):copy(buildText(),'已复制手动配件清单');
     $('share').onclick=()=>copy(location.href.split('#')[0]+'#'+shareString(),'已复制方案链接');
     $('saveSet').onclick=save;
+    $('gameCreate').onclick=gameCode;
     $('lockAll').onclick=()=>{
       if(locks.size)locks.clear();
       else {

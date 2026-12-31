@@ -65,4 +65,4 @@ node tests/akm-ui.cjs
 
 已确认 [三角洲数据帝的烽火改枪码 V2 文档](https://work-api.apifox.cn/513185324e0)和[筛选项文档](https://work-api.apifox.cn/513189966e0)可用于查询已有方案。本次未找到允许本站提交任意槽位和精校值并签发游戏导入码的公开授权接口。Moligod 登录后的网页功能不能证明第三方已有调用权限。
 
-本站继续区分收录原码和手动配件清单。后续需要取得服务方的接入授权、参数规范、有效期与额度说明，并在客户端验证导入后还原的槽位及精校。若签发服务需要密钥，应由独立服务保管。[GitHub Pages](https://docs.github.com/zh/pages/getting-started-with-github-pages/what-is-github-pages) 只发布静态资源。仓库和分享链接均不保存登录会话或密钥。
+[配装助手](../README.md#生成游戏改枪码)在用户确认后填入 Moligod 的网页表单，复核配装后由用户点击生成。本站没有接入对方的后台接口。若要直接签发，需要取得服务方的接入授权、参数规范、有效期与额度说明，并在客户端验证导入后还原的槽位及精校。若签发服务需要密钥，应由独立服务保管。[GitHub Pages](https://docs.github.com/zh/pages/getting-started-with-github-pages/what-is-github-pages) 只发布静态资源。仓库和分享链接均不保存登录会话或密钥。

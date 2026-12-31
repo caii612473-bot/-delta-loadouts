@@ -277,10 +277,7 @@ async function test() {
     assert.match(await $('#list').textContent(), /黑室/);
     await click('#pointsView');
     assert.equal(await $('#pointLabel').textContent(), '同类容器');
-    await click('#searchInfo a');
-    await page.waitForFunction(() => document.querySelector('#name')?.textContent === '显卡');
-    await click('#whereToFind');
-    await $('#lootSearch').waitFor();
+    assert.equal(await $('#searchInfo a').count(),0);
     assert.equal(await $('#lootSearch').inputValue(), '显卡');
     await fill('东楼经理室');
     assert.match(await $('#searchInfo').textContent(), /开门卡/);
@@ -301,7 +298,7 @@ async function test() {
       await settle();
       await fit('地图页面溢出 ' + width);
     }
-    console.log('物资与区域检索、房卡说明、物价双向跳转、空结果、25 档屏宽通过');
+    console.log('物资与区域检索、房卡说明、已关闭入口检查、空结果、25 档屏宽通过');
 
     const mobile = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     const phone = await mobile.newPage();
@@ -348,12 +345,9 @@ async function test() {
       assert.equal(await op.locator('#layerStatus').textContent(), '离线网格');
       assert.equal(await op.locator('#mapTitle').textContent(), '潮汐监狱');
       assert.equal(await op.locator('#tiles img').count(), 0);
-      await op.click('#searchInfo a');
-      await op.waitForFunction(() => document.querySelector('#name')?.textContent === '海洋之泪');
-      await op.click('#whereToFind');
-      await op.locator('#lootSearch').waitFor();
+      assert.equal(await op.locator('#searchInfo a').count(),0);
       assert.equal(await op.locator('#lootSearch').inputValue(), '海洋之泪');
-      await op.click('.hearing-link');
+      await op.click('.builder-link');
       await op.click('.loot-link');
       await op.click('.brand');
       await op.click('.loot-link');
