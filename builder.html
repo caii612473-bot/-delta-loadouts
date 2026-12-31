@@ -10,19 +10,19 @@
   <title>智能改枪 · 烽火码库</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css?v=72f8224c318a">
-  <link rel="stylesheet" href="./builder.css?v=6a17f97b35aa">
+  <link rel="stylesheet" href="./builder.css?v=86fe973ccae3">
   <script defer src="./data/catalog.js?v=c3452f972748"></script>
   <script defer src="./data/builder.js?v=afcfd48dfffc"></script>
-  <script defer src="./builder-core.js?v=e96b31dbdf8a"></script>
+  <script defer src="./builder-core.js?v=642060415ba8"></script>
   <script defer src="./data/akm.js?v=94809a4d324d"></script>
   <script defer src="./data/precision.js?v=093505870a41"></script>
   <script defer src="./akm-core.js?v=70b0e4c263c3"></script>
-  <script defer src="./precision-core.js?v=540539e8005d"></script>
+  <script defer src="./precision-core.js?v=c119b61ba342"></script>
   <script defer src="./akm-ui.js?v=b957631b9502"></script>
   <script defer src="./builder-compare.js?v=41de9a009466"></script>
-  <script defer src="./data/code-parts.js?v=81a680374b4d"></script>
-  <script defer src="./builder-links.js?v=1eaa5bb95508"></script>
-  <script defer src="./builder.js?v=99281de0b02e"></script>
+  <script defer src="./data/code-parts.js?v=39bdd0dfb5f8"></script>
+  <script defer src="./builder-links.js?v=63642ee2cb13"></script>
+  <script defer src="./builder.js?v=b4b6d8e7874a"></script>
 </head>
 <body class="builder">
   <a class="skip" href="#settings">跳到配装设置</a>
@@ -133,6 +133,10 @@
           <div class="detail-head"><span>属性权重</span><button id="adjust" type="button" aria-pressed="false">自定义 <svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg></button></div>
           <div id="weights"></div>
           <div id="extras" hidden>
+            <label id="exactOption" hidden>
+              <input id="exactOnly" type="checkbox">
+              <span>只看 100% 匹配的原码<small>按原码的配件和数量配装。槽位与精校需在游戏里核对。</small></span>
+            </label>
             <div class="dual">
               <label>最低战备<span class="unit"><input type="number" id="minimum" placeholder="不限" inputmode="decimal" min="0" step="0.0001" max="10000"><i>万</i></span></label>
               <label>瞄准镜<select id="optic"><option>自动</option><option>低倍</option><option>高倍</option><option value="不用">不用</option></select></label>
@@ -159,7 +163,10 @@
         <div id="partCodeBar" hidden>
           <svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>
           <div><strong id="partCodeText"></strong><small id="partCodeHint"></small></div>
-          <button type="button" class="ctrl" id="partCodeOpen"></button>
+          <div class="pc-tools">
+            <button type="button" class="ctrl" id="partCodeOpen"></button>
+            <button type="button" class="ctrl" id="partCodeAction" hidden></button>
+          </div>
         </div>
         <div id="choices"></div>
         <div id="explain"></div>

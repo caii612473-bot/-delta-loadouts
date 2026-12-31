@@ -124,4 +124,4 @@ AWM、SV-98、R93、M82 也没有分段数据。SR9 的后坐细分项在参考�
 
 ## 校验命令
 
-更新数据后执行 `node tools/check.mjs`、`node tests/precision.cjs` 和 `node tests/akm.cjs`。更换原始配件表时要复核前置条件、冲突、增量校正和特殊配件伤害表。各枪的可选配件集合必须与采样表对应。重新生成离线版后，在装有 Playwright 和 Chromium 的环境执行 `node tests/precision-ui.cjs`、`node tests/akm-ui.cjs`、`node tests/compare-ui.cjs` 与 `node tests/builder.cjs`。
+更新数据后执行 `node tools/check.mjs`、`node tests/precision.cjs` 和 `node tests/akm.cjs`。更换原始配件表时要复核前置条件、冲突、增量校正和特殊配件伤害表。基础槽位和原有扩展槽位的可选配件须与采样表对应。SVCH 专用后托单独列入未采样项。2026-12-31 按 [DFTTK 枪械改装](https://dfttk.com/firefight/builder) 的 [20261210-midseason-balance.1 公开数据](https://dfttk.com/data/v3/manifest.json) 核对护木、枪管、转接件与嵌套增高座。在 `precision-core.js` 的 `mounts` 中单独维护新增的联动槽位，按原有配件表计算基础属性，未采样项不标记为实测。重新生成离线版后，在装有 Playwright 和 Chromium 的环境执行 `node tests/precision-ui.cjs`、`node tests/akm-ui.cjs`、`node tests/compare-ui.cjs` 与 `node tests/builder.cjs`。

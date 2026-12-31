@@ -614,3 +614,20 @@
 .pc-stats{display:flex;flex-wrap:wrap;gap:6px 15px;font-size:13px;color:var(--faint);margin-top:10px}
 .pc-stats b{color:var(--light)}
 .pc-tune{font-size:13px;line-height:1.7;color:#ffb27e;margin:10px 0}
+
+#exactOption{display:flex;align-items:flex-start;gap:9px;cursor:pointer;padding:11px 12px;margin-bottom:13px;border:1px solid #3a444e;border-radius:7px;background:#1c232b;color:var(--light);font-size:14px;line-height:1.5}
+#exactOption:has(:checked){border-color:#326754;background:#152923;color:var(--green)}
+#exactOnly{flex:none;width:16px;height:16px;accent-color:var(--green);margin:2px 0 0}
+#exactOption small{display:block;margin-top:3px;font-size:12px;color:#a9b4c0}
+.pc-tools{display:flex;flex:none;align-items:center;margin-left:auto;gap:7px}
+#partCodeAction,#useMinimum{color:#7aeac7;background:#18362e;border-color:#336757}
+#useMinimum,#freeBuild,#restorePrevious{margin:3px 7px 3px 0}
+#hotHint{margin:0 0 10px}
+@media(max-width:1060px){
+  #partCodeBar{flex-wrap:wrap}
+  #partCodeBar>.pc-tools{flex-wrap:wrap;max-width:100%}
+}
+@media(max-width:570px){
+  #partCodeBar>.pc-tools{width:100%}
+  .pc-tools .ctrl{flex:1;font-size:13px;padding-inline:7px}
+}

@@ -43,15 +43,24 @@
     const exclude=(barrel,slot,ids)=>{
       for(const id of ids)blocks.push(['2',barrel,slot,id]);
     };
-    if(k==='svch')return {slots:gun.slots.map(([slot,name,ids])=>
-      [slot,name,slot==='3'?ids.filter(id=>id!=='13040000235'):ids])};
+    // The current SVCH stock socket includes the dedicated stock. It has
+    // five base stats, but no separately measured detailed panel.
+    if(k==='svch')return {unmeasured:['13040000235']};
     if(k==='m14'||k==='m7'){
       for(const id of gun.slots.find(r=>r[0]==='2')[2])adds.push(['2',id,'2>6','枪口',['13130000229']]);
       if(k==='m14')return {adds:adds.filter(r=>r[1]!=='13050000233')};
       exclude('13020000518','17',panels);
     }
     if(k==='kc17')exclude('13020000554','2>6',['']);
-    if(k==='aug')exclude('13020000365','20',panels);
+    if(k==='aug'){
+      exclude('13020000365','20',panels);
+      // The handguard determines the optic socket. Only the integral-optic
+      // barrel replaces it, so a butt pad or a magazine cannot add a second one.
+      // Previously saved builds can still use their original socket paths.
+      const paths=['11','2>11','3>11','5>11'];
+      for(const [i,a] of paths.entries())for(const b of paths.slice(i+1))blocks.push([a,'',b,'']);
+      return {blocks:blocks.filter(r=>r[2]!=='11'||r[0]==='2')};
+    }
     if(k==='p90')exclude('13020000473','2>19',['']);
     if(k==='uzi'){
       for(const slot of ['4>8','4>19','4>20'])blocks.push(['4','13050000280',slot,'']);
@@ -91,12 +100,130 @@
     }
     return {blocks,adds};
   }
+  // Public DFTTK socket data, 2026-12-10. These parent/child rules are separate
+  // from the single-part observations used to estimate the detailed panels.
+  function mounts(key,gun){
+    const rules=[];
+    const add=(from,id,to,name,ids)=>{
+      const allowed=ids.filter(x=>gun.mods[x]);
+      if(allowed.length)rules.push([from,id,to,name,allowed]);
+    };
+    // A compact riser can sit on a multi-purpose riser. Only walk known
+    // socket paths, and only expose parts that are in this gun's own list.
+    const addMissing=(from,id,to,name,ids)=>{
+      const existing=gun.adds.find(r=>r[0]===from&&r[1]===id&&r[2]===to);
+      add(from,id,to,name,ids.filter(x=>!existing?.[4].includes(x)));
+    };
+    const sights=gun.slots.find(r=>r[0]==='11'||r[0]==='4>11')||
+      (key==='qbz95-1'&&gun.adds.find(r=>r[2]==='37>11')?.slice(2));
+    if(sights){
+      const [root,,allowed]=sights;
+      const micro=['13110000043','13110000044','13110000062','13110000063','13110000087','13110000102'];
+      const adapters=[['13210000012','>41'],['13210000014','>11']];
+      const mount='13210000013';
+      for(const [id,suffix] of adapters){
+        if(allowed.includes(id))addMissing(root,id,root+suffix,'增高座瞄准镜',micro);
+      }
+      if(allowed.includes(mount)){
+        const top=root+'>50';
+        const optics=micro.concat(['13110000040','13110000042','13110000046','13110000061','13110000064',
+          '13110000065','13110000066','13110000098','13210000012','13210000014']);
+        addMissing(root,mount,top,'增高架瞄准镜',optics);
+        addMissing(root,mount,root+'>14','增高架镭指',['13160000005','13160000006','13160000009','13160000010']);
+        for(const [id,suffix] of adapters)if(gun.mods[id])add(top,id,top+suffix,'增高座瞄准镜',micro);
+      }
+      for(const id of ['13110000090','13110000091','13110000092','13110000069','13110000070','13110000082','13110000052','13110000056','13110000057']){
+        if(allowed.includes(id))addMissing(root,id,root+'>45','遮光罩',['13370000001']);
+      }
+    }
+    const panels=['13320000001','13320000005','13320000010','13320000015','13320000020'];
+    const top=['13160000005','13160000006','13160000007','13160000009','13160000010','13160000018'];
+    const left=top.slice(0,-1).concat('13160000008','13160000014','13160000016');
+    const right=left.concat('13160000018');
+    const tactical=(from,id,target,ids)=>add(from,id,target,'战术配件('+({'17':'上','19':'左','20':'右'})[target.split('>').pop()]+')',ids);
+    // These barrels force a replacement handguard with more grip/rail options.
+    const barrels=gun.slots.find(r=>r[0]==='2')?.[2]||[];
+    for(const id of barrels){
+      if(['13020000425','13020000433','13020000419','13020000420','13020000421','13020000428','13020000427','13020000430',
+          '13020000472','13020000473','13020000579'].includes(id))add('2',id,'2>6','枪口',['13130000229']);
+      if(id==='13020000529'&&key==='qjb201')tactical('2',id,'19',panels);
+      if((key==='m4a1'&&id==='13020000349')||['13020000493','13020000419','13020000421'].includes(id))tactical('2',id,'17',panels);
+      if(['13020000506','13020000472','13020000529','13020000320'].includes(id)||
+         (key==='car-15'&&['13020000347','13020000348','13020000349','13020000351'].includes(id))){
+        tactical('2',id,'20',panels);
+      }
+      if((key==='m16a4'||key==='car-15')&&id==='13020000173'){
+        add('2',id,'2>8','前握把',Object.keys(gun.mods).filter(x=>x.startsWith('1314')));
+        add('2',id,'2>10','脚架',['13170000004']);
+        tactical('2',id,'2>17',top);
+        tactical('2',id,'2>19',left.concat(panels));
+        tactical('2',id,key==='m16a4'?'2>20':'20',key==='m16a4'?right.concat(panels):panels);
+        for(const [slot,side] of [['32','上'],['34','左'],['35','右']])add('2',id,'2>'+slot,'导轨('+side+')',panels);
+      }
+      if(id==='13020000512'&&key==='sr9'){
+        for(const [slot,side] of [['34','左'],['35','右']])add('2',id,'2>'+slot,'导轨('+side+')',panels);
+        tactical('2',id,'2>17',top);
+        tactical('2',id,'2>19',left);
+        add('2',id,'2>10','脚架',['13170000004']);
+      }
+      const full=['13020000369','13020000370','13020000532','13020000533','13020000428','13020000429',
+        '13020000430','13020000472','13020000506','13020000507'];
+      if(full.includes(id)||id==='13020000563'||id==='13020000564'){
+        const excludes=id==='13020000564'?[24,28,34,39,42]:id==='13020000563'?[42]:[];
+        const base=gun.slots.find(r=>r[0]==='8')?.[2]||[];
+        const more=Object.keys(gun.mods).filter(x=>x.startsWith('1314')&&!base.includes(x)&&!excludes.includes(+x.slice(-2)));
+        add('2',id,'8','前握把',more);
+      }
+    }
+    if(key==='m249'){
+      for(const id of ['13120000234','13120000333','13120000342','13120000036']){
+        add('5',id,'5>44','弹匣底座',['13340000001','13340000005','13340000009']);
+      }
+      for(const id of ['13050000186','13050000338']){
+        for(const slot of ['19','20'])tactical('4',id,'4>'+slot,panels);
+      }
+    }
+    if(!['sks','mini-14','mdr','svch'].includes(key))return rules;
+    if(key==='mdr'||key==='svch'){
+      // The long MDR barrel forces its matching handguard. SVCH only gains
+      // these panel positions on the two replacement handguards.
+      const mdr=key==='mdr',from=mdr?'2':'4';
+      for(const id of mdr?['13020000616']:['13050000402','13050000403']){
+        for(const slot of ['17','19','20'])tactical(from,id,mdr?slot:'4>'+slot,panels);
+        if(mdr)add(from,id,'2>10','脚架',['13170000004']);
+      }
+      return rules;
+    }
+    const sks=key==='sks',from=sks?'37':'4';
+    const family=prefix=>Object.keys(gun.mods).filter(id=>id.startsWith(prefix));
+    for(const id of sks?['13050000254']:['13050000180','13050000181','13050000182']){
+      const advanced=sks||id==='13050000182',integral=id==='13050000181';
+      const rail=advanced?panels:[];
+      if(sks){
+        add(from,id,'37>1','握把',family('1303'));
+        add(from,id,'37>5','弹匣',['13120000239','13120000240']);
+        tactical(from,id,'37>17',top.concat(rail));
+      }
+      if(!integral)add(from,id,from+'>3','枪托',family('1304'));
+      const grips=sks||integral?family('1314'):[21,22,23,25,26,29,32,33,35,37,38,40,43].map(n=>'131400000'+n);
+      add(from,id,from+'>8','前握把',grips);
+      if(advanced)add(from,id,from+'>10','脚架',['13170000004']);
+      tactical(from,id,from+'>19',left.concat(rail));
+      tactical(from,id,from+'>20',right.concat(rail));
+    }
+    const mag=sks?'37>5':'5';
+    for(const id of sks?['13120000239','13120000240']:['13120000035','13120000267']){
+      add(mag,id,mag+'>44','弹匣底座',sks?['13340000003','13340000007','13340000011']:['13340000001','13340000005','13340000009']);
+    }
+    return rules;
+  }
   function rules(input){
     const data=A.rules(input);
     for(const [k,row] of Object.entries(src.guns)){
       const gun=data.guns[k];
       data.guns[k]={...gun,...slotsFor(k,gun),scoreOnly:!row.bands.length,base:row.stats,caliber:row.caliber,mods:{...gun.mods,...row.changes}};
     }
+    for(const [k,gun] of Object.entries(data.guns))gun.mounts=mounts(k,gun);
     return data;
   }
   function previewFor(d,kit,key){

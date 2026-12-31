@@ -486,10 +486,24 @@ for(const row of partCodes.rows){
   if(ids.has(tail))assert.ok(entries.some(e=>e.code===row.code&&e.gun===row.gun));
   associations.add(tail);
   if(row.provider==='orzice')checkDate(row.collected);
-  else assert.match(row.slug,/^[a-z0-9-]+$/);
+  else if(row.slug)assert.match(row.slug,/^[a-z0-9-]+$/);
+  else assert.ok(row.snapshot);
+  if(row.snapshot){
+    checkDate(row.snapshot);
+    assert.ok(row.snapshot<=partCodes.date&&Number.isSafeInteger(row.usage)&&row.usage>=0);
+  }
   assert.ok(row.parts.length&&row.parts.every(id=>Object.hasOwn(withPanels.guns[row.gun].mods,id)));
 }
 assert.ok(associations.size);
+assert.equal(new Set(partCodes.rows.map(r=>r.gun)).size,Object.keys(guns).length);
+for(const [key,weapon] of Object.entries(withPanels.guns)){
+  const kit=optimizer.compile(withPanels,key);
+  for(const [from,id,target,,options] of weapon.mounts){
+    assert.ok(kit.names.has(from)&&kit.parts[id]&&kit.order.indexOf(from)<kit.order.indexOf(target),key+' '+target);
+    assert.ok(options.length&&options.every(x=>kit.parts[x]),key+' '+id);
+  }
+  assert.ok(partCodes.rows.some(r=>r.gun===key&&match.arrange(kit,r.parts)),key+' 缺少完整试装方案');
+}
 console.log('原码配件清单通过校验。'+associations.size+' 条，覆盖 '+new Set(partCodes.rows.map(r=>r.gun)).size+' 款武器。');
 for(const [key,g] of Object.entries(precision.guns)){
   const kit=optimizer.compile(withPanels,key),{model}=panels.forGun(key,kit);
@@ -497,7 +511,7 @@ for(const [key,g] of Object.entries(precision.guns)){
   assert.ok(g.base.every((n,i)=>Number.isFinite(n)&&(n>0||g.noRecoil&&i<5&&n===0)));
   assert.deepEqual(model.analyze({},g.stats).v,g.base);
   const ids=new Set([...kit.w.slots,...kit.w.adds].flatMap(row=>row.at(-1)));
-  assert.deepEqual(new Set(Object.keys(g.sampled)),ids,'请同步更新配件数据 '+key);
+  assert.deepEqual(new Set([...Object.keys(g.sampled),...(kit.w.unmeasured||[])]),ids,'请同步更新配件数据 '+key);
   for(const row of [g,...Object.values(g.variants)]){
     assert.equal(row.ammo.length,g.labels.length);
     for(const ammo of row.ammo)assert.equal(ammo.length,row.bands.length||1);

@@ -26,26 +26,71 @@
       const calibrated=slots&&typeof row.tune==='string'?row.tune===tune:null;
       return {row,...diff,slots,calibrated};
     }).sort((a,b)=>b.ratio-a.ratio||Number(b.calibrated===true)-Number(a.calibrated===true)||
-      Number(b.slots===true)-Number(a.slots===true)||b.common.length-a.common.length||a.row.code.localeCompare(b.row.code));
+      Number(b.slots===true)-Number(a.slots===true)||b.common.length-a.common.length||
+      (b.row.usage||0)-(a.row.usage||0)||a.row.code.localeCompare(b.row.code));
   }
   // A feasible arrangement is a preview, never evidence of the original slots.
-  function arrange(kit,items,preferred={}){
-    const left=bag(items),set={};
+  function arrange(kit,items,fixed={}){
+    if(!items.length||kit.problem(fixed))return null;
+    const left=bag(items),set={...fixed};
+    for(const id of Object.values(fixed)){
+      if(!left.get(id))return null;
+      left.set(id,left.get(id)-1);
+    }
+    // Count possible remaining sockets for each part before exploring a branch.
+    // A sight that needs a riser cannot be placed if its last socket is past.
+    const slots=new Map(kit.order.filter(k=>!set[k]).map(k=>[k,new Set()]));
+    function add(slot,ids){
+      if(slots.has(slot))for(const id of ids)if(left.get(id))slots.get(slot).add(id);
+    }
+    for(const [slot,,ids] of kit.w.slots)add(slot,ids);
+    for(const [parent,id,slot,,ids] of kit.unlocks){
+      if(set[parent]?set[parent]===id:left.get(id))add(slot,ids);
+    }
+    const possible=new Map();
+    const order=[...slots].filter(([,ids])=>ids.size);
+    for(const [,ids] of order)for(const id of ids)possible.set(id,(possible.get(id)||0)+1);
+    for(const [id,n] of left)if(n>(possible.get(id)||0))return null;
     let steps=0;
     function fill(i,remaining){
       if(!remaining)return !kit.problem(set);
-      if(kit.order.length-i<remaining||++steps>8000)return false;
-      const slot=kit.order[i];
-      const options=kit.slotsFor(set,slot).filter(id=>left.get(id)>0);
-      if(options.includes(preferred[slot]))options.unshift(...options.splice(options.indexOf(preferred[slot]),1));
-      for(const id of options){
+      if(order.length-i<remaining||++steps>15000)return false;
+      const [slot,ids]=order[i];
+      let required;
+      for(const id of ids){
+        if(left.get(id)&&possible.get(id)===left.get(id)){
+          if(required)return false;
+          required=id;
+        }
+      }
+      for(const id of ids)possible.set(id,possible.get(id)-1);
+      const choices=kit.slotsFor(set,slot);
+      for(const id of ids){
+        if((required&&required!==id)||!left.get(id)||!choices.includes(id)||kit.conflict(set,slot,id))continue;
         set[slot]=id;left.set(id,left.get(id)-1);
-        if(!kit.problem(set)&&fill(i+1,remaining-1))return true;
+        if(fill(i+1,remaining-1))return true;
         left.set(id,left.get(id)+1);delete set[slot];
       }
-      return fill(i+1,remaining);
+      if(!required&&fill(i+1,remaining))return true;
+      for(const id of ids)possible.set(id,possible.get(id)+1);
+      return false;
     }
-    return fill(0,items.length)?set:null;
+    return fill(0,items.length-Object.keys(fixed).length)?set:null;
+  }
+  function popular(rows){
+    const sums=new Map();
+    for(const r of rows)if(r.snapshot)sums.set(r.gun,(sums.get(r.gun)||0)+r.usage);
+    return [...sums.keys()].sort((a,b)=>sums.get(b)-sums.get(a)||a.localeCompare(b));
+  }
+  function solve(rows,key,kit,current,opts){
+    const fixed=kit.pinned(current,opts.locks),sets=new Map();
+    for(const r of rows){
+      if(r.gun!==key||r.parts.some(id=>opts.banned.has(id)))continue;
+      const set=r.signature?C.restore(r.signature):arrange(kit,r.parts,fixed);
+      if(!set||kit.problem(set)||difference(r.parts,Object.values(set)).ratio!==1)continue;
+      sets.set(C.signature(set),set);
+    }
+    return kit.solve(current,opts,[...sets.values()]);
   }
   function cleanTune(value){
     const state=JSON.parse(value||'{}');
@@ -53,7 +98,8 @@
     return Object.keys(state).length?JSON.stringify(state):'';
   }
   function checkCode(cat,gun,code){
-    const name=cat.guns[gun]?.name;
+    // The published revolver code omits the leading dot. Keep the source string intact.
+    const name=gun==='357zuolun'&&cat.guns[gun]?.name==='.357左轮'&&code==='357左轮-烽火地带-6K0GJES00O7QKM36C04OA'?'357左轮':cat.guns[gun]?.name;
     if(!name||typeof code!=='string'||!code.startsWith(name+'-烽火地带-')||
       !/^6[0-9A-V]{20}$/.test(code.slice(name.length+'-烽火地带-'.length)))return false;
     return true;
@@ -66,7 +112,7 @@
       return {code:e.code,ref:e.refs[0],gap,values,delta};
     }).sort((a,b)=>a.gap-b.gap||a.ref.price-b.ref.price).slice(0,3);
   }
-  function init({cat,data,ids,read,write,popup,copy,say,escape,price,state}){
+  function init({cat,data,ids,read,write,popup,copy,say,escape,price,state,rematch}){
     const P=scope.Precision,db=scope.CODE_PARTS;
     const $=id=>document.getElementById(id),store='builder.v1.linkedCodes';
     const byCode=new Map(db.rows.map(r=>[r.code,r]));
@@ -84,7 +130,7 @@
       if(official&&difference(official.parts,parts).ratio!==1)return null;
       const {model}=P.forGun(x.gun,kit);
       const valid=typeof x.tune==='string'&&model.encode(model.decode(set,x.tune))===x.tune&&cleanTune(x.tune)===x.tune;
-      return {gun:x.gun,code:x.code,signature:x.signature,parts,tune:valid?x.tune:null,slug:official?.slug,provider:official?.provider};
+      return {gun:x.gun,code:x.code,signature:x.signature,parts,tune:valid?x.tune:null,slug:official?.slug,provider:official?.provider,usage:official?.usage,snapshot:official?.snapshot};
     }
     const saved=read(store,[]);
     let own=[];
@@ -123,10 +169,18 @@
         best?description(best):'这款武器还没有关联清单';
       const hint=mode?(row?'查看原码配件及来源':'生成配装后，按相同配件和数量查找原码'):
         best?precision(best):more?'有同枪面板参考 · 配件未知':'可关联在游戏里核对过的原码';
-      $('partCodeText').textContent=title;
-      $('partCodeHint').textContent=hint;
+      const exact=best&&best.ratio===1;
+      $('partCodeText').textContent=(exact?'100% · ':'')+title;
+      $('partCodeAction').hidden=mode;
+      $('partCodeAction').textContent=exact?'复制原码':'按原码重配';
+      $('partCodeAction').onclick=exact?()=>copyRow(best.row):rematch;
+      $('partCodeHint').textContent=exact&&!best.row.signature?'槽位、精校未核对，请在游戏里确认':hint;
       $('partCodeOpen').textContent=mode?(row?'查看配件':'去配装'):best?'配件找码':more?'面板参考':'关联原码';
       bar.classList.toggle('matched',!!best&&best.ratio===1);
+    }
+    function copyRow(row){
+      const id=tail(row.code);
+      copy(row.code,'已复制原码，槽位和精校请在游戏中核对',ids.has(id)?id:null);
     }
     function chips(items){
       return [...bag(items)].map(([id,n])=>`<span>${escape(data.parts[id][0])}${n>1?' ×'+n:''}</span>`).join('');
@@ -167,6 +221,7 @@
         <div class="pc-meta">${local?'<span>本机记录</span>':''}
           ${r.slug?`<a target="_blank" rel="noopener noreferrer" href="https://deltagamehub.com/weapons/build-codes/${escape(r.slug)}">公开清单 ↗</a>`:''}
           ${r.provider==='orzice'?'<a target="_blank" rel="noopener noreferrer" href="https://work-api.apifox.cn/513185324e0">三角洲数据帝 V2 ↗</a>':''}
+          ${r.snapshot?`<a target="_blank" rel="noopener noreferrer" href="https://dfttk.com/recommendations?mode=firefight">DFTTK ↗</a><span>使用 ${price(r.usage)} 次 · ${r.snapshot}</span>`:''}
           ${ref?`<span>参考价 ${price(ref.price)} · ${ref.date}</span>`:''}
         </div>
         <div class="pc-actions">
@@ -203,10 +258,12 @@
         else document.querySelector('[data-mode="build"]').click();
         return;
       }
-      const candidates=assess(rows(),s.key,s.set,s.tune);
-      const more=references(s);
+      const all=assess(rows(),s.key,s.set,s.tune);
+      const onlyExact=s.exact&&all[0]?.ratio===1;
+      const candidates=onlyExact?all.filter(x=>x.ratio===1):all;
+      const more=onlyExact?[]:references(s);
       popup('partCodes',cat.guns[s.key].short+' · 配件找码',`
-        <p class="hint">当前 ${Object.keys(s.set).length} 件配件 · 同枪清单 ${candidates.length} 条。${candidates.length?'按相同件数占两边合并件数的比例排序，重复件分别计算。':''}原码不限预算，复制后请在游戏中核对。</p>
+        ${onlyExact?`<p class="hint">共 ${candidates.length} 条原码的配件和数量完全相同。导入游戏后请核对槽位与精校。</p>`:`<p class="hint">当前 ${Object.keys(s.set).length} 件配件 · 同枪清单 ${candidates.length} 条。${candidates.length?'按相同件数占两边合并件数的比例排序，重复件分别计算。':''}原码不限预算，复制后请在游戏中核对。</p>`}
         <details class="pc-bind" ${candidates.length||more.length?'':'open'}>
           <summary>关联我的改枪码</summary>
           <form id="pcBind">
@@ -237,7 +294,7 @@
       const {pcCopy,pcRemove}=btn.dataset;
       if(pcCopy){
         const row=lookup(pcCopy);
-        if(row)copy(row.code,'已复制原码，请在游戏内核对',ids.has(pcCopy)?pcCopy:null);
+        if(row)copyRow(row);
       }else if(pcRemove){
         if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.textContent='确认解除';return;}
         if(save(own.filter(x=>tail(x.code)!==pcRemove))){
@@ -248,7 +305,8 @@
         }
       }
     });
-    return {summary,lookup,standalone};
+    return {summary,lookup,standalone,hot:popular(db.rows).slice(0,10),
+      solve:(key,kit,current,opts)=>solve(rows(),key,kit,current,opts)};
   }
-  scope.PartCodes={assess,panels,difference,arrange,cleanTune,checkCode,init};
+  scope.PartCodes={solve,popular,assess,panels,difference,arrange,cleanTune,checkCode,init};
 })(typeof window==='undefined'?module.exports:window);

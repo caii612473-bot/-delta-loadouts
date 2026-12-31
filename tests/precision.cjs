@@ -32,6 +32,13 @@ for(const [k,g] of Object.entries(src.guns)){
   }
   const slots=kit.w.slots.concat(kit.w.adds);
   const ids=new Set(slots.flatMap(r=>r.at(-1)));
+  if(k==='svch'){
+    assert.deepEqual(kit.w.unmeasured,['13040000235']);
+    assert.ok(ids.delete('13040000235'));
+    assert.equal(kit.problem({3:'13040000235'}),'');
+    assert.ok(valid(preview({3:'13040000235'})));
+    assert.equal(preview({3:'13040000235'}).reference,false);
+  }
   assert.deepEqual(new Set(Object.keys(g.sampled)),ids,k);
   for(const id of ids){
     const parent=g.parents[id];

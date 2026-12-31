@@ -51,7 +51,8 @@
       slot(k,name);
       base.set(k,ids);
     }
-    for(const [k,id,target,name,ids] of w.adds) {
+    const unlocks=w.adds.concat(w.mounts||[]);
+    for(const [k,id,target,name,ids] of unlocks) {
       slot(target,name);
       if(!extra.has(target))extra.set(target,[]);
       extra.get(target).push([k,id,ids]);
@@ -133,21 +134,22 @@
       for(const k of locks)requireSlot(k);
       return fixed;
     }
-    function solve(current,opts) {
+    function solve(current,opts,listedSets=null) {
       const {budget,minimum,weights,locks,banned,optic}=opts;
       const fixed=pinned(current,locks), start=measure(fixed,opts);
       if(optic==='不用'&&Object.keys(fixed).some(sight))return {reason:'已锁定瞄具。请先解锁，或更换瞄准镜偏好。',rows:[]};
       if(problem(fixed)||Object.values(fixed).some(id=>banned.has(id)))return {reason:'锁定项包含禁用或不兼容的配件，请先检查锁定项。',rows:[]};
-      if(start.cost>budget)return {reason:'裸枪和锁定项已超出预算，最低需要 '+start.cost.toLocaleString('zh-CN')+' 哈夫币。',rows:[]};
+      if(!listedSets&&start.cost>budget)return {reason:'裸枪和锁定项已超出预算，最低需要 '+start.cost.toLocaleString('zh-CN')+' 哈夫币。',rows:[]};
       const allowance=Number.isFinite(budget)?Math.max(1,budget-start.cost):400000;
       const priceWeight=opts.preset==='满改毕业'?0:opts.preset==='性价比'?9:opts.preset==='卡战备'?13:3;
       const lens=weights[4]>=20?'高倍':'低倍';
+      const highPower=id=>/(?:^|[^\d.])[3-9](?:\.\d+)?倍|[三四五六七八九十]倍|可调|多倍率|变倍|测距|火控|望远|狙击镜/.test(parts[id].name);
       function utility(row) {
         let bonus=0;
         const opticSlot=mainSlots.find(k=>row.set[k]);
         if(optic!=='不用' && opticSlot){
           const target=optic==='自动'?lens:optic;
-          const high=/(?:^|[^\d.])[3-9](?:\.\d+)?倍|[三四五六七八九十]倍|可调|多倍率|变倍|测距|火控|望远|狙击镜/.test(parts[row.set[opticSlot]].name);
+          const high=highPower(row.set[opticSlot]);
           bonus=high===(target==='高倍')?6:1;
         }
         return row.score+bonus;
@@ -160,7 +162,7 @@
       }
       // Keep inexpensive, high-scoring and high-readiness paths at each
       // step. This is a bounded search, not an exhaustive optimality claim.
-      let pool=[grade(start)];
+      let pool=listedSets?[]:[grade(start)];
       function thin(rows) {
         if(rows.length<=48)return rows;
         const choices=new Set();
@@ -182,7 +184,18 @@
         for(const row of bands.values())choices.add(row);
         return [...choices];
       }
-      for(const k of order) {
+      if(listedSets){
+        // Use the same cost, scores, gear and tuning constraints as the free search.
+        // Keep over-budget rows until all other constraints have been checked.
+        for(const set of listedSets){
+          if(problem(set)||Object.entries(fixed).some(([k,id])=>set[k]!==id))continue;
+          const ids=Object.values(set);
+          if(ids.some(id=>banned.has(id)))continue;
+          if(optic==='不用'&&Object.keys(set).some(sight))continue;
+          if((optic==='低倍'||optic==='高倍')&&!ids.some(id=>id.startsWith('1311')&&highPower(id)===(optic==='高倍')))continue;
+          pool.push(grade(measure(set,opts)));
+        }
+      }else for(const k of order) {
         if(fixed[k])continue;
         const isSight=sight(k);
         if(isSight&&(optic==='不用'||!mainSight(k)))continue;
@@ -193,7 +206,7 @@
             const p=parts[id];
             if(banned.has(id) || conflict(row.set,k,id))continue;
             if(isSight&&/增高|转接/.test(p.name))continue;
-            if(!opts.assess && !isSight && !minimum && !p.mods.some(n=>n>0) && !w.adds.some(r=>r[0]===k&&r[1]===id))continue;
+            if(!opts.assess && !isSight && !minimum && !p.mods.some(n=>n>0) && !unlocks.some(r=>r[0]===k&&r[1]===id))continue;
             const discount=opts.deduct&&opts.owned.has(id)&&!Object.values(row.set).includes(id);
             const cost=row.cost+(discount?0:p.price);
             if(cost>budget)continue;
@@ -206,6 +219,7 @@
       // Suppress cosmetic permutations and favor the cheaper equivalent.
       pool.sort((a,b)=>a.cost-b.cost);
       const usable=[];
+      let minimumCost=Infinity;
       for(const row of pool){
         if(row.gear<minimum||problem(row.set)||!Object.keys(row.set).length)continue;
         // Defer the cost of precision tuning until the shortlist. A neutral
@@ -213,9 +227,15 @@
         if(opts.refine){
           const result=opts.refine(row);
           if(result.gap!==0)continue;
-          usable.push({...row,gap:0,tune:result.tune,adjustable:result.adjustable,
+          Object.assign(row,{gap:0,tune:result.tune,adjustable:result.adjustable,
             value:row.value+result.bonus,balance:row.balance+result.bonus});
-        }else if(!opts.assess||row.gap===0)usable.push(row);
+        }else if(opts.assess&&row.gap!==0)continue;
+        minimumCost=Math.min(minimumCost,row.cost);
+        if(row.cost<=budget)usable.push(row);
+      }
+      if(!usable.length&&listedSets){
+        if(Number.isFinite(minimumCost))return {rows:[],minimumCost,reason:'预算内没有完全匹配的原码。满足其他条件至少需要 '+minimumCost.toLocaleString('zh-CN')+' 哈夫币。'};
+        return {rows:[],reason:'没有同时符合条件的原码。请检查锁定、禁用、瞄准镜、战备和细分限制。'};
       }
       if(!usable.length&&opts.assess)return {reason:'搜索范围内未找到同时满足预算、战备和细分属性限制的组合。请放宽条件后重试。',rows:[]};
       if(!usable.length)return {reason:minimum?'当前预算和战备下未找到合适组合，可降低战备要求或提高预算。':'未找到可用配件，请提高预算或减少禁用项。',rows:[]};
@@ -227,7 +247,7 @@
         seen.add(variant(pick));
         rows.push({...pick,label});
       }
-      choose('智能推荐',usable,(a,b)=>b.balance-a.balance||a.cost-b.cost);
+      choose(listedSets?'原码推荐':'智能推荐',usable,(a,b)=>b.balance-a.balance||a.cost-b.cost);
       const best=rows[0];
       const cheap=usable.filter(r=>r.cost<best.cost);
       const near=cheap.filter(r=>r.value>=best.value-8);
@@ -236,7 +256,7 @@
       if(rows.length<3)choose('均衡备选',usable,(a,b)=>b.balance-a.balance||a.cost-b.cost);
       return {rows,reason:''};
     }
-    return {w,parts,order,names,slotsFor,problem,replace,measure,solve};
+    return {w,parts,order,names,slotsFor,problem,replace,measure,solve,unlocks,conflict,pinned};
   }
   function rankCodes(catalog,data,key,opt) {
     const gun=data.guns[key];

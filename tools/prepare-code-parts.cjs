@@ -66,10 +66,53 @@ function mergeV2(index,pages,date){
   }
   return {index:{date:counts.added?date:index.date,rows},counts};
 }
+// Import only public game identifiers and aggregate usage. Discard names of players,
+// URLs of screenshots and all unrelated fields. No network requests at build time.
+function mergeRecommendations(index,page,date){
+  assert.match(date,/^20\d\d-\d\d-\d\d$/);
+  assert.ok(date>=index.date&&page?.schemaVersion===2&&page.kind==='recommendedLoadouts'&&
+    page.mode==='sol'&&Array.isArray(page.solutions),'需要烽火地带公开推荐清单');
+  const snapshot=page.fetchedAt.slice(0,10);
+  assert.match(snapshot,/^20\d\d-\d\d-\d\d$/);
+  assert.ok(snapshot<=date);
+  const rows=index.rows.map(r=>({...r})),byId=new Map(rows.map(r=>[r.code.slice(-21),r]));
+  const byItem=new Map(Object.entries(cat.guns).map(([k,g])=>[g.item,k]));
+  const catalog=new Map(cat.entries.map(r=>[r.code.slice(-21),r.code]));
+  const counts={added:0,duplicate:0,skipped:0};
+  for(const source of page.solutions){
+    const gun=byItem.get(source?.weaponId);
+    const {code,partItemIds:parts,applyNum:usage}=source||{};
+    if(!gun||source.mode!=='sol'||source.weaponName!==cat.guns[gun].name||!PartCodes.checkCode(cat,gun,code)||
+       source.partsComplete!==true||!Array.isArray(source.unmappedPartIds)||source.unmappedPartIds.length||
+       !Array.isArray(parts)||!parts.length||parts.length>70||!Number.isSafeInteger(usage)||usage<0||
+       parts.some(id=>typeof id!=='string'||!/^\d{11}$/.test(id)||!Object.hasOwn(data.guns[gun].mods,id))){
+      counts.skipped++;continue;
+    }
+    const id=code.slice(-21),existing=byId.get(id);
+    if(catalog.has(id))assert.equal(catalog.get(id),code,'与主码库冲突 '+id);
+    if(existing){
+      assert.ok(existing.gun===gun&&existing.code===code&&PartCodes.difference(existing.parts,parts).ratio===1,'配件清单冲突 '+id);
+      assert.ok(!existing.snapshot||existing.snapshot<=snapshot,'请使用较新的使用量快照');
+      Object.assign(existing,{snapshot,usage});
+      counts.duplicate++;
+    }else{
+      const row={gun,code,parts:parts.slice(),snapshot,usage};
+      byId.set(id,row);rows.push(row);counts.added++;
+    }
+  }
+  assert.ok(counts.added+counts.duplicate,'没有通过校验的清单');
+  return {index:{date,rows},counts};
+}
 if(require.main===module){
   const [source,date,...files]=process.argv.slice(2);
   let data;
-  if(source==='--add-v2'){
+  if(source==='--recommendations'){
+    const page=JSON.parse(fs.readFileSync(files[0],'utf8'));
+    const result=mergeRecommendations(readData('code-parts'),page,date);
+    console.log(result.counts);
+    if(!files.includes('--write')&&!files.includes('--check')){console.log('预览完成，未写入文件。');process.exit(0);}
+    data=result.index;
+  }else if(source==='--add-v2'){
     const pages=files.filter(f=>!f.startsWith('--')).map(f=>JSON.parse(fs.readFileSync(f,'utf8')));
     assert.ok(pages.length,'请指定本地 V2 JSON 响应文件');
     const result=mergeV2(readData('code-parts'),pages,date);
@@ -78,11 +121,14 @@ if(require.main===module){
     data=result.index;
   }else{
     data=collect(source,date);
-    const other=fs.existsSync(path.join(__dirname,'../data/code-parts.js'))?readData('code-parts').rows.filter(r=>r.provider==='orzice'):[];
+    const other=fs.existsSync(path.join(__dirname,'../data/code-parts.js'))?readData('code-parts').rows.filter(r=>r.provider==='orzice'||r.snapshot):[];
     for(const row of other){
       const match=data.rows.find(r=>r.code===row.code);
       if(!match)data.rows.push(row);
-      else assert.equal(PartCodes.difference(match.parts,row.parts).ratio,1,row.code);
+      else {
+        assert.equal(PartCodes.difference(match.parts,row.parts).ratio,1,row.code);
+        if(row.snapshot)Object.assign(match,{snapshot:row.snapshot,usage:row.usage});
+      }
     }
   }
   const text='window.CODE_PARTS = {"date":'+JSON.stringify(data.date)+',"rows":[\n'+data.rows.map(row=>JSON.stringify(row)).join(',\n')+'\n]};\n';
@@ -91,4 +137,4 @@ if(require.main===module){
   else fs.writeFileSync(target,text);
   console.log(data.rows.length+' 条公开原码，'+new Set(data.rows.map(r=>r.gun)).size+' 款武器。');
 }
-module.exports={collect,mergeV2};
+module.exports={collect,mergeV2,mergeRecommendations};

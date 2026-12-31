@@ -69,8 +69,11 @@
   // Older cached pages may not include the optional parts index yet.
   const linked=$('partCodeBar')&&window.PartCodes&&window.CODE_PARTS?window.PartCodes.init({
     cat,data,ids,escape,read,write,popup,say,copy,price,
-    state:()=>({key,mode,current,set,tune:window.PartCodes.cleanTune(tuneKey())})
+    rematch:()=>{$('exactOnly').checked=true;compute(true);},
+    state:()=>({key,mode,current,set,exact:exactMode(),tune:window.PartCodes.cleanTune(tuneKey())})
   }):{summary(){},lookup(){return null;}};
+  const exactMode=()=>mode==='build'&&!!linked.solve&&$('exactOnly').checked;
+  const hot=linked.hot||[];
   const tab=(label,k,selected)=>`<button type="button" data-preset="${k}" aria-pressed="${selected}">${label}</button>`;
   function say(text) {
     clearTimeout(timer);
@@ -130,10 +133,12 @@
     for(const b of $('modes').children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
     for(const b of $('money').children)b.setAttribute('aria-pressed',String(b.dataset.cash===$('budget').value));
     $('extras').hidden=code;
+    $('exactOption').hidden=!linked.solve;
     $('minimum').disabled=code;
-    $('generate').innerHTML=icon('spark')+(code?'智能匹配改枪码':'一键智能配装');
+    $('generate').innerHTML=icon('spark')+(code?'智能匹配改枪码':exactMode()?'按原码智能配装':'一键智能配装');
     $('manageParts').innerHTML=icon('ban')+`管理配件 · 禁用 ${banned.size} / 已有 ${owned.size}`+icon('right');
     $('modeHint').textContent=code?'按收录整套价格筛选，复制后在游戏内预览。':detailed?'重新生成会替换手调值，建议先收藏当前方案。':'按槽位和冲突规则组合，提供手动安装清单。';
+    if(exactMode())$('modeHint').textContent='只推荐能完整试装的清单。自动精校仅用于本站预览，不会改写原码。';
     $('workbench').hidden=code;
   }
   function sampleCodes() {
@@ -161,7 +166,7 @@
       return false;
     }
     $('error').hidden=true;
-    let reason='';
+    let reason='',minimumCost;
     const opts=readOptions();
     if(mode==='code') {
       allCodes=C.rankCodes(cat,data,key,opts);
@@ -172,7 +177,8 @@
       }
     } else {
       if(detailed)ak.configure(opts);
-      const result=kit.solve(set,opts);
+      const result=exactMode()?linked.solve(key,kit,set,opts):kit.solve(set,opts);
+      minimumCost=result.minimumCost;
       solutions=result.rows;
       reason=result.reason;
     }
@@ -182,7 +188,7 @@
       set={...current.set};
       if(detailed)ak.load(set,current.tune,current.adjustable);
     }
-    render(reason);
+    render(reason,minimumCost);
     if(focus){
       if(innerWidth<=800)$('results').scrollIntoView({block:'start'});
       say(current?(mode==='code'?'已匹配 '+allCodes.length+' 条收录码':'已计算 '+solutions.length+' 套配装'):reason);
@@ -209,7 +215,7 @@
     $('saveSet').title=saved?'取消收藏':'收藏这个方案';
     $('saveSet').setAttribute('aria-label',$('saveSet').title);
   }
-  function render(reason='') {
+  function render(reason='',minimumCost) {
     const code=mode==='code',r=current;
     const displayed=r||(code?null:kit.measure(set,readOptions()));
     const lockedPreview=!r&&!code&&Object.keys(set).length;
@@ -243,11 +249,33 @@
         ${!code&&detailed?ak.proposal(item):''}</button>`;
     }).join('');
     $('explain').innerHTML=reason?`<p class="warning">${escape(reason)}</p>`:explanation(code);
+    if(!r&&exactMode()&&!manual&&$('error').hidden){
+      const panel=$('explain');
+      if(minimumCost){
+        const adjust=document.createElement('button');
+        adjust.className='ctrl';adjust.id='useMinimum';adjust.textContent='预算调至 '+minimumCost/10000+' 万';
+        adjust.onclick=()=>{$('budget').value=String(minimumCost/10000);compute();};
+        panel.append(adjust);
+      }
+      if(lockedPreview){
+        const restore=document.createElement('button');
+        restore.className='ctrl';restore.id='restorePrevious';restore.textContent='继续编辑原配装';
+        restore.onclick=()=>{$('exactOnly').checked=false;manualSet(set);};
+        panel.append(restore);
+      }
+      const free=document.createElement('button');
+      free.className='ctrl';free.id='freeBuild';free.textContent='改用自由配装';
+      free.onclick=()=>{$('exactOnly').checked=false;compute();};
+      panel.append(free);
+    }
     if (!code)drawParts();
     $('notice').textContent=code?'码库参考价来自收录日。面板为社区记录，部分方案未收录属性，导入效果以游戏预览为准。':
       '配件资料整理于 '+data.date+'。属性和战备均为估算。可复制清单手动装配，或在「配装对比」下查找配件接近的游戏原码。';
+    if(!code&&Object.values(set).some(id=>!window.PRECISION_DATA.guns[key]?.sampled[id])&&key!=='akm'){
+      $('notice').textContent+=' 部分新增配件仅有基础属性，细分数据为估算。';
+    }
     if(current)updateAddress();
-    else replaceHash('gun='+key+'&mode='+mode+(detailed&&!code&&manual&&!Object.keys(set).length?'&demo=base':''));
+    else replaceHash('gun='+key+'&mode='+mode+(exactMode()?'&exact=1':'')+(detailed&&!code&&manual&&!Object.keys(set).length?'&demo=base':''));
   }
   function explanation(code) {
     if(!current)return '';
@@ -295,6 +323,10 @@
     const p=new URLSearchParams({gun:key,mode});
     if(mode==='code')p.set('code',current.id);
     else p.set('parts',C.signature(set));
+    if(exactMode()){
+      p.set('exact','1');
+      if($('budget').validity.valid)p.set('budget',$('budget').value||'all');
+    }
     if(tuneKey())p.set('tune',tuneKey());
     return p.toString();
   }
@@ -339,6 +371,12 @@
   function fromURL() {
     const p=new URLSearchParams(location.hash.slice(1));
     mode=p.get('mode')==='build'?'build':'code';
+    $('exactOnly').checked=mode==='build'&&p.get('exact')==='1';
+    if(exactMode()&&p.has('budget')){
+      const limit=p.get('budget');
+      if(limit==='all')$('budget').value='';
+      else if(/^\d{1,5}(?:\.\d{1,4})?$/.test(limit)&&Number(limit)<=10000)$('budget').value=limit;
+    }
     useWeapon(owns(data.guns,p.get('gun'))?p.get('gun'):'akm');
     if(p.has('parts')) {
       if(loadBuild(key,p.get('parts'),p.get('tune')))return;
@@ -391,18 +429,20 @@
   function picker(){
     focusGun=key;filterCat=cat.guns[key].category;searchText='';
     popup('weapon','选择武器',`<label class="finder">${icon('search')}<input id="findGun" type="search" placeholder="输入枪名或简称" aria-label="搜索武器名称" maxlength="45"></label>
-      <div id="types" class="chips"></div><div id="gunList"></div>
+      <div id="types" class="chips"></div><p class="hint" id="hotHint" hidden>按 DFTTK 收录原码的累计使用次数排序，取前十款。价格为裸枪参考价。</p><div id="gunList"></div>
       <div class="confirm"><span id="selectedName"></span><button class="primary ctrl" id="confirmGun">确定切换</button></div>`);
     showGuns(true);
   }
   function showGuns(scroll) {
-    const types=['全部','自动精校','步枪','冲锋枪','射手步枪','狙击枪','轻机枪','霰弹枪','手枪','特殊'];
+    const types=['全部',...(hot.length?['热门']:[]),'自动精校','步枪','冲锋枪','射手步枪','狙击枪','轻机枪','霰弹枪','手枪','特殊'];
     $('types').innerHTML=types.map(v=>`<button data-category="${v}" aria-pressed="${v===filterCat}">${v}${v==='自动精校'?' · '+index.filter(window.Precision.canTune).length:''}</button>`).join('');
-    const matches=index.filter(k=>{
+    const trending=filterCat==='热门';
+    $('hotHint').hidden=!trending;
+    const matches=(trending?hot:index).filter(k=>{
       const g=cat.guns[k];
-      return (filterCat==='全部'||g.category===filterCat||filterCat==='自动精校'&&window.Precision.canTune(k))&&C.tidy([k,g.name,g.aliases,g.short].join(' ')).includes(C.tidy(searchText));
+      return (trending||filterCat==='全部'||g.category===filterCat||filterCat==='自动精校'&&window.Precision.canTune(k))&&C.tidy([k,g.name,g.aliases,g.short].join(' ')).includes(C.tidy(searchText));
     });
-    matches.sort((a,b)=>(b===key)-(a===key));
+    if(!trending)matches.sort((a,b)=>(b===key)-(a===key));
     if(!matches.includes(focusGun))focusGun=matches[0];
     $('gunList').innerHTML=matches.map(k=>{
       const g=cat.guns[k];
@@ -494,7 +534,7 @@
   function help() {
     popup('help','数据与推荐规则',`<div class="notes"><h3>匹配改枪码</h3><p>从本站 ${cat.entries.length} 条已收录的烽火地带原码中选取。整套参考价不得超过预算。${Object.keys(data.codes).length} 条按完整码匹配到社区面板。没有面板的方案排在后面，缺数据时只比较价格。收录不代表已在游戏内验证。</p>
       <h3>生成配装</h3><p>按可用槽位、前置配件和冲突规则搜索组合。每次保留多组高分、省钱、接近目标战备的候选，不能保证全局最优。属性为裸枪面板加配件变动，战备按武器与配件数值相加。自定义清单请手动装配，不能当作游戏导入码。</p>
-      <h3>配件找码</h3><p>生成配装后，按同枪的配件种类和数量查找原码。首批清单来自 <a href="https://deltagamehub.com/weapons/build-codes" target="_blank" rel="noopener noreferrer">Delta Game Hub</a>，${window.CODE_PARTS?.date||data.date} 整理 ${window.CODE_PARTS?.rows.length||0} 条带清单的烽火方案。重复配件各算一件，同一配件取两边较少的数量计入相同件数，取较多的数量计入合并件数。重合率不代表精校、安装位置或价格相同。关联原码只保存在本机，不写入分享链接。</p>
+      <h3>配件找码</h3><p>生成配装后，按同枪的配件种类和数量查找原码。选「只看 100% 匹配的原码」后，仅用能完整试装且满足条件的清单生成配装。公开清单来自 <a href="https://dfttk.com/recommendations?mode=firefight" target="_blank" rel="noopener noreferrer">DFTTK</a> 和 <a href="https://deltagamehub.com/weapons/build-codes" target="_blank" rel="noopener noreferrer">Delta Game Hub</a>，${window.CODE_PARTS?.date||data.date} 整理 ${window.CODE_PARTS?.rows.length||0} 条带清单的烽火方案。重复配件各算一件，同一配件取两边较少的数量计入相同件数，取较多的数量计入合并件数。重合率不代表精校、安装位置或价格相同。关联原码只保存在本机，不写入分享链接。</p>
       <h3>权重与取舍</h3><p>用五项面板相对裸枪的变化量评分，先按各项的数值范围换算，再按权重比例加总。高增益逐渐降权。普通模式略偏向低价，性价比模式增加价格影响。满改取消预算限制并侧重属性。瞄具按场景与倍数偏好加分，可手动更换并锁定。</p>
       <p>改枪码的面板按来源原值展示，可能出现负值或超过 100 的属性。每个「已有」标记最多抵扣一件，裸枪和已有配件仍计入整套参考价和战备。</p>
       <h3>方案对比</h3><p>点「固定当前」把方案记为 A，换枪、换配件或微调滑块，再点「方案对比」。也可直接从下拉框选择推荐、裸枪或收藏。差值按 B 减 A 计算。两套方案共用当前的裸枪计价和库存抵扣设置。固定方案保存在本机，比较不会改动正在编辑的配装。</p>
@@ -527,6 +567,7 @@
     Object.keys(C.maps).forEach(n=>$('scene').add(new Option(n,n)));
     $('scene').onchange=()=>{selectPreset('地图推荐');compute();};
     $('conditions').onsubmit=e=>{e.preventDefault();compute(true);};
+    $('exactOnly').onchange=()=>compute();
     $('akAuto').onchange=()=>{
       if(manual){ak.updateHint();say('将在下次生成配装时生效');}
       else compute();
@@ -580,7 +621,7 @@
     $('more').onclick=()=>popup('codes',cat.guns[key].short+' · 预算内方案 '+allCodes.length,`<div class="rows">${allCodes.map(r=>codeCard(r)).join('')}</div>`);
     $('dismiss').onclick=()=>dialog.close();
     dialog.addEventListener('input',e=>{
-      if(e.target.id==='findGun'){searchText=e.target.value;if(filterCat!=='自动精校')filterCat='全部';showGuns(false);$('gunList').scrollTop=0;}
+      if(e.target.id==='findGun'){searchText=e.target.value;if(filterCat!=='自动精校'&&filterCat!=='热门')filterCat='全部';showGuns(false);$('gunList').scrollTop=0;}
       if(e.target.id==='findPart'){searchText=e.target.value;showParts();}
       if(e.target.id==='paste')findCode(e.target.value);
     });
