@@ -14,6 +14,16 @@ node tests/browser.cjs
 
 如需针对已发布站点复测，可运行 `node tests/browser.cjs https://caii612473-bot.github.io/-delta-loadouts/`。测试不会向仓库写入数据，也不会登录游戏。
 
+## 智能改枪
+
+```sh
+node tests/builder-core.cjs
+node tools/package.mjs
+node tests/builder.cjs
+```
+
+第一项逐枪检查原码对应关系、预算、战备、属性、瞄具偏好、锁定、冲突、重复配件抵扣和分享数据还原。浏览器测试覆盖十档屏宽、原码复制与反查、配装调整、精校笔记、收藏、分享和断网触控。用 `node tests/builder.cjs https://caii612473-bot.github.io/-delta-loadouts/` 可对发布版本执行在线部分。
+
 ## 特勤处制造
 
 ```sh

@@ -261,6 +261,7 @@
       <label for="fullCode" class="field-label">完整改枪码</label>
       <textarea id="fullCode" readonly rows="2" spellcheck="false">${esc(m.code)}</textarea>
       <div class="dialog-actions">${copyButton(m)}${share}</div>
+      <a class="quiet-link match-link" href="${esc(document.querySelector('.builder-link').getAttribute('href'))}#code=${m.id}">在智能改枪中查看和对比 ${icon('right')}</a>
       <h3>来源与参考价</h3>
       <div class="sources">${refs}</div>
       <p class="note">资料日期和价格来自原页面，未在游戏内逐条验证。图示为游戏基础物品，实际方案和花费以导入预览为准。</p>

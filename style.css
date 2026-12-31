@@ -418,17 +418,19 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .results-head{padding-block:7px}
   .card-top{height:154px}
 }
-/* Keep all seven pages, saved count and history on one navigation row. */
+/* Keep all eight pages, saved count and history on one navigation row. */
 @media(min-width:761px){
-  .top-inner{gap:clamp(16px,2.5vw,34px)}
-  .tabs{gap:clamp(11px,1.1vw,16px)}
+  .top-inner{gap:20px}
+  .tabs{gap:10px}
+  .tabs a,.tabs button{gap:5px}
+  .utilities{gap:14px}
 }
-@media(min-width:761px) and (max-width:1290px){
+@media(min-width:761px) and (max-width:1320px){
   .top-inner{gap:18px}
   .tabs .ic{display:none}
   .utilities{gap:12px}
 }
-@media(min-width:761px) and (max-width:1050px){
+@media(min-width:761px) and (max-width:1120px){
   .brand{gap:7px}
   .brand span{font-size:19px}
   .tabs{gap:12px}
@@ -436,7 +438,7 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .utilities{font-size:12px;gap:8px}
   .top-inner{gap:15px}
 }
-@media(max-width:968px) and (min-width:761px){
+@media(max-width:1040px) and (min-width:761px){
   .tabs .nav-extra{display:none}
   .tabs{gap:10px}
 }
@@ -445,17 +447,21 @@ dialog::backdrop{background:#05080cae;backdrop-filter:blur(5px)}
   .tabs a[aria-current=page]::after{height:2px}
   .tabs .ic{display:none}
 }
-@media(max-width:590px){
+@media(max-width:660px){
   .tabs .nav-extra{display:none}
   .tabs{gap:3px}
   .tabs a,.tabs button{padding-inline:0;font-size:12px}
 }
-@media(max-width:498px), (min-width:761px) and (max-width:881px){
+@media(max-width:564px), (min-width:761px) and (max-width:955px){
   .tabs .nav-wide{display:none}
   .tabs .badge{position:absolute;right:-6px;top:0;line-height:13px;font-size:11px;min-width:13px;padding-inline:2px}
 }
-@media(max-width:333px){
+@media(max-width:375px){
   .tabs{gap:2px}
   .tabs a,.tabs button{font-size:11.5px;letter-spacing:-.2px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+
+@media(min-width:761px) and (max-width:810px){.tabs{gap:8px}.tabs a,.tabs button{font-size:12px}.top-inner{gap:12px}}
+@media(max-width:340px){.tabs a,.tabs button{font-size:11px}.top .tabs{gap:1px}.tabs a:first-child,.tabs button:first-child{font-size:0;gap:0}.tabs a:first-child:before,.tabs button:first-child:before{content:"方案";font-size:11px}}
+.detail .match-link{color:#ff995f;font-size:13px}

@@ -1,12 +1,13 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { root, read, guns, entries, names, collected, market, priceScripts, hearingScripts,
-  loot, lootScripts, lootData, lootEvents, routeScripts, sensitivityScripts, craftScripts } from './check.mjs';
+  loot, lootScripts, lootData, lootEvents, routeScripts, sensitivityScripts, craftScripts, builderScripts } from './check.mjs';
 
 const output = join(root, 'dist');
 mkdirSync(output, { recursive: true });
 const site = mkdtempSync(join(output, 'site-'));
 const files = ['index.html', 'app.js', 'style.css', 'data/catalog.js', '.nojekyll', 'assets',
+  'builder.html', 'builder.css', ...builderScripts.filter(f=>f!=='data/catalog.js'),
   'crafting.html', 'crafting.css', ...craftScripts.filter(file => !priceScripts.includes(file)),
   'market.html', 'market.css', ...priceScripts, 'hearing.html', 'hearing.css',
   ...hearingScripts.filter(file => !file.startsWith('assets/')), 'loot.html', 'loot.css',
@@ -44,7 +45,7 @@ const licenses = ['notosanssc', 'rajdhani'].map(font => read('assets/fonts/' + f
 const sharedCss = css.replace(/background:url\("data:image\/webp[^"]+"\)[^;]*;/g, '');
 // All pages use the same local navigation, including links that JS builds from the menu.
 function offlineTemplate(page) {
-  const names = { index: '码库', market: '物价', crafting: '制造', loot: '物资', routes: '路线', hearing: '听力', sensitivity: '灵敏度' };
+  const names = { index: '码库', builder:'改枪', market: '物价', crafting: '制造', loot: '物资', routes: '路线', hearing: '听力', sensitivity: '灵敏度' };
   let template = read(page + '.html');
   for (const [key, name] of Object.entries(names)) template = template.replaceAll('./' + key + '.html', './烽火' + name + '-离线版.html');
   return template;
@@ -95,15 +96,17 @@ const lootPage = offlineTemplate('loot')
     '</script>\n<script>' + lootJs + '</script>\n</body>');
 if (lootPage.includes('./assets/') || lootPage.includes('./data/')) throw new Error('物资离线 HTML 中还有外部资源');
 writeFileSync(join(output, '烽火物资-离线版.html'), lootPage);
-for (const [name, label, scripts] of [['crafting', '制造', craftScripts], ['routes', '路线', routeScripts], ['sensitivity', '灵敏度', sensitivityScripts]]) {
+for (const [name, label, scripts] of [['builder','改枪',builderScripts], ['crafting', '制造', craftScripts], ['routes', '路线', routeScripts], ['sensitivity', '灵敏度', sensitivityScripts]]) {
+  const localScripts=scripts.map(f=>f==='builder.js'?read(f).replace('const gunURL=key=>`./assets/gear/${key}.webp`;',()=> 'const art='+JSON.stringify(images)+';const gunURL=key=>art[key];'):read(f));
   const offline = offlineTemplate(name)
     .replaceAll('./assets/mark.svg', dataURI('assets/mark.svg'))
     .replace('<link rel="stylesheet" href="./style.css">', () => '<style>' + sharedCss + '</style>')
     .replace('<link rel="stylesheet" href="./' + name + '.css">', () => '<style>' + read(name + '.css') + '</style>')
     .replace(/<script defer src="[^"]+"><\/script>/g, '')
     .replaceAll('./assets/crafting.webp', dataURI('assets/crafting.webp'))
+    .replaceAll('./assets/builder.webp', dataURI('assets/builder.webp'))
     .replace('</body>', () => '<script type="text/plain" id="font-licenses">' + licenses +
-      '</script>\n<script>' + scripts.map(read).join('\n') + '</script>\n</body>');
+      '</script>\n<script>' + localScripts.join('\n') + '</script>\n</body>');
   if (offline.includes('./assets/') || offline.includes('./data/')) throw new Error(label + '离线 HTML 中还有外部资源');
   writeFileSync(join(output, '烽火' + label + '-离线版.html'), offline);
 }

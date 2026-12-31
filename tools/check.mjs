@@ -437,3 +437,41 @@ for (const [,file] of (craftHtml+read('crafting.css')).matchAll(/(?:src="|href="
 for (const [,id] of craftHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) assert.ok(craftHtml.includes('<symbol id="'+id+'"'));
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(craftHtml));
 console.log('特勤处制造校验通过。'+recipes.length+' 项，'+recipes.filter(r=>r.price!=null).length+' 项可估价，'+formulas.size+' 个分级配方 ID，'+coverage.length+' 项有全套小时报价。');
+
+const builderHtml=read('builder.html');
+export const builderScripts = [...builderHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m=>m[1]);
+const builderEnv={window:{}};
+assert.equal(builderScripts.at(-1),'builder.js');
+for(const file of builderScripts) {
+  const script=new Script(read(file),{filename:file});
+  if(file!=='builder.js')script.runInNewContext(builderEnv,{timeout:1800});
+}
+const {BUILDER_DATA:builder,SmartBuilder:optimizer}=builderEnv.window;
+checkDate(builder.date);
+assert.equal(builder.source,'https://www.yunmaku.com/gunsmith');
+assert.ok(existsSync(join(root,'assets/builder.webp')));
+assert.ok(!read('data/builder.js').toLowerCase().includes('</script'));
+const validStats=arr=>Array.isArray(arr)&&arr.length===5&&arr.every(v=>Number.isFinite(v)&&Math.abs(v)<5000);
+for(const [id,stats] of Object.entries(builder.codes))assert.ok(ids.has(id)&&validStats(stats),'未知方案属性 '+id);
+assert.ok(Object.keys(builder.codes).length>0);
+for(const [id,[name,cost,gear,idx]] of Object.entries(builder.parts)){
+  assert.match(id,/^\d{11}$/);
+  assert.ok(name&&!/[<>]/.test(name)&&cost>0&&gear>0&&builder.icons[idx]);
+}
+assert.equal(Object.keys(builder.guns).length,Object.keys(guns).length);
+for(const key of Object.keys(guns)) {
+  const model=optimizer.compile(builder,key);
+  const {w}=model;
+  assert.ok(w.gear>0&&w.price>0&&validStats(w.base)&&w.slots.length>0);
+  for(const [id,mods] of Object.entries(w.mods))assert.ok(builder.parts[id]&&validStats(mods));
+  for(const row of [...w.slots,...w.adds]){
+    assert.match(row.at(-3),/^\d+(?:>\d+)*$/);
+    assert.ok(row.at(-1).every(id=>model.parts[id]));
+  }
+  assert.equal(model.problem({}),'');
+}
+for(const page of [html,marketHtml,craftHtml,builderHtml,hearingHtml,lootHtml,sensitivityHtml,routeHtml]) {
+  assert.equal((page.match(/class="builder-link" href="\.\/builder\.html"/g)||[]).length,1);
+}
+assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(builderHtml));
+console.log('智能改枪校验通过。'+Object.keys(builder.guns).length+' 款武器，'+Object.keys(builder.parts).length+' 件配件，'+Object.keys(builder.codes).length+' 条原码有面板属性。');

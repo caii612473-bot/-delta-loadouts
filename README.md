@@ -1,6 +1,6 @@
 # 烽火码库
 
-[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [特勤制造](https://caii612473-bot.github.io/-delta-loadouts/crafting.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [攻楼路线](https://caii612473-bot.github.io/-delta-loadouts/routes.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
+[打开烽火码库](https://caii612473-bot.github.io/-delta-loadouts/) · [智能改枪](https://caii612473-bot.github.io/-delta-loadouts/builder.html) · [物价走势](https://caii612473-bot.github.io/-delta-loadouts/market.html) · [特勤制造](https://caii612473-bot.github.io/-delta-loadouts/crafting.html) · [物资点位](https://caii612473-bot.github.io/-delta-loadouts/loot.html) · [攻楼路线](https://caii612473-bot.github.io/-delta-loadouts/routes.html) · [听力测试](https://caii612473-bot.github.io/-delta-loadouts/hearing.html) · [灵敏度实验室](https://caii612473-bot.github.io/-delta-loadouts/sensitivity.html) · [下载改枪码 CSV](https://caii612473-bot.github.io/-delta-loadouts/data/loadouts.csv) · [查看资料](data/catalog.js) · [反馈失效码](https://github.com/caii612473-bot/-delta-loadouts/issues/new)
 
 《三角洲行动》国服烽火地带的非官方游戏分享码索引。2026 年 12 月 16 日整理，共 1,094 条去重方案，覆盖 68 款游戏物品。资料来自玩家社区，未经游戏客户端逐条导入验证，价格和适用性请以游戏内预览为准。
 
@@ -11,6 +11,18 @@
 - 「复制改枪码」会复制带枪名和模式的完整字符串。进入游戏内的「改枪台」，在「改装」的「方案」中选择「方案导入」。[导入图文参考](https://gl.ali213.net/html/2025-1/1600315.html)
 - 点击卡片可查看完整码、原始出处、历史报价和同款方案。在线版可以分享指向单条方案的链接。
 - 收藏、最近 50 条复制记录和显示偏好仅保存在当前浏览器。可导出当前筛选的全部结果为带 UTF-8 签名的 CSV 文件。
+
+## 智能改枪
+
+[匹配改枪码](https://caii612473-bot.github.io/-delta-loadouts/builder.html) · [试算 AKM 配装](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build)
+
+默认选用 AKM、零号大坝行政楼和 30 万哈夫币预算。按 `/` 切换武器。选择地图或改装偏好，或分别调整后坐、操控、稳定、腰射、射程的权重。方案卡最多显示三种选择，点击可对比相对裸枪的变化。
+
+- **匹配改枪码**按收录时的整套价格筛选 1,094 条原码。其中 735 条按完整码匹配了[三角洲行动数据库](https://sjz.u79.cn/weapon/akm/)的面板，按属性相对裸枪的变化和预算排序。其余按价格列在后面。点「查看全部」可以浏览预算内的所有原码，点「查改枪码」可粘贴完整码或尾码反查。
+- **生成配装**使用[云码库改枪模拟器](https://www.yunmaku.com/gunsmith)的公开资料，覆盖 68 款武器和 578 件有参考价、战备值的配件。按槽位、前置条件和冲突筛选，每一步保留部分高分、低价或接近战备要求的组合，结果不保证全局最优。可以手动选装、锁定或禁用配件。「扣除已有配件」对每种已标记的配件最多抵扣一件。复制的配件清单供手动装配，本站未接入游戏的改枪码签发服务。
+- 分享链接只保存原码编号或配件组合。收藏、已有、禁用和精校笔记保存在当前浏览器。精校页面提供属性调整方向，实际数值需在游戏内试调后填写，笔记不参与属性计算。价格取自资料快照，属性与战备按基础值和配件增减量估算，最终以游戏内预览为准。
+
+维护时运行 `node tools/prepare-builder.cjs <本地资料目录> YYYY-MM-DD` 更新[配装资料](data/builder.js)。目录中 `facts.txt` 是公开武器表的 `window.__GW_DATA__=` 赋值文本，`cards/<武器键>.html` 是码库中对应武器的数据库详情页。图标列表有变化时，另需 Playwright、Chromium 和 `art/<原图网址的 SHA-256 十六进制摘要>.png`。工具只读取本地资料，运行后请执行 `node tools/check.mjs` 和 `node tests/builder-core.cjs`。
 
 ## 六图物资、出生点与限时活动
 
@@ -203,7 +215,7 @@ git diff --stat -- data/market
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
-- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火物价-离线版.html`、`烽火制造-离线版.html`、`烽火物资-离线版.html`、`烽火物资-活动档案.csv`、`烽火路线-离线版.html`、`烽火听力-离线版.html` 和 `烽火灵敏度-离线版.html`。七个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
+- 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码 CSV、`烽火物资-点位与线索.csv`、`烽火码库-离线版.html`、`烽火改枪-离线版.html`、`烽火物价-离线版.html`、`烽火制造-离线版.html`、`烽火物资-离线版.html`、`烽火物资-活动档案.csv`、`烽火路线-离线版.html`、`烽火听力-离线版.html` 和 `烽火灵敏度-离线版.html`。八个页面都可以单独打开，放在同一目录时可以互相跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。
 
 ## 素材
