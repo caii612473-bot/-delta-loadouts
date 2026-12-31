@@ -47,8 +47,8 @@
     [3,[18,19],[[10,3.85,9.52],[37,2.99,7.38],[41,2.84,7.02],[45,2.68,6.62],[49,2.51,6.2],
       [53,2.33,5.75],[57,2.16,5.32],[61,2.01,4.95],[65,1.87,4.6],[69,1.75,4.31],[85,1.4,3.45],[105,1.08,2.66],[130,.81,2]]]
   ];
-  function interpolate(out,stats) {
-    for(const [col,keys,table] of curves){
+  function interpolate(out,stats,tables=curves) {
+    for(const [col,keys,table] of tables){
       const x=clamp(stats[col],table[0][0],table.at(-1)[0]);
       let k=1;
       while(table[k][0]<x)k++;
@@ -107,7 +107,7 @@
       }
       const val=k=>totals[k]||0;
       const ads=1+val('举枪瞄准速度')+val('举镜瞄准速度')+val('开镜速度');
-      for(let i=0;i<4;i++)v[i]=Math.max(.05,v[i]-val('额外后坐力控制')*.61*(pod ? .5 : 1));
+      for(let i=0;i<4;i++)if(v[i]>0)v[i]=Math.max(.05,v[i]-val('额外后坐力控制')*.61*(pod ? .5 : 1));
       v[4]/=1+val('开火时武器稳定性');
       v[5]/=ads;v[6]/=ads;
       v[7]=Math.max(.1,v[7]+walk*val('瞄准时移动速度'));
@@ -173,13 +173,17 @@
       return {v,reference,sample,short,rpm:silent?522:600,walk:short?4.2:3.52,thresholds:[0,v[21],round(distance*(short?1.5:1.75),21)]};
     }
     function gap(values,limits){
+      // A zero pair represents unavailable full-auto readings, not zero recoil.
+      if((d.singleOnly||!values[0])&&limits.some(({i})=>i<2))return Infinity;
       return limits.reduce((total,{i,sign,value})=>total+Math.max(0,sign*(values[i]-value))/d.base[i],0);
     }
     // Compare with the same parts at neutral settings. Normalize changes by
     // their useful range, with diminishing returns for very large changes.
     function gain(base,v,weights){
       const ratio=i=>(larger(i)?1:-1)*(v[i]-base[i])/Math.max(.1,base[i]);
-      const recoil=.36*ratio(0)+.27*ratio(1)+.11*ratio(2)+.08*ratio(3)+.18*ratio(4);
+      const recoil=(d.singleOnly||base[0]===0)
+        ? .47*ratio(2)+.35*ratio(3)+.18*ratio(4)
+        :.36*ratio(0)+.27*ratio(1)+.11*ratio(2)+.08*ratio(3)+.18*ratio(4);
       const handling=.48*ratio(5)+.3*ratio(6)+.22*ratio(7);
       const stability=.44*ratio(12)+.27*ratio(13)+.29*ratio(14);
       // Hip spread is independent of the available precision sliders.
@@ -242,5 +246,5 @@
     }
     return {analyze,clean,encode,decode,profile,supports,gap,optimize};
   }
-  scope.SolAKM={create,rules,ammo,metrics,units,larger,round,control,initial,effects,interpolate};
+  scope.SolAKM={create,rules,ammo,metrics,units,larger,round,control,initial,effects,interpolate,curves};
 })(typeof window==='undefined'?module.exports:window);

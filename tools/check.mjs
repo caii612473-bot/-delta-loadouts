@@ -471,7 +471,7 @@ for(const [key,g] of Object.entries(precision.guns)){
   assert.deepEqual(new Set(Object.keys(g.sampled)),ids,'请同步更新配件数据 '+key);
   for(const row of [g,...Object.values(g.variants)]){
     assert.equal(row.ammo.length,g.labels.length);
-    for(const ammo of row.ammo)assert.equal(ammo.length,g.bands.length);
+    for(const ammo of row.ammo)assert.equal(ammo.length,g.bands.length||1);
   }
 }
 checkDate(builder.date);

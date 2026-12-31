@@ -23,7 +23,7 @@
     function tuneSummary(){
       if(!canTune())return Object.keys(set).length?'<div class="ak-source">当前配件没有影响属性的精校项。</div>':'';
       const baseline=model.analyze(set,stats,{laser:state.laser,pod:state.pod}).v;
-      const changed=[0,1,5,12,20,6,7,4,13,14,2,3].filter(i=>baseline[i]!==reading.v[i]);
+      const changed=[0,1,5,12,20,6,7,4,13,14,2,3].filter(i=>(!reading.singleOnly||i>=2)&&baseline[i]!==reading.v[i]);
       const count=Object.keys(set).filter(k=>state[k]&&model.profile(set[k])[0][0]!=='瞳距').length;
       const title=automatic?(count?'已自动精校 '+count+' 件':'自动精校 · 保留默认'):count?'已精校 '+count+' 件':'默认精校';
       const short={0:'垂直后坐',1:'水平后坐',5:'举镜',12:'呼吸晃动',20:'初速',7:'举镜移速',4:'武器晃动',14:'移动晃动'};
@@ -53,9 +53,11 @@
       state={...before,laser:state.laser,pod:state.pod};automatic=undo.automatic;undo=null;
       change();if(!tuning.hidden)showTuning(true);
     }
-    const unit=i=>A.units[i];
-    const metric=(i,v=reading.v[i],name=A.metrics[i],base=d.base[i])=>{
-      const change=A.round(v-base,i),tone=change===0?'':(change>0)===A.larger(i)?'up':'down';
+    const unit=i=>i===21&&d?.bands?.length===0?'分':A.units[i];
+    const metricName=i=>i===21&&d?.bands?.length===0?'有效射程分':A.metrics[i];
+    const vertical=v=>(d.singleOnly||!v[0])?'单点垂直 '+v[2]:'垂直 '+v[0];
+    const metric=(i,v=reading.v[i],name=metricName(i),base=d.base[i])=>{
+      const change=i>=20?+(v-base).toFixed(2):A.round(v-base,i),tone=change===0?'':(change>0)===A.larger(i)?'up':'down';
       return `<div class="ak-metric" data-attr="${i}"><span>${name}</span><strong>${v}<small>${unit(i)}</small></strong><em class="${tone}">${change?signed(change):'—'}</em></div>`;
     };
     const rows=indices=>indices.map(i=>metric(i)).join('');
@@ -77,12 +79,12 @@
       </div>
       <div class="ak-list"><div class="ak-info"><span>基础伤害<b>${reading.damage??40}</b></span><span>护甲伤害<b>${values[6]??(ammo===6?39.9:42)}</b></span><span>理论射速<b>${reading.rpm} <small>RPM</small></b></span></div>
       ${rows([20,21])}
-      <div class="ak-caption">伤害衰减 <span>选择距离查看部位伤害</span></div>
-      <div class="ak-bands" style="--bands:${reading.thresholds.length}">${buttons(reading.thresholds.map((v,i)=>`<b>${v} m</b>×${reading.bands?.[i]?.[1]??[1,.85,.7][i]}`),band,'band')}</div></div>`;
+      ${!reading.thresholds.length?'<div class="ak-caption">伤害衰减</div><small>暂无分段数据。射程分仅用于比较配装，上方为弹药的基础部位伤害。</small>':`<div class="ak-caption">伤害衰减 <span>选择距离查看部位伤害</span></div>
+      <div class="ak-bands" style="--bands:${reading.thresholds.length}">${buttons(reading.thresholds.map((v,i)=>`<b>${v} m</b>×${reading.bands?.[i]?.[1]??[1,.85,.7][i]}`),band,'band')}</div>`}</div>`;
     }
     const legend='<div class="ak-legend"><span>裸枪</span><span>当前配装</span></div>';
     function path(v,base) {
-      const i=single?2:0;
+      const i=single||reading.singleOnly?2:0;
       const pts=Array.from({length:shots},(_,n)=>{
         const x=125+(Math.sin(n*.38)*17+Math.sin(n*1.75)*7+Math.sin(n*.19)*10)*v[i+1];
         const y=163-(n*4.5+Math.sin(n*.32)*4)*v[i]/Math.max(1,reading.v[i]);
@@ -95,14 +97,14 @@
       return `<div class="ak-graph"><svg viewBox="0 0 250 180" role="img" aria-label="后坐变化示意图">
         <path d="M125 8V175 M5 163H245" stroke="#596575" stroke-dasharray="4 4"/>
         ${path(d.base,true)}${path(reading.v,false)}</svg>${legend}</div>
-        <div class="ak-list"><div class="ak-mode">${buttons(['全自动','单点 / 连发'],single,'fire')}<select id="akShots" aria-label="示意发数">${[10,20,30].map(n=>`<option value="${n}" ${n===shots?'selected':''}>${n} 发</option>`).join('')}</select></div>
-        ${rows(single?[2,3,0,1,4]:[0,1,2,3,4])}
+        <div class="ak-list"><div class="ak-mode">${reading.singleOnly?'<small>仅对比单点后坐</small>':buttons(['全自动','单点 / 连发'],single,'fire')}<select id="akShots" aria-label="示意发数">${[10,20,30].map(n=>`<option value="${n}" ${n===shots?'selected':''}>${n} 发</option>`).join('')}</select></div>
+        ${rows(reading.singleOnly?[2,3,4]:single?[2,3,0,1,4]:[0,1,2,3,4])}
         <small>倍率越低，晃动越小。点位用于对比趋势，未经游戏实测。</small></div>`;
     }
     function timing() {
       const v=reading.v;
       return `<div class="ak-timing">${[5,6,8,9].map(i=>{
-        const time=n=>Math.min(100,n/(i<7?700:4)*100);
+        const time=n=>100*n/Math.max(i<7?700:4,d.base[i],v[i]);
         return `<div>${A.metrics[i]}<strong>${v[i]} ${unit(i)}</strong><i style="width:${time(d.base[i])}%"></i><i style="width:${time(v[i])}%"></i></div>`;
       }).join('')}${legend}</div>
       <div class="ak-list">${rows([5,6,7,8,9,10,11])}<small>行走 ${reading.walk} m/s　·　冲刺 ${reading.sprint??5.9} m/s</small></div>`;
@@ -126,6 +128,10 @@
       const isControl=Object.keys(A.control).every(k=>state[k]?.join()===A.control[k].join());
       const flag=(key,label,need)=>`<button type="button" data-flag="${key}" ${flags[key]?'':'disabled'} aria-pressed="${!!state[key]}" title="${flags[key]?label:'需安装'+need}"><i></i>${label}</button>`;
       const known=reading.reference,warning=limits.length&&model.gap(reading.v,limits)>0;
+      const note=warning?'实际预览有未满足的限制。':
+        reading.singleOnly&&!d.singleOnly?'当前枪管没有全自动后坐读数，按单点比较。':
+        kit.w.factoryOptic&&!set[11]?'原厂 3/7 倍镜已计入裸枪。':
+        !flags.laser&&!flags.pod?'安装镭指或脚架后可切换状态。':'开关只影响细分属性。';
       panel.innerHTML=`<div class="ak-tabs">${buttons(tabs,tab,'ak-tab')}</div>
         <div class="ak-bar">${d.examples.length===1?'<button type="button" id="akBare">恢复裸枪</button>':`<select id="akDemo" aria-label="载入 AKM 对照方案">
           <option value="">试用对照方案</option>${d.examples.map((x,i)=>`<option value="${demos[i]}">${x.name}${i>=3?' · 已精校':''}</option>`).join('')}</select>`}
@@ -133,7 +139,7 @@
           ${reading.sample>=3?`<button id="akCompare">${isControl?'查看精校前':'应用示例精校'}</button>`:''}
           <button id="akJump">配件精校 ↓</button></div>
         <div class="ak-body">${[damage,recoil,timing,()=>rings(false),()=>rings(true)][tab]()}</div>
-        <div class="ak-source"><b class="${known?'up':''}">${known?'网页对照':'组合估算'}</b>${warning?'实际预览有未满足的限制。':!flags.laser&&!flags.pod?'安装镭指或脚架后可切换状态。':'开关只影响细分属性。'}<span>${tab?'右列为相对裸枪变化':'不含护甲减伤'}</span></div>
+        <div class="ak-source"><b class="${known?'up':''}">${known?'网页对照':'组合估算'}</b>${note}<span>${tab?'右列为相对裸枪变化':'不含护甲减伤'}</span></div>
         ${tuneSummary()}`;
     }
     function change(){
@@ -206,7 +212,7 @@
     function updateLive(){
       if(!$('akLive'))return;
       const v=reading.v;
-      $('akLive').textContent=`垂直 ${v[0]}×　水平 ${v[1]}×　举镜 ${v[5]} ms　呼吸 ${v[12]}°`;
+      $('akLive').textContent=`${vertical(v)}×　水平 ${v[reading.singleOnly?3:1]}×　举镜 ${v[5]} ms　呼吸 ${v[12]}°`;
     }
     tuning.oninput=e=>{
       const el=e.target,k=el.dataset.dial,i=Number(el.dataset.index);
@@ -231,10 +237,10 @@
     const fields=$('akFields');
     function showLimits(){
       $('akCount').textContent=limits.length?'· '+limits.length+' 项':'';
-      fields.innerHTML=`<select id="akMetric" aria-label="限制属性">${options(A.metrics.map((v,i)=>v+' ('+unit(i)+')'),0)}</select>
+      fields.innerHTML=`<select id="akMetric" aria-label="限制属性">${A.metrics.map((_,i)=>d?.singleOnly&&i<2?'':`<option value="${i}">${metricName(i)} (${unit(i)})</option>`).join('')}</select>
         <div class="ak-add"><select id="akSign" aria-label="限制方向"><option value="1">≤</option><option value="-1">≥</option></select>
         <input id="akValue" aria-label="属性限值" inputmode="decimal" maxlength="10" placeholder="例如 0.5"><button type="button" id="akAdd">添加</button></div>`+
-        limits.map(({i,sign,value},j)=>`<button type="button" data-limit="${j}" title="移除此限制">${A.metrics[i]} ${sign>0?'≤':'≥'} ${value} ${unit(i)}　×</button>`).join('');
+        limits.map(({i,sign,value},j)=>`<button type="button" data-limit="${j}" title="移除此限制">${metricName(i)} ${sign>0?'≤':'≥'} ${value} ${unit(i)}　×</button>`).join('');
     }
     fields.onchange=e=>{
       if(e.target.id==='akMetric'){
@@ -265,7 +271,7 @@
         if(!row.adjustable)return '';
         const v=live?reading.v:model.analyze(row.set,row.stats,model.decode(row.set,row.tune)).v;
         const label=live?'当前':row.tune?'精校后':'默认';
-        return `<div class="ak-result"><span>${label} · 垂直 ${v[0]}×</span><span>举镜 ${v[5]} ms</span></div>`;
+        return `<div class="ak-result"><span>${label} · ${vertical(v)}×</span><span>举镜 ${v[5]} ms</span></div>`;
       },
       reset(){tab=ammo=band=moving=single=0;shots=30;set={};state={};limits=[];automatic=false;undo=null;showLimits();$('akLimits').open=false;},
       load(parts,text,auto=false){

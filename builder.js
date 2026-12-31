@@ -86,6 +86,8 @@
     $('weapon').alt=g.name;
     $('gunName').textContent=g.name;
     $('gunMeta').textContent=[g.category,kit.w.caliber,kit.w.mode].filter(Boolean).join('  /  ');
+    const stock=$('optic').querySelector('option[value="不用"]');
+    stock.textContent=kit.w.factoryOptic?'保留原厂':'不用';
   }
   function selectPreset(name) {
     custom=false;preset=name;
@@ -167,12 +169,13 @@
     }
     return true;
   }
+  const rangeUnit=()=>data.guns[key].scoreOnly?' 分':' m';
   function drawStats(stats,baseOnly) {
     $('meters').innerHTML=C.labels.map((name,i)=>{
       const v=stats?.[i],base=kit.w.base[i],diff=v-base;
       const max=i===4?Math.max(75,base*1.5,v||0):100;
       const from=pct(Math.min(v??0,base)/max*100),to=pct((v??0)/max*100);
-      return `<div><small>${name}</small><span><b>${v??'—'}${i===4&&v!=null?'<i> m</i>':''}</b>${v==null||baseOnly?'':`<em class="${tone(diff)}">${signed(diff)}</em>`}</span>
+      return `<div><small>${name}</small><span><b>${v??'—'}${i===4&&v!=null?'<i>'+rangeUnit()+'</i>':''}</b>${v==null||baseOnly?'':`<em class="${tone(diff)}">${signed(diff)}</em>`}</span>
         <div class="rail"><i style="width:${from}%"></i>${v==null?'':`<i class="${tone(diff)}" style="width:${Math.abs(to-pct(base/max*100))}%"></i>`}</div></div>`;
     }).join('');
   }
@@ -227,9 +230,9 @@
   function explanation(code) {
     if(!current)return '';
     const r=current,top=r.stats?.map((n,i)=>({i,d:n-kit.w.base[i]})).sort((a,b)=>b.d*weights[b.i]-a.d*weights[a.i]);
-    const gains=top?.filter(x=>x.d>0).slice(0,2).map(x=>C.labels[x.i]+' '+signed(x.d)+(x.i===4?' m':'')).join('、');
+    const gains=top?.filter(x=>x.d>0).slice(0,2).map(x=>C.labels[x.i]+' '+signed(x.d)+(x.i===4?rangeUnit():'')).join('、');
     const loss=top?.filter(x=>x.d<0).sort((a,b)=>a.d-b.d)[0];
-    const trade=loss?'，代价是'+C.labels[loss.i]+' '+loss.d+(loss.i===4?' m':''):'';
+    const trade=loss?'，代价是'+C.labels[loss.i]+' '+loss.d+(loss.i===4?rangeUnit():''):'';
     const paragraph=!r.stats?'此码缺少可核对的面板，仅按收录价格展示。':(gains?'相比裸枪，'+gains+trade+'。':'各项属性差值见上方面板。');
     if (code)return `<p>${paragraph}</p><div class="codebox"><code>${escape(r.code)}</code><a href="${escape(r.source.url)}" target="_blank" rel="noopener noreferrer">出处 ${icon('ext')}</a></div>`;
     const opts=readOptions();
@@ -253,7 +256,7 @@
     $('slots').innerHTML=active.map(k=>{
       const p=kit.parts[set[k]],name=escape(kit.names.get(k));
       return `<div class="socket"><button data-slot="${k}" title="更换${name}">
-        <span>${name}</span>${p?thumb(p):icon('add')}<b>${p?escape(p.name):'未安装'}</b>
+        <span>${name}</span>${p?thumb(p):icon('add')}<b>${p?escape(p.name):k==='11'&&kit.w.factoryOptic?'原厂 3/7 倍镜':'未安装'}</b>
         <small>${p?price(p.price)+(owned.has(p.id)?' · 已有':''):kit.slotsFor(set,k).length+' 个可选'}</small></button>
         ${p?`<button class="pin" data-lock="${k}" aria-label="锁定${name}" aria-pressed="${locks.has(k)}">${icon('lock')}</button>`:''}</div>`;
     }).join('');
@@ -372,7 +375,7 @@
   }
   function showGuns(scroll) {
     const types=['全部','自动精校','步枪','冲锋枪','射手步枪','狙击枪','轻机枪','霰弹枪','手枪','特殊'];
-    $('types').innerHTML=types.map(v=>`<button data-category="${v}" aria-pressed="${v===filterCat}">${v}</button>`).join('');
+    $('types').innerHTML=types.map(v=>`<button data-category="${v}" aria-pressed="${v===filterCat}">${v}${v==='自动精校'?' · '+index.filter(window.Precision.has).length:''}</button>`).join('');
     const matches=index.filter(k=>{
       const g=cat.guns[k];
       return (filterCat==='全部'||g.category===filterCat||filterCat==='自动精校'&&window.Precision.has(k))&&C.tidy([k,g.name,g.aliases,g.short].join(' ')).includes(C.tidy(searchText));

@@ -9,11 +9,12 @@ const opts={weights:Object.values(C.maps)[0],minimum:0,includeGun:true,optic:'è‡
   owned:new Set(),banned:new Set(),locks:new Set(),deduct:false};
 const errors=A.metrics.map(()=>[]);
 let observed=0,sliders=0;
-assert.equal(Object.keys(data.guns).filter(P.has).length,9);
-assert.deepEqual(P.forGun('m700',C.compile(data,'m700')),{});
+assert.equal(Object.keys(data.guns).filter(P.has).length,17);
+assert.deepEqual(P.forGun('smg-45',C.compile(data,'smg-45')),{});
 for(const [k,g] of Object.entries(src.guns)){
   const kit=C.compile(data,k),{model}=P.forGun(k,kit);
   const preview=(set,tune={})=>model.analyze(set,kit.measure(set,opts).stats,model.clean(set,tune));
+  const valid=reading=>reading.v.every((x,i)=>Number.isFinite(x)&&(x>0||i<2&&reading.singleOnly&&x===0));
   const bare=preview({});
   assert.deepEqual(bare.v,g.base,k);
   assert.equal(bare.reference,true);
@@ -21,7 +22,7 @@ for(const [k,g] of Object.entries(src.guns)){
   for(const lookup of [g,...Object.values(g.variants)]){
     assert.equal(g.labels.length,lookup.ammo.length);
     for(const ammo of lookup.ammo){
-      assert.equal(ammo.length,g.bands.length);
+      assert.equal(ammo.length,g.bands.length||1);
       for(const hits of ammo)assert.ok(hits.length===7&&hits.every(n=>n>0&&Number.isFinite(n)));
     }
   }
@@ -38,7 +39,7 @@ for(const [k,g] of Object.entries(src.guns)){
     const actual=preview(set),expected=preview(parent?{[r[0]]:parent}:{}).v.slice();
     const pairs=g.sampled[id];
     for(let i=0;i<pairs.length;i+=2)expected[pairs[i]]*=pairs[i+1];
-    assert.ok(actual.v.every(x=>x>0&&Number.isFinite(x)),k+' '+id);
+    assert.ok(valid(actual),k+' '+id);
     if(!parent){
       for(let i=0;i<22;i++)assert.ok(Math.abs(actual.v[i]-expected[i])<.006,k+' '+id+' '+i);
       assert.equal(actual.reference,true);
@@ -51,7 +52,7 @@ for(const [k,g] of Object.entries(src.guns)){
     assert.deepEqual(model.decode(set,model.encode(tune)),tune);
     assert.deepEqual(model.decode(set,'{"laser":true,"pod":true,"bogus":[4,3]}'),model.clean(set,{laser:true,pod:true}));
     assert.deepEqual(model.clean(set,{[slot]:[1e6,-1e6]}),{});
-    assert.ok(preview(set,tune).v.every(x=>Number.isFinite(x)&&x>0));
+    assert.ok(valid(preview(set,tune)));
     sliders+=2;
   }
   for(const budget of [300000,500000]){
@@ -65,23 +66,51 @@ for(const [k,g] of Object.entries(src.guns)){
       assert.ok(row.cost<=budget);
       const score=preview(row.set,state);
       if(row.tune||Object.keys(row.set).length>1)assert.equal(score.reference,false);
-      assert.ok(score.v.every(x=>Number.isFinite(x)&&x>0));
+      assert.ok(valid(score));
     }
-    const row=rows[0],limits=[{i:0,sign:1,value:preview(row.set).v[0]}];
+    const row=rows[0],baseline=preview(row.set),i=baseline.singleOnly?2:0;
+    const limits=[{i,sign:1,value:baseline.v[i]}];
     const candidate=model.optimize(row.set,row.stats,{...opts,limits});
     assert.equal(candidate.gap,0);
   }
   const comparisons=samples.filter(row=>row.k===k);
-  assert.equal(comparisons.length,2);
+  assert.ok(comparisons.length>=2);
   for(const row of comparisons){
     assert.equal(kit.problem(row.set),'');
     assert.deepEqual(kit.measure(row.set,opts).stats,row.stats);
     assert.deepEqual(model.clean(row.set,row.tune),row.tune);
     for(const key of ['before','after']){
       const reading=preview(row.set,key==='after'?row.tune:{});
-      for(let i=0;i<22;i++)errors[i].push(Math.abs(reading.v[i]-row[key][i]));
+      for(let i=reading.singleOnly?2:0;i<22;i++)errors[i].push(Math.abs(reading.v[i]-row[key][i]));
     }
   }
+  if(k==='m700'){
+    assert.equal(bare.thresholds.length,0);
+    assert.equal(bare.v[21],150);
+    assert.ok(bare.singleOnly);
+    assert.ok(!kit.slotsFor({},'11').includes(kit.w.factoryOptic));
+    const hvk=preview({37:'13050000425','37>76':'13560000002'});
+    assert.equal(hvk.rpm,420);
+    assert.equal(hvk.ammo[0][0][2],33);
+    assert.equal(bare.ammo[0][0][2],60);
+  }
+  if(k==='as'){
+    const conversion={2:'13020000561'},result=preview(conversion,{2:[20,10]});
+    assert.ok(result.singleOnly&&result.v[0]===0&&result.v[2]>0);
+    assert.equal(result.damage,37);
+    assert.equal(model.gap(result.v,[{i:0,value:.3,sign:1}]),Infinity);
+    assert.deepEqual(result.thresholds,[0,40,60]);
+  }
+  if(k==='mk47'){
+    assert.equal(preview({2:'13020000560'}).damage,46);
+    assert.ok(kit.problem({2:'13020000560',8:'13140000024'}));
+  }
+  if(k==='k437'){
+    assert.ok(kit.problem({2:'13020000543',19:'13320000010'}));
+    assert.ok(kit.problem({2:'13020000546','2>6':kit.slotsFor({},'2>6')[0]}));
+  }
+  if(k==='ar57')assert.ok(kit.problem({2:'13020000592','2>6':'13130000172'}));
+  if(k==='scar-h')assert.ok(kit.problem({2:'13020000392',8:'13140000039'}));
   if(k==='m7'){
     const long=preview({2:'13020000383'});
     assert.equal(long.damage,39);assert.equal(bare.damage,37);
@@ -97,7 +126,7 @@ for(const [k,g] of Object.entries(src.guns)){
   if(k==='k416')assert.ok(kit.problem({2:'13020000362',19:'13320000010'}));
 }
 assert.equal(JSON.stringify(input),original);
-for(const [i,max] of [[0,.08],[1,.08],[4,.08],[5,10],[6,12],[7,.13],[12,.12],[18,.1],[20,.1],[21,.1]]){
+for(const [i,max] of [[0,.08],[1,.08],[4,.08],[5,2],[6,3],[7,.05],[12,.12],[18,.1],[20,.1],[21,.1]]){
   const values=errors[i],worst=Math.max(...values);
   console.log(A.metrics[i],+(values.reduce((a,b)=>a+b)/values.length).toFixed(4),+worst.toFixed(4),A.units[i]);
   assert.ok(worst<=max+1e-6,A.metrics[i]);

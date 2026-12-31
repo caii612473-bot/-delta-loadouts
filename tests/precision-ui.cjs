@@ -20,30 +20,42 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
     const param=k=>new URLSearchParams(new URL(page.url()).hash.slice(1)).get(k);
     const choose=async k=>{
       await click('#choose');await click('[data-category="自动精校"]');
-      assert.equal(await $('#gunList [data-precision]').count(),9);
+      assert.equal(await $('#gunList [data-precision]').count(),17);
       await click('[data-weapon="'+k+'"]');await click('#confirmGun');
     };
     watch(page);
     await page.goto(base+'#gun=m4a1&mode=code');
     await click('#akOpen');
     assert.equal(param('mode'),'build');
-    const keys=['svch','rm277','m7','kc17','m14','k416','mp7','m4a1'];
+    const keys=['svch','rm277','m7','kc17','m14','k416','mp7','as','sr-3m','k437','mk47','pkm','ar57','scar-h','m700','m4a1'];
     for(const [i,k] of keys.entries()){
-      const width=[1280,936,768,490,390,360,300,1440][i];
+      const width=[1280,936,768,490,390,360,300,375,640,800,1024,360,390,320,300,1440][i];
       await page.setViewportSize({width,height:900});
       await choose(k);
       assert.equal(param('gun'),k);
       assert.ok(await $('#akPanel').isVisible());
       assert.equal(await $('#akDemo').count(),0);
       assert.equal(await $('#akPanel [data-ak-tab]').count(),5);
-      assert.equal(await $('#akAmmo option').count(),[4,6,6,9,6,8,6,8][i]);
-      const bands=k==='mp7'?4:k==='svch'?2:3;
+      assert.equal(await $('#akAmmo option').count(),[4,6,6,9,6,8,6,5,5,7,7,4,8,6,6,8][i]);
+      const bands=k==='mp7'?4:k==='svch'?2:k==='m700'?0:3;
       assert.equal(await $('[data-band]').count(),bands);
-      assert.equal(await $('[data-band="0"]').getAttribute('aria-pressed'),'true');
-      const head=async()=>+await $('.ak-hit b').first().textContent();
-      const initial=await head();
-      await click('[data-band="'+(bands-1)+'"]');
-      assert.ok(await head()<initial);
+      if(bands){
+        assert.equal(await $('[data-band="0"]').getAttribute('aria-pressed'),'true');
+        const head=async()=>+await $('.ak-hit b').first().textContent();
+        const initial=await head();
+        await click('[data-band="'+(bands-1)+'"]');
+        assert.ok(await head()<initial);
+      }else{
+        assert.match(await $('#akPanel').innerText(),/暂无分段数据/);
+        assert.equal(await $('#optic option[value="不用"]').textContent(),'保留原厂');
+        assert.match(await $('[data-attr="21"]').innerText(),/分/);
+        assert.equal(await $('#akMetric option[value="0"]').count(),0);
+        await click('[data-ak-tab="1"]');
+        assert.equal(await $('[data-fire]').count(),0);
+        assert.equal(await $('[data-attr="0"]').count(),0);
+        assert.ok(await $('[data-attr="2"]').isVisible());
+        await click('[data-ak-tab="0"]');
+      }
       await $('#akAmmo').selectOption({index:await $('#akAmmo option').count()-1});
       assert.ok(!await $('#akPanel').evaluate(e=>/undefined|NaN/.test(e.innerText)));
       const tune=param('tune'),parts=param('parts');
@@ -81,7 +93,18 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
     await page.waitForFunction(()=>document.querySelector('.ak-info b')?.textContent==='39');
     assert.match(await $('[data-band="1"]').textContent(),/65 m/);
     await click('#akBare');assert.equal(await $('.ak-info b').first().textContent(),'37');
-    await click('#choose');await $('#findGun').fill('M700');await click('#confirmGun');
+    await page.goto(base+'#gun=as&mode=build&parts=2~13020000561');
+    await page.waitForFunction(()=>document.querySelector('.ak-info b')?.textContent==='37');
+    await click('[data-ak-tab="1"]');
+    assert.equal(await $('[data-attr="0"]').count(),0);
+    assert.match(await $('#akPanel').innerText(),/仅对比单点/);
+    await click('#akBare');await click('[data-ak-tab="1"]');
+    assert.ok(await $('[data-attr="0"]').isVisible());
+    await page.goto(base+'#gun=m700&mode=build&demo=base');
+    await page.waitForFunction(()=>document.querySelector('#akPanel')?.innerText.includes('原厂 3/7 倍镜'));
+    assert.match(await $('[data-slot="11"]').innerText(),/原厂 3\/7 倍镜/);
+    await click('#choose');await $('#findGun').fill('SMG-45');await click('#confirmGun');
+    assert.equal(await $('#optic option[value="不用"]').textContent(),'不用');
     assert.ok(await $('#akPanel').isHidden());assert.ok(await $('#akAutoOption').isHidden());
     assert.equal(param('tune'),null);
     if(!url){
@@ -97,7 +120,7 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
       await offline.close();
     }
     assert.deepEqual(errors,[]);
-    console.log('八款新增武器、换枪筛选、自动精校、撤销、弹药和距离、收藏、分享、限制与窄屏检查通过。');
+    console.log('十六款扩展武器、换枪筛选、自动精校、撤销、弹药和距离、收藏、分享、限制与窄屏检查通过。');
   }finally{
     await browser.close();
     server?.server.close();
