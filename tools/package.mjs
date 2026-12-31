@@ -45,6 +45,7 @@ const sharedCss = css.replace(/background:url\("data:image\/webp[^"]+"\)[^;]*;/g
 function offlineTemplate(page) {
   const names = { index: '码库', builder:'改枪', crafting: '制造', loot: '物资', routes: '路线' };
   let template = read(page + '.html');
+  if (page === 'builder') template = template.replace(/\?v=[\da-f]{12}(?=")/g, '');
   for (const [key, name] of Object.entries(names)) template = template.replaceAll('./' + key + '.html', './烽火' + name + '-离线版.html');
   return template;
 }

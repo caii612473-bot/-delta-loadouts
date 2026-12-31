@@ -2,7 +2,7 @@
 (function(scope){
   'use strict';
   const A=scope.SolAKM,src=scope.PRECISION_DATA,ak=scope.AKM_DATA;
-  const has=k=>k==='akm'||Object.hasOwn(src.guns,k);
+  const has=k=>k==='akm'||Object.prototype.hasOwnProperty.call(src.guns,k);
   const profiles=ak.profiles.concat(src.profiles),tunes={...ak.tunes,...src.tunes};
   const tunable=new Set(['akm']);
   for(const [key,g] of Object.entries(src.guns)){

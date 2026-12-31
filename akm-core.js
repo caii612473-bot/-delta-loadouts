@@ -49,7 +49,7 @@
   ];
   function interpolate(out,stats,tables=curves) {
     for(const [col,keys,table] of tables){
-      const x=clamp(stats[col],table[0][0],table.at(-1)[0]);
+      const x=clamp(stats[col],table[0][0],table[table.length-1][0]);
       let k=1;
       while(table[k][0]<x)k++;
       const a=table[k-1],b=table[k],t=(x-a[0])/(b[0]-a[0]);

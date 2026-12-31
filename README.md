@@ -157,6 +157,7 @@ git diff --stat -- data/market
 
 GitHub Pages 使用分支的根目录 `/(root)`，入口为 `index.html`，保留 `.nojekyll`。发布分支可在[仓库的 Pages 设置](https://github.com/caii612473-bot/-delta-loadouts/settings/pages)核对。若选用 `gh-pages`，更新 `main` 后请将发布分支快进到对应提交。若选用 `main`，推送到该分支即更新。参阅 [GitHub Pages 发布源文档](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
+- 修改智能改枪页引用的脚本、配装数据或样式后，运行 `node tools/check.mjs --update-builder-assets`，将更新后的 `builder.html` 一并提交。页面按文件内容标记资源版本，避免浏览器混用新旧文件。
 - 使用 Node.js 18 或以上运行 `node tools/check.mjs` 检查完整码、重复项、来源、价格、日期与本地资源。
 - 运行 `node tools/package.mjs` 在 `dist` 中生成静态站点目录、改枪码和物资 CSV，以及码库、改枪、制造、物资与路线五个独立离线页面。页面放在同一目录时可相互跳转。该命令也会同步更新 [data/loadouts.csv](data/loadouts.csv)。
 - 浏览器回归测试使用 Playwright 和 Chromium，运行方式见 [tests/README.md](tests/README.md)。

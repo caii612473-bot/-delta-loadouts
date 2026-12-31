@@ -11,7 +11,7 @@
         const entry=ids.get(x.code);
         return entry?{key:entry.gun,code:x.code}:null;
       }
-      if(!Object.hasOwn(data.guns,x.key)||typeof x.parts!=='string'||x.parts.length>2100)return null;
+      if(!Object.prototype.hasOwnProperty.call(data.guns,x.key)||typeof x.parts!=='string'||x.parts.length>2100)return null;
       const set=C.restore(x.parts);
       if(!set||C.compile(data,x.key).problem(set))return null;
       return {key:x.key,parts:C.signature(set),tune:typeof x.tune==='string'&&x.tune.length<=1400?x.tune:''};

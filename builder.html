@@ -9,18 +9,18 @@
   <meta name="description" content="三角洲行动烽火地带智能改枪。选枪、指定预算和作战场景，匹配已有改枪码或计算一套自定义配件清单。">
   <title>智能改枪 · 烽火码库</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./builder.css">
-  <script defer src="./data/catalog.js"></script>
-  <script defer src="./data/builder.js"></script>
-  <script defer src="./builder-core.js"></script>
-  <script defer src="./data/akm.js"></script>
-  <script defer src="./data/precision.js"></script>
-  <script defer src="./akm-core.js"></script>
-  <script defer src="./precision-core.js"></script>
-  <script defer src="./akm-ui.js"></script>
-  <script defer src="./builder-compare.js"></script>
-  <script defer src="./builder.js"></script>
+  <link rel="stylesheet" href="./style.css?v=72f8224c318a">
+  <link rel="stylesheet" href="./builder.css?v=0176a942483d">
+  <script defer src="./data/catalog.js?v=c3452f972748"></script>
+  <script defer src="./data/builder.js?v=afcfd48dfffc"></script>
+  <script defer src="./builder-core.js?v=e96b31dbdf8a"></script>
+  <script defer src="./data/akm.js?v=94809a4d324d"></script>
+  <script defer src="./data/precision.js?v=093505870a41"></script>
+  <script defer src="./akm-core.js?v=70b0e4c263c3"></script>
+  <script defer src="./precision-core.js?v=540539e8005d"></script>
+  <script defer src="./akm-ui.js?v=b957631b9502"></script>
+  <script defer src="./builder-compare.js?v=41de9a009466"></script>
+  <script defer src="./builder.js?v=c5dbdb3535aa"></script>
 </head>
 <body class="builder">
   <a class="skip" href="#settings">跳到配装设置</a>
@@ -84,6 +84,11 @@
       </div>
     </div>
     <noscript>请启用 JavaScript 计算配装并查询改枪码。</noscript>
+    <section class="plate" id="loadError" role="alert" hidden>
+      <h2>配装页面未能加载</h2>
+      <p>请重新加载武器和配件数据。收藏和精校笔记会保留。</p>
+      <button class="primary ctrl" type="button" id="retryLoad">重新加载</button>
+    </section>
     <div class="workspace">
       <section class="preview plate" aria-label="当前方案">
         <div class="stage">
@@ -171,5 +176,16 @@
     <div id="popStatus" hidden role="status"></div>
   </dialog>
   <div id="toast" role="status" hidden></div>
+  <script>
+    // This recovery path must also work when the editor script itself fails to load.
+    document.addEventListener('DOMContentLoaded', function () {
+      if (document.body.dataset.builderReady === '1') return;
+      document.querySelectorAll('.workspace,.endnote,.work-title .tools,#help').forEach(function (node) {
+        node.hidden = true;
+      });
+      document.getElementById('loadError').hidden = false;
+      document.getElementById('retryLoad').onclick = function () { location.reload(); };
+    });
+  </script>
 </body>
 </html>

@@ -12,6 +12,8 @@
 #savedNum{font:700 16px var(--number);color:var(--faint)}
 .builder .primary{color:#1f1009;background:var(--accent);border:1px solid var(--accent);font-weight:700}
 .plate{border-radius:10px;border:1px solid var(--stroke);background:var(--panel)}
+#loadError{padding:clamp(18px,4vw,36px)}
+#loadError p{margin:10px 0 18px;color:var(--faint);line-height:1.65}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(324px,30%);gap:20px 22px;align-items:start}
 .preview{overflow:hidden;grid-column:1;grid-row:1}
 .stage{height:253px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 52% 52%,#3a4047 0,#272d34 43%,#1b2027 72%,#191d23)}

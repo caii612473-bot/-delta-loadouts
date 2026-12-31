@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id), C=window.SmartBuilder, data=window.Precision.rules(window.BUILDER_DATA), cat=window.DELTA_CATALOG;
+  const owns=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
   const escape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const price=n=>n==null?'—':n.toLocaleString('zh-CN');
@@ -26,10 +27,10 @@
   const dialog=$('pop');
   let timer,focusGun,filterCat,searchText='',toolTab='parts',openSlot='',manual=false,resumeManual=false;
   let key,kit,detailed=false,mode,weights,preset,custom=false,allCodes=[],solutions=[],current=null,set={},locks=new Set();
-  let owned=new Set(list(extra+'owned').filter(x=>Object.hasOwn(data.parts,x)));
-  let banned=new Set(list(extra+'banned').filter(x=>Object.hasOwn(data.parts,x)));
+  let owned=new Set(list(extra+'owned').filter(x=>owns(data.parts,x)));
+  let banned=new Set(list(extra+'banned').filter(x=>owns(data.parts,x)));
   let favorites=list('saved').filter(id=>ids.has(id));
-  const validBuild=x=>x && typeof x==='object' && Object.hasOwn(data.guns,x.key) && typeof x.parts==='string' && x.parts.length<2100;
+  const validBuild=x=>x && typeof x==='object' && owns(data.guns,x.key) && typeof x.parts==='string' && x.parts.length<2100;
   let library=list(extra+'library').filter(validBuild);
   const textNotes=read(extra+'notes',{});
   const notes=textNotes && typeof textNotes==='object'&&!Array.isArray(textNotes)?textNotes:{};
@@ -318,7 +319,7 @@
     render();
   }
   function loadBuild(gun,parts,tune) {
-    if(!Object.hasOwn(data.guns,gun))return false;
+    if(!owns(data.guns,gun))return false;
     const saved=C.restore(parts);
     if(!saved||!Object.keys(saved).length||C.compile(data,gun).problem(saved))return false;
     useWeapon(gun);
@@ -331,7 +332,7 @@
   function fromURL() {
     const p=new URLSearchParams(location.hash.slice(1));
     mode=p.get('mode')==='build'?'build':'code';
-    useWeapon(Object.hasOwn(data.guns,p.get('gun'))?p.get('gun'):'akm');
+    useWeapon(owns(data.guns,p.get('gun'))?p.get('gun'):'akm');
     if(p.has('parts')) {
       if(loadBuild(key,p.get('parts'),p.get('tune')))return;
       say('配装链接不可用，已恢复默认推荐');
@@ -628,4 +629,5 @@
     window.addEventListener('hashchange',()=>{dialog.close();fromURL();});
   }
   bind();selectPreset('地图推荐');fromURL();
+  document.body.dataset.builderReady='1';
 })();

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { Script, runInNewContext } from 'node:vm';
@@ -435,7 +436,14 @@ for (const [,id] of craftHtml.matchAll(/<use href="#(i-[\w-]+)"/g)) assert.ok(cr
 assert.ok(!/<(?:script|img|link)[^>]+(?:src|href)="https?:/i.test(craftHtml));
 console.log('特勤处制造校验通过。'+recipes.length+' 项，'+recipes.filter(r=>r.price!=null).length+' 项可估价，'+formulas.size+' 个分级配方 ID，'+coverage.length+' 项有全套小时报价。');
 
-const builderHtml=read('builder.html');
+// Keep each cached script and stylesheet tied to the contents expected by this page.
+const builderSource=read('builder.html');
+const builderHtml=builderSource.replace(/(<(?:script defer src|link rel="stylesheet" href)="\.\/)([^"?]+\.(?:js|css))(?:\?v=[\da-f]+)?"/g,
+  (_,prefix,file)=>prefix+file+'?v='+createHash('sha256').update(read(file)).digest('hex').slice(0,12)+'"');
+if(builderHtml!==builderSource){
+  assert.ok(process.argv.includes('--update-builder-assets'),'智能改枪资源有变化，请运行 node tools/check.mjs --update-builder-assets');
+  writeFileSync(join(root,'builder.html'),builderHtml);
+}
 for(const key of ['market','hearing','sensitivity']){
   const notice=read(key+'.html');
   assert.ok(notice.includes('已关闭')&&notice.includes('href="./index.html"')&&!notice.includes('<script'));
@@ -443,7 +451,8 @@ for(const key of ['market','hearing','sensitivity']){
     assert.ok(!page.includes('href="./'+key+'.html"'),'发现已关闭的入口 '+key);
   }
 }
-export const builderScripts = [...builderHtml.matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m=>m[1]);
+export const builderScripts = [...builderHtml.matchAll(/<script defer src="\.\/([^"?]+)\?v=[\da-f]{12}"><\/script>/g)].map(m=>m[1]);
+assert.equal(builderScripts.length,(builderHtml.match(/<script defer src=/g)||[]).length);
 const builderEnv={window:{}};
 assert.equal(builderScripts.at(-1),'builder.js');
 for(const file of builderScripts) {

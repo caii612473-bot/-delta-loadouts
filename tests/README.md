@@ -20,8 +20,11 @@ node tests/browser.cjs
 node tests/builder-core.cjs
 node tools/package.mjs
 node tests/builder.cjs
+node tests/builder-startup.cjs
 node tests/game-code.cjs
 ```
+
+`builder-startup.cjs` 在手机视口中拦截未标记版本的脚本与样式，模拟主脚本首次下载失败及旧浏览器缺少部分方法的情况，再检查重试、保留配装和切换武器。
 
 `game-code.cjs` 检查游戏原码、自定义清单、精校分享、改枪及制造页在阻止跨站请求时的使用情况，以及三处已关闭入口。可加线上根地址检查部署。
 
