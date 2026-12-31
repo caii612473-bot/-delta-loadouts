@@ -84,3 +84,61 @@ limits.push({i:5,sign:1,value:0});
 const bad=kit.solve({},filtered);
 assert.equal(bad.rows.length,0);assert.match(bad.reason,/细分属性/);
 console.log('AKM 槽位、精校、弹药、状态、预算和多条件筛选通过。');
+
+// Test automatic tuning separately from the neutral panel model.
+const byWeight=weights=>{
+  const r=model.optimize(ten,d.examples[3].stats,{weights});
+  assert.equal(r.gap,0);
+  return analyze(ten,model.decode(ten,r.tune)).v;
+};
+const recoil=byWeight([100,0,0,0,0]),quick=byWeight([0,100,0,0,0]);
+assert.ok(recoil[0]<quick[0]&&quick[5]<recoil[5]);
+assert.deepEqual(byWeight([0,0,0,100,0]),d.examples[3].data);
+const withSight={...twelve,11:'13110000069'},manual={laser:true,pod:true,11:[8,.15]};
+assert.equal(kit.problem(withSight),'');
+const keep=model.optimize(withSight,kit.measure(withSight,opts).stats,{weights:opts.weights,state:manual});
+const restored=model.decode(withSight,keep.tune);
+for(const key of Object.keys(manual))assert.deepEqual(restored[key],manual[key]);
+const search=(preset,budget,limits,other={})=>{
+  const weights=C.presets[preset]||opts.weights;
+  return kit.solve(other.current||{},{...opts,...other,preset,budget,weights,
+    assess:limits.length?r=>model.gap(analyze(r.set).v,limits):null,
+    refine:r=>model.optimize(r.set,r.stats,{weights,limits})});
+};
+const speedLimits=[{i:20,sign:-1,value:820},{i:5,sign:1,value:470}];
+const speed=search('地图推荐',300000,speedLimits);
+assert.ok(speed.rows.length);
+for(const r of speed.rows){
+  assert.ok(analyze(r.set).v[20]<820);
+  assert.equal(model.gap(analyze(r.set,model.decode(r.set,r.tune)).v,speedLimits),0);
+}
+assert.equal(search('地图推荐',300000,[{i:20,sign:-1,value:9999}]).rows.length,0);
+const pinned=search('极致压枪',300000,[],{current:ten,locks:new Set(['1','8']),banned:new Set([ten['3']])});
+assert.ok(pinned.rows.length);
+for(const row of pinned.rows){
+  assert.equal(row.set[1],ten[1]);assert.equal(row.set[8],ten[8]);
+  assert.ok(!Object.values(row.set).includes(ten[3]));
+}
+const autoCases=require('./akm-auto-samples.json'),observed=[0,1,5,6,7,12,20],errors=[];
+for(const item of autoCases){
+  const filters=item.limit?[{i:0,sign:1,value:item.limit}]:[];
+  const result=search(item.preset,item.budget,filters);
+  assert.ok(result.rows.length);
+  for(const r of result.rows){
+    assert.equal(kit.problem(r.set),'');
+    assert.ok(r.cost<=item.budget);
+    const state=model.decode(r.set,r.tune);
+    assert.equal(model.encode(state),r.tune);
+    assert.equal(model.gap(analyze(r.set,state).v,filters),0);
+    assert.ok(!state.laser&&!state.pod);
+  }
+  const r=result.rows[0];
+  assert.deepEqual(r.set,item.set);
+  assert.deepEqual(model.decode(r.set,r.tune),item.state);
+  const v=analyze(item.set,item.state).v;
+  errors.push(observed.map((index,j)=>Math.abs(v[index]-item.after[j])));
+}
+assert.equal(errors.length,6);
+const maximum=observed.map((_,j)=>+Math.max(...errors.map(row=>row[j])).toFixed(4));
+assert.ok(maximum[0]<=.08&&maximum[1]<=.08&&maximum[2]<=5);
+console.log('自动精校六套对照通过。最大绝对误差',Object.fromEntries(observed.map((i,j)=>[A.metrics[i],maximum[j]])));

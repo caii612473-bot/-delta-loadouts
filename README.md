@@ -20,7 +20,8 @@
 
 - **匹配改枪码**按收录时的整套价格筛选 1,094 条原码。其中 735 条按完整码匹配了[三角洲行动数据库](https://sjz.u79.cn/weapon/akm/)的面板，按属性相对裸枪的变化和预算排序。其余按价格列在后面。点「查看全部」可以浏览预算内的所有原码，点「查改枪码」可粘贴完整码或尾码反查。
 - **生成配装**使用[云码库改枪模拟器](https://www.yunmaku.com/gunsmith)的公开资料，覆盖 68 款武器和 578 件有参考价、战备值的配件。按槽位、前置条件和冲突筛选，每一步保留部分高分、低价或接近战备要求的组合，结果不保证全局最优。可以手动选装、锁定或禁用配件。「扣除已有配件」对每种已标记的配件最多抵扣一件。复制的配件清单供手动装配，本站未接入游戏的改枪码签发服务。
-- **AKM 详细属性**可以直接打开[压枪十件套](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=control)或[脚架与镭指](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=state)。在「生成配装」下查看五个属性页、切换弹药和衰减距离、对照精校前后，或展开「细分属性限制」筛选方案。自动配装时恢复默认精校，收起脚架并关闭镭指。详见[对照方法与误差](tools/akm.md)。
+- **AKM 自动精校**在[生成配装](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build)中默认开启。按预算、偏好和细分限制生成方案，点「配件精校」查看各项滑块值。想沿用已选配件时，点「只精校当前配装」即可保留配件和开关。可以撤销、微调或关闭自动精校。
+- **AKM 详细属性**可以直接打开[压枪十件套](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=control)或[脚架与镭指](https://caii612473-bot.github.io/-delta-loadouts/builder.html#gun=akm&mode=build&demo=state)。在五个属性页切换弹药和衰减距离、对照精校前后。详见[对照方法与误差](tools/akm.md)。
 - 分享链接含原码编号或配件组合，AKM 还会保存精校滑块和设备开关。收藏、已有、禁用和文字笔记保存在当前浏览器。笔记不参与计算。价格取自资料快照，属性与战备为估算，最终以游戏内预览为准。
 
 维护时运行 `node tools/prepare-builder.cjs <本地资料目录> YYYY-MM-DD` 更新[配装资料](data/builder.js)。目录中 `facts.txt` 是公开武器表的 `window.__GW_DATA__=` 赋值文本，`cards/<武器键>.html` 是码库中对应武器的数据库详情页。图标列表有变化时，另需 Playwright、Chromium 和 `art/<原图网址的 SHA-256 十六进制摘要>.png`。工具只读取本地资料，运行后请执行 `node tools/check.mjs` 和 `node tests/builder-core.cjs`。

@@ -35,8 +35,14 @@
   const notes=textNotes && typeof textNotes==='object'&&!Array.isArray(textNotes)?textNotes:{};
   const defaultMap=Object.keys(C.maps)[0];
   const ak=window.AkmUI.init(C.compile(data,'akm'),{
-    say,onSearch:()=>compute(),
-    onChange:()=>{drawSave();if(current)updateAddress();},
+    say,onSearch:()=>compute(),getWeights:()=>weights,
+    onChange:()=>{
+      drawSave();
+      if(!current)return;
+      updateAddress();
+      const card=$('choices').querySelector('[aria-pressed=true] .ak-result');
+      if(card)card.outerHTML=ak.proposal(current,true);
+    },
     onTune:()=>{toolTab='tuning';drawParts();$('workbench').scrollIntoView({block:'start'});},
     onDemo:(next,name)=>{
       mode='build';locks.clear();manualSet(next,name);
@@ -104,7 +110,7 @@
     $('minimum').disabled=code;
     $('generate').innerHTML=icon('spark')+(code?'智能匹配改枪码':'一键智能配装');
     $('manageParts').innerHTML=icon('ban')+`管理配件 · 禁用 ${banned.size} / 已有 ${owned.size}`+icon('right');
-    $('modeHint').textContent=code?'按收录整套价格筛选，复制后在游戏内预览。':key==='akm'?'重新生成会重置精校和开关，请先收藏要保留的方案。':'按槽位和冲突规则组合，提供手动安装清单。';
+    $('modeHint').textContent=code?'按收录整套价格筛选，复制后在游戏内预览。':key==='akm'?'重新生成会替换手调值，建议先收藏当前方案。':'按槽位和冲突规则组合，提供手动安装清单。';
     $('workbench').hidden=code;
   }
   function sampleCodes() {
@@ -142,7 +148,7 @@
         reason='预算内暂无收录码，本枪最低参考价为 '+price(low)+'。可提高预算，或切换到「生成配装」。';
       }
     } else {
-      if(key==='akm')opts.assess=ak.assess();
+      if(key==='akm')ak.configure(opts);
       const result=kit.solve(set,opts);
       solutions=result.rows;
       reason=result.reason;
@@ -151,7 +157,7 @@
     manual=false;
     if(mode==='build'&&current){
       set={...current.set};
-      if(key==='akm')ak.load(set,'');
+      if(key==='akm')ak.load(set,current.tune,current.adjustable);
     }
     render(reason);
     if(focus){
@@ -205,7 +211,8 @@
       return `<button class="proposal" data-pick="${i}" aria-pressed="${on}">
         <span>${i===0?icon('spark'):''}${item.label}${on?icon('check'):''}</span>
         <strong>${price(code?item.ref.price:item.cost)} <small>哈夫币</small></strong>
-        <div class="mini">${stats?stats.map((n,j)=>`<div>${['后坐','操控','稳定','腰射','射程'][j]}<b class="${tone(n-kit.w.base[j])}">${n}</b></div>`).join(''):'缺少面板数据'}</div></button>`;
+        <div class="mini">${stats?stats.map((n,j)=>`<div>${['后坐','操控','稳定','腰射','射程'][j]}<b class="${tone(n-kit.w.base[j])}">${n}</b></div>`).join(''):'缺少面板数据'}</div>
+        ${!code&&key==='akm'?ak.proposal(item):''}</button>`;
     }).join('');
     $('explain').innerHTML=reason?`<p class="warning">${escape(reason)}</p>`:explanation(code);
     if (!code)drawParts();
@@ -238,7 +245,7 @@
     $('tuning').hidden=!tuning;
     ak.showTuning(tuning&&key==='akm');
     $('partHint').textContent=tuning?'按所选偏好给出调整方向，数值由你在游戏中试调后记录。笔记仅保存在本机。':'点击槽位更换或禁用配件。锁定后重新配装会保留该配件及其前置部件。';
-    if(tuning&&key==='akm')$('partHint').textContent='滑块会更新细分属性，分享和收藏会保留精校值。重新生成将恢复默认精校和开关。文字笔记仅存本机。';
+    if(tuning&&key==='akm')$('partHint').textContent='可直接微调滑块，或按当前偏好重新精校。收藏和分享保留精校值，文字笔记仅存本机。';
     const active=kit.order.filter(k=>kit.slotsFor(set,k).length);
     $('slots').innerHTML=active.map(k=>{
       const p=kit.parts[set[k]],name=escape(kit.names.get(k));
@@ -455,7 +462,8 @@
       <h3>权重与取舍</h3><p>用五项面板相对裸枪的变化量评分，先按各项的数值范围换算，再按权重比例加总。高增益逐渐降权。普通模式略偏向低价，性价比模式增加价格影响。满改取消预算限制并侧重属性。瞄具按场景与倍数偏好加分，可手动更换并锁定。</p>
       <p>改枪码的面板按来源原值展示，可能出现负值或超过 100 的属性。每个「已有」标记最多抵扣一件，裸枪和已有配件仍计入整套参考价和战备。</p>
       <h3>AKM 详细属性</h3><p>来自 ${window.AKM_DATA.date} 的 <a href="https://moligod.com/gunsmith/" target="_blank" rel="noopener noreferrer">Moligod 网页面板</a>。裸枪、单件和指定对照方案使用网页读数，其余组合按单件效果和分数插值估算。性能枪管以该网页的 30 米射程为准。未在游戏客户端核验。图形只示意相对变化。</p>
-      <p>精校和开关只改变细分属性。调整瞄具的瞳距和倍率只在清单中记录。自动配装按默认精校、脚架收起、镭指关闭时的细分值筛选。分享链接含滑块值和开关，不含笔记。</p>
+      <h3>自动精校</h3><p>先按预算和配件规则筛选，再尝试多组滑块值。按精校后的估算值检查限制，在后坐、举镜、移动、稳定性和初速间按权重取舍。精校不改变五项综合分。没有可测收益时保留默认值，瞳距和倍率由你决定。搜索范围有限，结果可能有误差。</p>
+      <p>重新生成会替换手动精校、收起脚架并关闭镭指。锁定只保留配件和前置部件。「只精校当前配装」保留配件、瞄具设置与设备开关。分享链接含滑块值和开关，不含笔记。</p>
       <h3>数据与隐私</h3><p>按 ${data.date} 整理的 <a href="${data.source}" target="_blank" rel="noopener noreferrer">云码库改枪模拟器</a> 公开资料计算。原码取自本站码库，方案面板来自 <a href="https://sjz.u79.cn/" target="_blank" rel="noopener noreferrer">三角洲行动数据库</a>。报价为各来源快照，实际价格、战备和兼容性请在游戏内核实。</p>
       <p>收藏、禁用、已有和精校笔记仅存本机浏览器。分享链接只包含武器与方案，不包含个人记录。</p></div>`);
   }
@@ -468,7 +476,7 @@
     const item=solutions[Number(index)];
     if(!item)return;
     current=item;manual=false;
-    if(mode==='build'){set={...current.set};if(key==='akm')ak.load(set,'');}
+    if(mode==='build'){set={...current.set};if(key==='akm')ak.load(set,current.tune,current.adjustable);}
     render();
   }
   function install(id) {
@@ -482,6 +490,10 @@
     Object.keys(C.maps).forEach(n=>$('scene').add(new Option(n,n)));
     $('scene').onchange=()=>{selectPreset('地图推荐');compute();};
     $('conditions').onsubmit=e=>{e.preventDefault();compute(true);};
+    $('akAuto').onchange=()=>{
+      if(manual){ak.updateHint();say('将在下次生成配装时生效');}
+      else compute();
+    };
     for(const id of ['budget','minimum','optic'])$(id).onchange=()=>compute();
     for(const id of ['includeGun','deduct'])$(id).onchange=()=>{
       if(manual&&mode==='build'&&$('conditions').checkValidity())manualSet(set);

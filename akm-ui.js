@@ -1,6 +1,6 @@
 (function(scope) {
   'use strict';
-  function init(kit,{onChange,onDemo,onSearch,onTune,say}) {
+  function init(kit,{onChange,onDemo,onSearch,onTune,say,getWeights}) {
     const d=scope.AKM_DATA,A=scope.SolAKM,model=A.create(d,kit);
     const $=id=>document.getElementById(id);
     const panel=$('akPanel'),tuning=$('akTuning');
@@ -10,6 +10,48 @@
     const buttons=(values,which,key)=>values.map((v,i)=>`<button type="button" data-${key}="${i}" aria-pressed="${i===which}">${v}</button>`).join('');
     const options=(values,which)=>values.map((v,i)=>`<option value="${i}" ${i===which?'selected':''}>${v}</option>`).join('');
     let tab=0,ammo=0,band=0,moving=0,single=0,shots=30,limits=[],state={},set={},stats=kit.w.base,reading;
+    let automatic=false,undo=null;
+    const canTune=()=>Object.values(set).some(id=>{
+      const spec=model.profile(id);
+      return spec&&spec[0][0]!=='瞳距';
+    });
+    function updateHint(){
+      const enabled=$('akAuto').checked;
+      $('akLimitHint').textContent=`按${enabled?'自动精校后':'默认精校下'}的估算值筛选，脚架收起、镭指关闭。可添加多个条件。`;
+    }
+    function tuneSummary(){
+      if(!canTune())return Object.keys(set).length?'<div class="ak-source">当前配件没有影响属性的精校项。</div>':'';
+      const baseline=model.analyze(set,stats,{laser:state.laser,pod:state.pod}).v;
+      const changed=[0,1,5,12,20,6,7,4,13,14,2,3].filter(i=>baseline[i]!==reading.v[i]);
+      const count=Object.keys(set).filter(k=>state[k]&&model.profile(set[k])[0][0]!=='瞳距').length;
+      const title=automatic?(count?'已自动精校 '+count+' 件':'自动精校 · 保留默认'):count?'已精校 '+count+' 件':'默认精校';
+      const short={0:'垂直后坐',1:'水平后坐',5:'举镜',12:'呼吸晃动',20:'初速',7:'举镜移速',4:'武器晃动',14:'移动晃动'};
+      const cell=i=>{
+        const up=(reading.v[i]>baseline[i])===A.larger(i);
+        return `<div><small>${short[i]||A.metrics[i]}</small><span>${baseline[i]} → <b class="${up?'up':'down'}">${reading.v[i]}${unit(i)}</b></span></div>`;
+      };
+      return `<section class="ak-review" aria-label="精校变化">
+        <div><strong>${title}</strong>${changed.length?'<small>同套配件 · 默认 → 当前</small>':''}
+        <button type="button" data-optimize>只精校当前配装</button>${undo?'<button type="button" data-undo>撤销精校</button>':''}</div>
+        ${changed.length?`<div class="ak-diffs">${changed.slice(0,5).map(cell).join('')}</div>`:''}</section>`;
+    }
+    function optimize(){
+      const weights=getWeights();
+      if(!weights.some(Boolean))return say('请先设置至少一项属性权重');
+      const result=model.optimize(set,stats,{weights,limits,state});
+      if(result.gap)return say('当前配件未找到符合限制的精校，已保留原设置');
+      if(result.tune===model.encode(state))return say('当前精校已符合这次推荐');
+      undo={tune:model.encode(state),automatic};
+      state=model.decode(set,result.tune);automatic=true;
+      change();if(!tuning.hidden)showTuning(true);
+      say('已按当前偏好精校，配件和价格保持不变');
+    }
+    function undoTuning(){
+      if(!undo)return;
+      const before=model.decode(set,undo.tune);
+      state={...before,laser:state.laser,pod:state.pod};automatic=undo.automatic;undo=null;
+      change();if(!tuning.hidden)showTuning(true);
+    }
     const unit=i=>A.units[i];
     const metric=(i,v=reading.v[i],name=A.metrics[i],base=d.base[i])=>{
       const change=A.round(v-base,i),tone=change===0?'':(change>0)===A.larger(i)?'up':'down';
@@ -90,7 +132,8 @@
           ${reading.sample>=3?`<button id="akCompare">${isControl?'查看精校前':'应用示例精校'}</button>`:''}
           <button id="akJump">配件精校 ↓</button></div>
         <div class="ak-body">${[damage,recoil,timing,()=>rings(false),()=>rings(true)][tab]()}</div>
-        <div class="ak-source"><b class="${known?'up':''}">${known?'网页对照':'组合估算'}</b>${warning?'实际预览有未满足的限制。':!flags.laser&&!flags.pod?'安装镭指或脚架后可切换状态。':'开关只影响细分属性。'}<span>${tab?'右列为相对裸枪变化':'不含护甲减伤'}</span></div>`;
+        <div class="ak-source"><b class="${known?'up':''}">${known?'网页对照':'组合估算'}</b>${warning?'实际预览有未满足的限制。':!flags.laser&&!flags.pod?'安装镭指或脚架后可切换状态。':'开关只影响细分属性。'}<span>${tab?'右列为相对裸枪变化':'不含护甲减伤'}</span></div>
+        ${tuneSummary()}`;
     }
     function change(){
       state=model.clean(set,state);showPanel();onChange();
@@ -98,8 +141,11 @@
     panel.onclick=e=>{
       const btn=e.target.closest('button');if(!btn||btn.disabled)return;
       const b=btn.dataset;
+      if(b.optimize!=null)return optimize();
+      if(b.undo!=null)return undoTuning();
       if(b.flag){state[b.flag]=!state[b.flag];change();updateLive();return;}
       if(btn.id==='akCompare'){
+        automatic=false;undo=null;
         const reset=Object.keys(A.control).every(k=>state[k]?.join()===A.control[k].join());
         for(const k of Object.keys(A.control)){
           if(reset)delete state[k];else state[k]=A.control[k].slice();
@@ -120,6 +166,7 @@
       const x=d.examples[n];
       if(kit.problem(x.set))return false;
       tab=n>=3?1:0;
+      automatic=false;undo=null;
       state=n>=3?model.clean(x.set,A.control):{};
       set={...x.set};onDemo(set,x.name);
       return true;
@@ -143,7 +190,9 @@
       tuning.hidden=!open;
       if(!open)return;
       const slots=kit.order.filter(k=>model.profile(set[k]));
-      tuning.innerHTML=slots.length?`<div class="ak-tune-top"><b>精校预览</b><span id="akLive"></span><button id="akDefault">全部恢复默认</button></div>`+
+      tuning.innerHTML=slots.length?`<div class="ak-tune-top"><b>精校预览</b><span id="akLive"></span>
+        ${canTune()?'<button data-optimize>只精校当前配装</button>':''}
+        <button data-undo ${undo?'':'hidden'}>撤销精校</button><button id="akDefault">全部恢复默认</button></div>`+
         slots.map(k=>{
           const profile=model.profile(set[k]),values=state[k]||A.initial(profile);
           return `<div class="ak-slider"><div><b>${kit.parts[set[k]].name}</b><button data-default="${k}">恢复默认</button></div>
@@ -161,6 +210,7 @@
       const el=e.target,k=el.dataset.dial,i=Number(el.dataset.index);
       if(!k)return;
       const profile=model.profile(set[k]),a=profile[i];
+      automatic=false;undo=null;tuning.querySelector('[data-undo]').hidden=true;
       const arr=state[k]||A.initial(profile);arr[i]=el.valueAsNumber;
       state[k]=arr;
       el.nextElementSibling.textContent=arr[i]+' '+a[1];
@@ -169,6 +219,9 @@
     };
     tuning.onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.optimize!=null)return optimize();
+      if(b.dataset.undo!=null)return undoTuning();
+      automatic=false;undo=null;
       if(b.id==='akDefault')for(const k of Object.keys(set))delete state[k];
       else delete state[b.dataset.default];
       change();showTuning(true);
@@ -200,15 +253,30 @@
     };
     return {
       encode:()=>model.encode(state),lines:tuneLines,useDemo,showTuning,
-      reset(){tab=ammo=band=moving=single=0;shots=30;set={};state={};limits=[];showLimits();$('akLimits').open=false;},
-      load(parts,text){set=parts;state=model.decode(parts,text);},
+      proposal(row,live=false){
+        if(!row.adjustable)return '';
+        const v=live?reading.v:model.analyze(row.set,row.stats,model.decode(row.set,row.tune)).v;
+        const label=live?'当前':row.tune?'精校后':'默认';
+        return `<div class="ak-result"><span>${label} · 垂直 ${v[0]}×</span><span>举镜 ${v[5]} ms</span></div>`;
+      },
+      reset(){tab=ammo=band=moving=single=0;shots=30;set={};state={};limits=[];automatic=false;undo=null;showLimits();$('akLimits').open=false;},
+      load(parts,text,auto=false){
+        set=parts;state=model.decode(parts,text);automatic=auto;
+        undo=auto&&text?{tune:'',automatic:false}:null;
+      },
       render(active,parts,scores){
-        panel.hidden=$('akLimits').hidden=!active;
+        panel.hidden=$('akLimits').hidden=$('akAutoOption').hidden=!active;
         document.body.classList.toggle('ak-active',active);
         if(!active){tuning.hidden=true;return;}
+        updateHint();
+        if(kit.order.some(k=>set[k]!==parts[k])){automatic=false;undo=null;}
         state=model.clean(parts,state,set);set=parts;stats=scores;showPanel();
       },
-      assess:()=>limits.length?row=>model.gap(model.analyze(row.set,row.stats).v,limits):null
+      updateHint,
+      configure(opts){
+        if(limits.length)opts.assess=row=>model.gap(model.analyze(row.set,row.stats).v,limits);
+        if($('akAuto').checked)opts.refine=row=>model.optimize(row.set,row.stats,{weights:opts.weights,limits});
+      }
     };
   }
   scope.AkmUI={init};

@@ -94,8 +94,40 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
     }
     await click('[data-mode="code"]');assert.ok(await $('#akPanel').isHidden());
     await click('#akOpen');assert.equal(await val(0),.25);
+    // Tune the installed set without changing costs, part IDs or device state.
+    const param=k=>new URLSearchParams(new URL(page.url()).hash.slice(1)).get(k);
+    const price=await $('#estimate').textContent(),pieces=param('parts'),oldTune=param('tune');
+    await click('#akPanel [data-optimize]');
+    assert.equal(param('parts'),pieces);assert.notEqual(param('tune'),oldTune);
+    assert.equal(await $('#estimate').textContent(),price);
+    await click('#akPanel [data-undo]');assert.equal(param('tune'),oldTune);
+    await click('#reset');await tab(1);
+    assert.ok(await $('#akAuto').isChecked());
+    assert.match(await $('.ak-review strong').textContent(),/已自动精校/);
+    const firstTune=param('tune');assert.ok(firstTune);
+    const count=await $('.proposal').count();assert.ok(count>1);
+    assert.ok(await $('.ak-result').count());
+    await click('[data-pick="1"]');assert.ok(param('tune'));
+    await click('[data-pick="0"]');assert.equal(param('tune'),firstTune);
+    await click('#akAuto');assert.equal(param('tune'),null);
+    await click('#akAuto');assert.equal(param('tune'),firstTune);
+    await click('#akJump');
+    for(const [k,arr] of Object.entries(JSON.parse(firstTune))){
+      for(const [i,v] of arr.entries()){
+        assert.equal(+await $('[data-dial="'+k+'"][data-index="'+i+'"]').inputValue(),v);
+      }
+    }
+    await click('#akTuning [data-undo]');assert.equal(param('tune'),null);
+    await click('#akTuning [data-optimize]');assert.equal(param('tune'),firstTune);
+    await click('#akLimits summary');await $('#akMetric').selectOption('20');
+    await $('#akValue').fill('820');await click('#akAdd');await tab(0);
+    assert.ok(await val(20)>=820);assert.ok(param('tune'));
+    await click('#akAuto');assert.ok(await $('#copy').isDisabled());
+    await click('#akAuto');assert.ok(await val(20)>=820);
+    await click('#reset');
     await click('#choose');await $('#findGun').fill('M4A1');await click('#confirmGun');
     assert.ok(await $('#akPanel').isHidden());assert.ok(await $('#akLimits').isHidden());
+    assert.ok(await $('#akAutoOption').isHidden());
     assert.ok(!page.url().includes('tune='));
     const file=path.join(root,'dist','烽火改枪-离线版.html');
     if(!url&&fs.existsSync(file)){
@@ -106,6 +138,10 @@ const root=path.resolve(__dirname,'..'),url=process.argv[2];
       await p.tap('[data-flag="pod"]');
       assert.equal(parseFloat(await p.locator('[data-attr="0"] strong').textContent()),.13);
       await p.tap('#akJump');assert.ok(await p.locator('#akLive').isVisible());
+      await p.tap('#reset');
+      assert.match(await p.locator('.ak-review strong').textContent(),/自动精校/);
+      await p.tap('#akPanel [data-undo]');
+      assert.ok(!p.url().includes('tune='));
       console.log('离线版触控通过。');
     }
     assert.deepEqual(errors,[]);

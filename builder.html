@@ -126,10 +126,14 @@
             </div>
             <div class="checks"><label><input id="includeGun" type="checkbox" checked>预算含裸枪</label><label><input id="deduct" type="checkbox">扣除已有配件</label></div>
             <button type="button" id="manageParts"></button>
+            <label id="akAutoOption" hidden>
+              <input type="checkbox" id="akAuto" checked>
+              <span>自动精校<small>生成时按改装偏好调节配件，优先满足细分限制。</small></span>
+            </label>
             <details id="akLimits" hidden>
               <summary>细分属性限制 <span id="akCount"></span></summary>
               <div id="akFields"></div>
-              <p class="hint">按默认精校、收起脚架、关闭镭指时的估算值筛选。可添加多个条件。</p>
+              <p class="hint" id="akLimitHint"></p>
             </details>
           </div>
           <p id="error" role="alert" hidden></p>

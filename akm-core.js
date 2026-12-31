@@ -29,11 +29,14 @@
   // Interpolate score-dependent measures separately from part-specific multipliers.
   const curves=[
     [1,[5,6,7],[
-      [15,655,430,.72],[30,519,328,1.13],[39,437,267,1.655],[41,417,253,1.705],[46,375,227,1.786],
+      [2,799,419,.769],[12,751,419,.769],[15,712,419,.769],[18,674,419,.769],[20,650,419,.769],
+      [23,617,419,.769],[26,587,394,.951],[32,514,327,1.368],[33,502,317,1.421],
+      [39,437,267,1.655],[41,417,253,1.705],[42,408,247,1.726],[43,399,242,1.745],
+      [45,382,232,1.774],[46,375,227,1.786],
       [47,367,223,1.796],[48,361,220,1.804],[49,355,217,1.81],[50,349,215,1.815],[51,344,213,1.819],
       [52,339,211,1.822],[53,333,210,1.824],[54,327,209,1.825],[55,321,198,1.888],[56,314,187,1.949],
       [57,308,177,2.009],[58,302,168,2.067],[59,296,159,2.123],[60,289,150,2.178],[61,283,142,2.231],
-      [62,277,134,2.283],[63,270,127,2.332],[66,250,108,2.47],[75,210,73,2.77],[85,185,61,3],[100,165,50,3.25]
+      [62,277,134,2.283],[63,270,127,2.332],[66,250,108,2.47],[75,212,73,2.773],[83,184,63,2.88],[87,170,63,2.881]
     ]],
     [2,[12,13,14,15,17],[
       [20,.8,6,2.4,1.5,.95],[36,.64,10.6,1.9,1.32,.95],[43,.52,15,1.4,1.22,.95],[49,.43,18.38,1.11,1.11,.95],
@@ -77,14 +80,22 @@
       try{return clean(set,JSON.parse(text)||{});}catch{return {};}
     }
     function encode(state) {return Object.keys(state).length?JSON.stringify(state):'';}
-    const residuals={};
+    const residuals={},handlingOffsets={},movementOffsets={};
     for(const [id,p] of Object.entries(kit.parts)){
       const stats=p.mods.map((v,i)=>v+kit.w.base[i]);
       // Normalize dependent attachments against the parent used for the observation.
       const parent=d.parents[id],a=parent?kit.parts[parent].mods:[0,0,0,0,0];
+      // Some stocks and grips change aim movement separately. Match their
+      // observed sprint delay to the handling curve before combining scores.
+      const knot=!parent&&curves[0][2].find(r=>r[2]===d.parts[id][6]);
+      if(knot){
+        handlingOffsets[id]=knot[0]-stats[1];stats[1]=knot[0];
+        movementOffsets[id]=d.parts[id][7]-knot[3];
+      }
       const ref=interpolate(d.base.slice(),a.map((v,i)=>v+kit.w.base[i]));
       const solo=interpolate(d.base.slice(),a.map((v,i)=>v+stats[i]));
       residuals[id]=d.parts[id].map((v,i)=>v/d.base[i]*ref[i]/solo[i]);
+      if(knot)residuals[id][7]=1;
     }
     function tune(v,set,state,pod) {
       const totals={};
@@ -98,7 +109,8 @@
       const ads=1+val('举枪瞄准速度')+val('举镜瞄准速度')+val('开镜速度');
       for(let i=0;i<4;i++)v[i]=Math.max(.05,v[i]-val('额外后坐力控制')*.61*(pod ? .5 : 1));
       v[4]/=1+val('开火时武器稳定性');
-      v[5]/=ads;v[6]/=ads;v[7]*=1+val('瞄准时移动速度');
+      v[5]/=ads;v[6]/=ads;
+      v[7]=Math.max(.1,v[7]+(set[2]===performanceBarrel?4.2:3.52)*val('瞄准时移动速度'));
       v[12]/=Math.max(.2,1+val('瞄准时呼吸稳定性'));v[13]*=Math.max(.2,1+val('瞄准时呼吸稳定性'));
       v[14]/=1+val('移动时据枪稳定性');v[20]*=1+val('枪口初速');
     }
@@ -122,11 +134,13 @@
       if(sample===4&&status)v=d.verified[status].slice();
       else if(sample>=0&&!status)v=d.examples[sample].data.slice();
       else {
+        for(const id of ids)active[1]+=handlingOffsets[id]||0;
         v=interpolate(d.base.slice(),active);
         for(const id of ids){
           const ratios=residuals[id];
           for(let i=0;i<v.length;i++)v[i]*=ratios[i];
         }
+        v[7]=Math.max(.1,ids.reduce((speed,id)=>speed+(movementOffsets[id]||0),v[7]));
         if(state.pod){for(let i=0;i<5;i++)v[i]*=.5;v[12]*=.2;}
         if(status)reference=false;
       }
@@ -152,7 +166,72 @@
     function gap(values,limits){
       return limits.reduce((total,{i,sign,value})=>total+Math.max(0,sign*(values[i]-value))/d.base[i],0);
     }
-    return {analyze,clean,encode,decode,profile,supports,gap};
+    // Compare with the same parts at neutral settings. Normalize changes by
+    // their useful range, with diminishing returns for very large changes.
+    function gain(base,v,weights){
+      const ratio=i=>(larger(i)?1:-1)*(v[i]-base[i])/Math.max(.1,base[i]);
+      const recoil=.36*ratio(0)+.27*ratio(1)+.11*ratio(2)+.08*ratio(3)+.18*ratio(4);
+      const handling=.48*ratio(5)+.3*ratio(6)+.22*ratio(7);
+      const stability=.44*ratio(12)+.27*ratio(13)+.29*ratio(14);
+      // Hip spread is independent of the available precision sliders.
+      return (weights[0]*Math.tanh(recoil/.16)+weights[1]*Math.tanh(handling/.14)
+        +weights[2]*Math.tanh(stability/.38)+weights[4]*Math.tanh(ratio(20)/.12))
+        /Math.max(1,weights.reduce((a,b)=>a+b,0))
+        -.35*Math.max(0,-ratio(12)-.25)**2;
+    }
+    function optimize(set,stats,{weights,limits=[],state={}}){
+      const previous=clean(set,state),fixed={...previous},axes=[];
+      for(const k of kit.order){
+        const spec=profile(set[k]);
+        // Eye relief and magnification are personal choices with no panel score.
+        if(!spec||spec[0][0]==='瞳距')continue;
+        delete fixed[k];
+        spec.forEach((a,j)=>{
+          const ticks=Math.round((a[3]-a[2])/a[4]);
+          const index=n=>Math.round((n-a[2])/a[4]);
+          axes.push({k,j,a,spec,ticks,mid:index(a[5]),start:index(previous[k]?.[j]??a[5])});
+        });
+      }
+      const base=analyze(set,stats,fixed).v;
+      const neutral=axes.map(x=>x.mid);
+      const trial=point=>{
+        const next={...fixed};
+        let travel=0;
+        for(let i=0;i<axes.length;i++){
+          const {k,j,a,spec,mid,ticks}=axes[i],t=point[i];
+          if(t===mid)continue;
+          (next[k]??=initial(spec))[j]=+(a[2]+a[4]*t).toFixed(5);
+          travel+=((t-mid)*2/ticks)**2;
+        }
+        const v=travel?analyze(set,stats,next).v:base;
+        const merit=gain(base,v,weights)-.014*travel;
+        return {point,next,merit,travel,gap:gap(v,limits)};
+      };
+      let best=trial(neutral);
+      function consider(point) {
+        const r=trial(point);
+        if(r.gap<best.gap||r.gap===best.gap&&(r.merit>best.merit+1e-9||
+          Math.abs(r.merit-best.merit)<1e-9&&r.travel<best.travel))best=r;
+      }
+      if(axes.some(x=>x.start!==x.mid))consider(axes.map(x=>x.start));
+      // First span the full range of each slider, then search neighboring
+      // legal ticks. Never round a proposed setting outside the game range.
+      for(const step of [25,10,5,1]){
+        for(let i=0;i<axes.length;i++){
+          const current=best.point[i],max=axes[i].ticks;
+          const ticks=step===25?[0,25,50,75,max]:[-2,-1,1,2].map(j=>current+step*j);
+          for(const t of ticks){
+            if(t<0||t>max||t===current)continue;
+            const point=best.point.slice();point[i]=t;
+            consider(point);
+          }
+        }
+      }
+      const tuned=clean(set,best.next);
+      return {tune:encode(tuned),gap:gap(analyze(set,stats,tuned).v,limits),
+        bonus:best.merit*12,adjustable:axes.length>0};
+    }
+    return {analyze,clean,encode,decode,profile,supports,gap,optimize};
   }
   scope.SolAKM={create,rules,ammo,metrics,units,larger,round,control,initial,effects};
 })(typeof window==='undefined'?module.exports:window);

@@ -165,7 +165,11 @@
         if(rows.length<=48)return rows;
         const choices=new Set();
         const take=(fn,n)=>rows.sort(fn).slice(0,n).forEach(x=>choices.add(x));
-        if(opts.assess)take((a,b)=>a.gap-b.gap||b.balance-a.balance,18);
+        if(opts.assess){
+          take((a,b)=>a.gap-b.gap||b.balance-a.balance,18);
+          // Keep room for add-ons unlocked later, even for a lower score.
+          if(opts.refine)take((a,b)=>a.gap-b.gap||a.cost-b.cost||b.balance-a.balance,5);
+        }
         take((a,b)=>b.balance-a.balance||a.cost-b.cost,14);
         take((a,b)=>b.value-a.value||a.cost-b.cost,8);
         take((a,b)=>a.cost-b.cost||b.value-a.value,3);
@@ -201,7 +205,18 @@
       }
       // Suppress cosmetic permutations and favor the cheaper equivalent.
       pool.sort((a,b)=>a.cost-b.cost);
-      const usable=pool.filter(r=>r.gear>=minimum && !problem(r.set) && Object.keys(r.set).length && (!opts.assess||r.gap===0));
+      const usable=[];
+      for(const row of pool){
+        if(row.gear<minimum||problem(row.set)||!Object.keys(row.set).length)continue;
+        // Defer the cost of precision tuning until the shortlist. A neutral
+        // build outside a requested bound can still qualify after tuning.
+        if(opts.refine){
+          const result=opts.refine(row);
+          if(result.gap!==0)continue;
+          usable.push({...row,gap:0,tune:result.tune,adjustable:result.adjustable,
+            value:row.value+result.bonus,balance:row.balance+result.bonus});
+        }else if(!opts.assess||row.gap===0)usable.push(row);
+      }
       if(!usable.length&&opts.assess)return {reason:'搜索范围内未找到同时满足预算、战备和细分属性限制的组合。请放宽条件后重试。',rows:[]};
       if(!usable.length)return {reason:minimum?'当前预算和战备下未找到合适组合，可降低战备要求或提高预算。':'未找到可用配件，请提高预算或减少禁用项。',rows:[]};
       const rows=[],seen=new Set();
